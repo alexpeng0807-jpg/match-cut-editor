@@ -109,6 +109,7 @@ const baseProject = () => ({
   size: 15,
   gap: 4,
   distance: 8,
+  hat: false,
   autoImport: true,
   show: true,
   scenes: ["看书", "游戏", "躺了"].map((word, i) => ({
@@ -285,18 +286,31 @@ function draw() {
     // Offset a full phrase, keeping the same letter spacing at the loop seam.
     const pitch = p.size + p.gap * 0.25,
       span = pitch * chars.length + p.gap * 0.75;
+    const origin =
+      activeTrack(s) && s.motion.arms && line.length
+        ? line[(line.length - 1) / 2][2]
+        : 0;
     let j = 0,
-      at = (((((t / 30) * p.flow) % span) + span) % span) - span;
+      at = (((((t / 30) * p.flow + origin) % span) + span) % span) - span;
     while (at < 0) {
       j++;
       at += j % chars.length ? pitch : p.size + p.gap;
     }
+    const placed = [];
     for (let i = 1; i < line.length; i++) {
       let [x, y, d] = line[i];
       if (d < at) continue;
-      let prev = line[Math.max(0, i - 5)],
-        next = line[Math.min(line.length - 1, i + 5)];
+      let prev = line[Math.max(0, i - (origin ? 19 : 5))],
+        next = line[Math.min(line.length - 1, i + (origin ? 19 : 5))];
       c.save();
+      // Fade collisions at narrow bends without moving the remaining letters.
+      if (origin) {
+        for (const [a, b] of placed) {
+          const distance = Math.hypot(a - x, b - y) / p.size;
+          c.globalAlpha = Math.min(c.globalAlpha, Math.max(0, (distance - 0.8) * 5));
+        }
+        if (c.globalAlpha > 0.45) placed.push([x, y]);
+      }
       c.translate(x, y);
       c.rotate(Math.atan2(next[1] - prev[1], next[0] - prev[0]));
       if (solo) {
@@ -327,6 +341,7 @@ function draw() {
       c.stroke();
     }
   }
+  if (adjusting && line.length) showHandles();
   $("now").textContent = sec(t) + "s";
   $("needle").style.left = (100 * t) / len() + "%";
 }
@@ -374,6 +389,7 @@ $("style05").onclick = () => {
 };
 function sync() {
   updateTrackUI();
+  $("hat").checked = !!p.hat;
   $("autoImport").checked = p.autoImport;
   $("style05").setAttribute("aria-pressed", String(p.sticker));
   for (let [box, id, , , , unit] of ranges) {
@@ -443,6 +459,7 @@ function tabs() {
   timeline();
 }
 function edit(v) {
+  if (adjusting) setAdjust(false);
   if (picking) pickMode(false);
   editing = v;
   $("edit").classList.toggle("active", v);
@@ -461,7 +478,7 @@ function seek(v, force = true) {
   let j = 0;
   while (sum(j + 1) <= t) j++;
   if (j !== idx || sel !== p.seq[j][0]) {
-    if (editing || picking) edit(false);
+    if (editing || picking || adjusting) edit(false);
     media[sel]?.pause?.();
     idx = j;
     sel = p.seq[j][0];
@@ -542,6 +559,12 @@ for (let k of ["word", "tiny", "ink", "white", "font", "show"]) {
   $(k).onfocus = stop;
 }
 $("autoImport").onchange = (e) => (p.autoImport = e.target.checked);
+$("hat").onchange = () => {
+  p.hat = $("hat").checked;
+  draw();
+  if (!activeTrack(scene()) || !scene().motion.arms)
+    msg("点击「点选人物锁定」后生效");
+};
 $("detect").onclick = () => analyze();
 $("toggleTrack").onclick = () => {
   stop();
@@ -600,6 +623,17 @@ can.onpointerdown = (e) => {
     analyze({ point, time: media[sel]?.currentTime || 0 });
     return;
   }
+  if (adjusting) {
+    const [x, y] = xy(e);
+    const d = (h) =>
+      Math.hypot(x - h.coords[h.i], y - Math.min(530, h.coords[h.i + 1]));
+    selectedHandle = handles
+      .slice()
+      .sort((a, b) => d(a) - d(b))
+      .find((h) => d(h) < 27);
+    can.setPointerCapture(e.pointerId);
+    return;
+  }
   if (!editing) return $("play").click();
   let [x, y] = xy(e);
   drag = scene().pts.findIndex(
@@ -608,6 +642,7 @@ can.onpointerdown = (e) => {
   can.setPointerCapture(e.pointerId);
 };
 can.onpointermove = (e) => {
+  if (adjusting && can.hasPointerCapture(e.pointerId)) moveHandle(xy(e));
   if (editing && drag >= 0 && can.hasPointerCapture(e.pointerId)) {
     scene().pts[drag] = xy(e);
     draw();
@@ -615,7 +650,14 @@ can.onpointermove = (e) => {
 };
 can.onlostpointercapture = () => (drag = -1);
 document.onkeydown = (e) => {
-  if (e.key === "Escape" && picking) { pickMode(false); draw(); }
+  if (e.key === "Escape" && adjusting) {
+    setAdjust(false);
+    draw();
+  }
+  if (e.key === "Escape" && picking) {
+    pickMode(false);
+    draw();
+  }
   if (analyzing || busy || /INPUT|SELECT/.test(e.target.tagName)) return;
   if (e.code === "Space") {
     e.preventDefault();

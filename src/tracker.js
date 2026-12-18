@@ -45,7 +45,12 @@ function silhouette(mask, previous) {
   const w = mask.width,
     h = mask.height,
     stride = w + 1,
-    data = mask.getAsFloat32Array();
+    pixels = mask.getAsFloat32Array();
+  let data = pixels;
+  if (mask.outline) {
+    data = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) data[i] = pixels[i * 4 + 3] > 127 ? 1 : 0;
+  }
   const edges = new Map();
   // Four-connected foreground: keep both outgoing edges at a diagonal junction.
   const link = (a, b) => {
@@ -90,7 +95,11 @@ function silhouette(mask, previous) {
       const x = k % stride,
         y = Math.floor(k / stride);
       area += x * Math.floor(next / stride) - y * (next % stride);
-      loop.push([(960 * x) / w, (540 * y) / h]);
+      loop.push(
+        mask.outline
+          ? [2 * x - 20, 2 * y - 20]
+          : [(960 * x) / w, (540 * y) / h],
+      );
       k = next;
     } while (k !== first);
     if (k !== first || area < 0.018 * w * h) continue;
@@ -123,15 +132,21 @@ function silhouette(mask, previous) {
     top = Infinity;
   for (let j = 0; j <= count; j++) {
     const [x, y] = loop[(left + j) % n];
-    const cost = y + 0.05 * Math.abs(x - center);
+    const cost =
+      y +
+      (mask.outline ? 2.5 : 0.05) *
+        Math.abs(x - (mask.outline ? previous.center : center));
     if (cost < top) {
       top = cost;
       apex = j;
     }
   }
-  const points = Array.from({ length: 65 }, (_, i) => {
+  const half = mask.outline ? 64 : 32;
+  const points = Array.from({ length: half * 2 + 1 }, (_, i) => {
     const mid = Math.round(
-        i <= 32 ? (i * apex) / 32 : apex + ((i - 32) * (count - apex)) / 32,
+        i <= half
+          ? (i * apex) / half
+          : apex + ((i - half) * (count - apex)) / half,
       ),
       r = Math.min(9, Math.ceil(count / 110));
     let x = 0,
@@ -207,6 +222,11 @@ function followPoints(s) {
   );
   if (!raw) return [];
   const pad = p.size / 2 + (p.distance ?? 8);
+  if (s.motion.arms) {
+    const frames = s.motion.arms;
+    const arms = [armAt(frames, u, 0), armAt(frames, u, 1)];
+    return outerPath(raw, arms, p.hat, pad);
+  }
   return raw.map(([x, y], j) => {
     const a = raw[Math.max(0, j - 1)],
       b = raw[Math.min(raw.length - 1, j + 1)];
@@ -219,6 +239,8 @@ function followPoints(s) {
 function updateTrackUI() {
   const s = scene(),
     active = activeTrack(s);
+  $("fixBar").hidden = !(active && s.motion.arms);
+  if ($("fixBar").hidden && adjusting) setAdjust(false);
   pickMode(picking);
   $("toggleTrack").hidden = !s.motion;
   $("toggleTrack").textContent = s.auto ? "切回手动" : "恢复自动";
@@ -326,7 +348,9 @@ async function analyze(lock = null) {
       g.fillRect(0, 0, 960, 540);
       photo(g, i);
       if (lock)
-        frames.push(candidates(api, a, g, Math.abs(k-anchor)<=2 ? lock.point : null));
+        frames.push(
+          candidates(api, a, g, Math.abs(k - anchor) <= 2 ? lock.point : null),
+        );
       else {
         const r = api.segment(a);
         try {
@@ -346,19 +370,22 @@ async function analyze(lock = null) {
       }
     }
     if (signal.aborted) return;
+    let arms, tilt;
     if (lock) {
       // A single pose detection can fail even on a clear frame.
       let selected;
-      for(const offset of [0,-1,1,-2,2]){
-        const k=anchor+offset;
-        if(!frames[k])continue;
-        selected=trackInstance(frames,k,lock.point);
-        if(selected)break;
+      for (const offset of [0, -1, 1, -2, 2]) {
+        const k = anchor + offset;
+        if (!frames[k]) continue;
+        selected = trackInstance(frames, k, lock.point);
+        if (selected) break;
       }
       if (!selected) {
         result = "该位置没有分辨出人物，请选清晰帧点击胸口重试";
         return;
       }
+      tilt = selected.tilt;
+      arms = selected.arms;
       frames.splice(0, frames.length, ...selected);
     }
     if (!frames.some(Boolean)) {
@@ -367,7 +394,9 @@ async function analyze(lock = null) {
     }
     const smooth = stabilize(frames);
     s.motion = {
-      frames: smooth,
+      frames: arms ? smoothBody(smooth) : smooth,
+      arms,
+      tilt,
       lock,
       step,
       duration,

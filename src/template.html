@@ -134,10 +134,11 @@
           <button id="edit" class="push" data-icon="path">编辑轮廓</button>
         </div>
         <button id="lock" aria-pressed="false">点选人物锁定</button>
-        <div class="row follow">
+        <label class="autoImport"><input type="checkbox" id="hat">锁定时沿学士帽边缘排字</label><div class="row follow">
           <button id="detect" data-icon="scan">自动识别人体</button>
           <button id="toggleTrack" hidden>切回手动</button>
         </div>
+        <div id="fixBar" hidden><button id="adjust">校正帽檐和手臂</button><button id="removeFix" hidden>清除此帧</button><small id="fixHelp" hidden>暂停拖动黄点调整帽檐，粉点和绿点调整两侧手臂。相邻 1.5 秒内的校正会自动衔接。</small></div>
         <div id="trackStatus" role="status"></div>
         <label
           >内容<input

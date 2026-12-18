@@ -900,3 +900,18 @@ output {
   font-size: 13px;
   pointer-events: none;
 }
+#fixBar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+#fixBar button {
+  padding: 6px 9px;
+  font-size: 13px;
+  border: 1.5px solid #151228;
+}
+#adjust {
+  background: #ffefa3;
+  flex: 1;
+}

@@ -70,6 +70,16 @@ function candidates(model, canvas, ctx, hit) {
           head,
           span,
           hist: hist.map((k) => k / Math.max(1, total)),
+          tilt: Math.max(
+            -0.24,
+            Math.min(
+              0.24,
+              (((landmarks[2].y - landmarks[5].y) * 540) /
+                Math.max(16, (landmarks[2].x - landmarks[5].x) * 960)) *
+                0.68,
+            ),
+          ),
+          arms: armChains(landmarks, mask, x, y, span),
           selected,
           points,
         };
@@ -90,6 +100,8 @@ function trackInstance(frames, anchor, point) {
     .sort((a, b) => distance(a) - distance(b))[0];
   if (!seed) return null;
   const out = frames.map(() => null);
+  const subjects = frames.map(() => null);
+  subjects[anchor] = seed;
   out[anchor] = seed.points;
   const color = (a, b) =>
     1 - a.hist.reduce((sum, v, i) => sum + Math.min(v, b.hist[i]), 0);
@@ -142,6 +154,7 @@ function trackInstance(frames, anchor, point) {
             best.points,
             k / elapsed,
           );
+      subjects[i] = best;
       out[i] = best.points;
       last = i;
       prev = best;
@@ -167,6 +180,16 @@ function trackInstance(frames, anchor, point) {
       }),
     );
   });
+  clean.tilt = subjects.map(
+    (_, i) =>
+      median(
+        subjects
+          .slice(Math.max(0, i - 3), i + 4)
+          .filter(Boolean)
+          .map((q) => q.tilt),
+      ) || 0,
+  );
+  clean.arms = smoothArms(subjects);
   return clean;
 }
 function pickMode(value) {

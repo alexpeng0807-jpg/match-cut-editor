@@ -1128,6 +1128,21 @@ output {
   font-size: 13px;
   pointer-events: none;
 }
+#fixBar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+#fixBar button {
+  padding: 6px 9px;
+  font-size: 13px;
+  border: 1.5px solid #151228;
+}
+#adjust {
+  background: #ffefa3;
+  flex: 1;
+}
 </style>
   <header>
     <a class="home" href="./index.html" aria-label="返回动效库"
@@ -1258,10 +1273,11 @@ output {
           <button id="edit" class="push" data-icon="path">编辑轮廓</button>
         </div>
         <button id="lock" aria-pressed="false">点选人物锁定</button>
-        <div class="row follow">
+        <label class="autoImport"><input type="checkbox" id="hat">锁定时沿学士帽边缘排字</label><div class="row follow">
           <button id="detect" data-icon="scan">自动识别人体</button>
           <button id="toggleTrack" hidden>切回手动</button>
         </div>
+        <div id="fixBar" hidden><button id="adjust">校正帽檐和手臂</button><button id="removeFix" hidden>清除此帧</button><small id="fixHelp" hidden>暂停拖动黄点调整帽檐，粉点和绿点调整两侧手臂。相邻 1.5 秒内的校正会自动衔接。</small></div>
         <div id="trackStatus" role="status"></div>
         <label
           >内容<input
@@ -1337,7 +1353,12 @@ function silhouette(mask, previous) {
   const w = mask.width,
     h = mask.height,
     stride = w + 1,
-    data = mask.getAsFloat32Array();
+    pixels = mask.getAsFloat32Array();
+  let data = pixels;
+  if (mask.outline) {
+    data = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) data[i] = pixels[i * 4 + 3] > 127 ? 1 : 0;
+  }
   const edges = new Map();
   // Four-connected foreground: keep both outgoing edges at a diagonal junction.
   const link = (a, b) => {
@@ -1382,7 +1403,11 @@ function silhouette(mask, previous) {
       const x = k % stride,
         y = Math.floor(k / stride);
       area += x * Math.floor(next / stride) - y * (next % stride);
-      loop.push([(960 * x) / w, (540 * y) / h]);
+      loop.push(
+        mask.outline
+          ? [2 * x - 20, 2 * y - 20]
+          : [(960 * x) / w, (540 * y) / h],
+      );
       k = next;
     } while (k !== first);
     if (k !== first || area < 0.018 * w * h) continue;
@@ -1415,15 +1440,21 @@ function silhouette(mask, previous) {
     top = Infinity;
   for (let j = 0; j <= count; j++) {
     const [x, y] = loop[(left + j) % n];
-    const cost = y + 0.05 * Math.abs(x - center);
+    const cost =
+      y +
+      (mask.outline ? 2.5 : 0.05) *
+        Math.abs(x - (mask.outline ? previous.center : center));
     if (cost < top) {
       top = cost;
       apex = j;
     }
   }
-  const points = Array.from({ length: 65 }, (_, i) => {
+  const half = mask.outline ? 64 : 32;
+  const points = Array.from({ length: half * 2 + 1 }, (_, i) => {
     const mid = Math.round(
-        i <= 32 ? (i * apex) / 32 : apex + ((i - 32) * (count - apex)) / 32,
+        i <= half
+          ? (i * apex) / half
+          : apex + ((i - half) * (count - apex)) / half,
       ),
       r = Math.min(9, Math.ceil(count / 110));
     let x = 0,
@@ -1499,6 +1530,11 @@ function followPoints(s) {
   );
   if (!raw) return [];
   const pad = p.size / 2 + (p.distance ?? 8);
+  if (s.motion.arms) {
+    const frames = s.motion.arms;
+    const arms = [armAt(frames, u, 0), armAt(frames, u, 1)];
+    return outerPath(raw, arms, p.hat, pad);
+  }
   return raw.map(([x, y], j) => {
     const a = raw[Math.max(0, j - 1)],
       b = raw[Math.min(raw.length - 1, j + 1)];
@@ -1511,6 +1547,8 @@ function followPoints(s) {
 function updateTrackUI() {
   const s = scene(),
     active = activeTrack(s);
+  $("fixBar").hidden = !(active && s.motion.arms);
+  if ($("fixBar").hidden && adjusting) setAdjust(false);
   pickMode(picking);
   $("toggleTrack").hidden = !s.motion;
   $("toggleTrack").textContent = s.auto ? "切回手动" : "恢复自动";
@@ -1618,7 +1656,9 @@ async function analyze(lock = null) {
       g.fillRect(0, 0, 960, 540);
       photo(g, i);
       if (lock)
-        frames.push(candidates(api, a, g, Math.abs(k-anchor)<=2 ? lock.point : null));
+        frames.push(
+          candidates(api, a, g, Math.abs(k - anchor) <= 2 ? lock.point : null),
+        );
       else {
         const r = api.segment(a);
         try {
@@ -1638,19 +1678,22 @@ async function analyze(lock = null) {
       }
     }
     if (signal.aborted) return;
+    let arms, tilt;
     if (lock) {
       // A single pose detection can fail even on a clear frame.
       let selected;
-      for(const offset of [0,-1,1,-2,2]){
-        const k=anchor+offset;
-        if(!frames[k])continue;
-        selected=trackInstance(frames,k,lock.point);
-        if(selected)break;
+      for (const offset of [0, -1, 1, -2, 2]) {
+        const k = anchor + offset;
+        if (!frames[k]) continue;
+        selected = trackInstance(frames, k, lock.point);
+        if (selected) break;
       }
       if (!selected) {
         result = "该位置没有分辨出人物，请选清晰帧点击胸口重试";
         return;
       }
+      tilt = selected.tilt;
+      arms = selected.arms;
       frames.splice(0, frames.length, ...selected);
     }
     if (!frames.some(Boolean)) {
@@ -1659,7 +1702,9 @@ async function analyze(lock = null) {
     }
     const smooth = stabilize(frames);
     s.motion = {
-      frames: smooth,
+      frames: arms ? smoothBody(smooth) : smooth,
+      arms,
+      tilt,
       lock,
       step,
       duration,
@@ -1689,6 +1734,411 @@ async function analyze(lock = null) {
     msg(signal.aborted ? "已取消，保留原轮廓" : result);
   }
 }
+
+// Each side is tracked independently. Keep the arm chain outside the clipped
+// torso so that a bent elbow can have more than one boundary at a given y.
+function armChains(landmarks, mask, x, y, span) {
+  const m = mask.getAsFloat32Array(),
+    w = mask.width,
+    h = mask.height;
+  return [0, 1].map((side) => {
+    const [shoulder, elbow, wrist, finger] = [11, 13, 15, 19].map((n) => {
+      const k = landmarks[n + side];
+      return [k.x * 960, k.y * 540, k.visibility];
+    });
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (
+      elbow[2] < 0.35 ||
+      wrist[2] < 0.28 ||
+      dist(shoulder, elbow) > span * 1.75 ||
+      dist(elbow, wrist) > span * 1.65
+    )
+      return null;
+    const reach = Math.max(
+      Math.abs(finger[0] - x),
+      Math.abs(elbow[0] - x),
+      Math.abs(wrist[0] - x),
+    );
+    if (reach < span * 0.64 && wrist[1] > y - span * 0.18) return null;
+    const inside = ([px, py]) =>
+      px >= 0 &&
+      px < 960 &&
+      py >= 0 &&
+      py < 540 &&
+      m[Math.floor((py * h) / 540) * w + Math.floor((px * w) / 960)] > 0.45;
+    // Distant hands need agreement between the pose and the instance mask.
+    if (!inside(wrist) && !inside(finger)) return null;
+    if (reach > span * 0.94 && (elbow[2] < 0.55 || wrist[2] < 0.52 || !inside(wrist)))
+      return null;
+    const dir = Math.sign(elbow[0] - x) || 1;
+    const tip = finger.slice(0, 2);
+    // Use nearby mask pixels to refine the outer hand, away from the elbow.
+    const dx = finger[0] - elbow[0],
+      dy = finger[1] - elbow[1],
+      norm = Math.max(1, Math.hypot(dx, dy));
+    let high = 0;
+    for (
+      let row = Math.max(0, Math.round(((finger[1] - 0.36 * span) * h) / 540));
+      row < Math.min(h, ((finger[1] + 0.36 * span) * h) / 540);
+      row++
+    )
+      for (
+        let col = Math.max(
+          0,
+          Math.round(((finger[0] - 0.36 * span) * w) / 960),
+        );
+        col < Math.min(w, ((finger[0] + 0.36 * span) * w) / 960);
+        col++
+      ) {
+        if (m[row * w + col] < 0.45) continue;
+        const a = (col * 960) / w - finger[0],
+          b = (row * 540) / h - finger[1];
+        const score =
+          (a * dx + b * dy - Math.abs(a * dy - b * dx) * 1.3) / norm;
+        if (score > high) {
+          high = score;
+          tip[0] = finger[0] + a * 0.68;
+          tip[1] = finger[1] + b * 0.68;
+        }
+      }
+    return [
+      dir,
+      shoulder[0],
+      shoulder[1],
+      elbow[0],
+      elbow[1],
+      wrist[0],
+      wrist[1],
+      ...tip,
+      Math.min(25, Math.max(9, span * 0.135)),
+    ];
+  });
+}
+const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function smoothArms(subjects) {
+  const sides = [-1, 1].map((dir) => {
+    const raw = subjects.map(
+      (q) => q?.arms.find((a) => a?.[0] === dir)?.slice(1) || null,
+    );
+    // Fill short gaps, but never extrapolate across extended occlusion.
+    let last = -10;
+    raw.forEach((a, i) => {
+      if (!a) return;
+      if (i - last <= 4)
+        for (let j = last + 1; j < i; j++)
+          raw[j] = blend(raw[last], a, (j - last) / (i - last));
+      last = i;
+    });
+    return raw.map((a, i) => {
+      if (!a) return null;
+      const l = raw[i - 1],
+        r = raw[i + 1];
+      if (!l && !r && raw.length > 1) return null;
+      const b = l || a,
+        c = r || a;
+      // A hand briefly assigned to a neighbour tends to reverse abruptly.
+      const window = raw.slice(Math.max(0, i - 2), i + 3).filter(Boolean);
+      const stable = a.map((v, j) => {
+        const values = window.map((q) => q[j]).sort((x, y) => x - y);
+        const med = values[Math.floor(values.length / 2)];
+        return window.length >= 4 && Math.abs(v - med) > Math.max(35, 2 * a[8])
+          ? med
+          : v;
+      });
+      const speed = Math.hypot(b[6] - c[6], b[7] - c[7]);
+      const k = speed > 50 ? 0.07 : 0.26;
+      return stable.map((v, j) => {
+        const mid = (b[j] + c[j]) / 2;
+        return Math.round(
+          Math.abs(mid - v) > 32 && Math.abs(b[j] - c[j]) < 30
+            ? mid
+            : v + 2 * k * (mid - v),
+        );
+      });
+    });
+  });
+  return subjects.map((q, i) =>
+    sides.map((side) => {
+      const arm = side[i];
+      if (!arm) return null;
+      const a = side[i - 1],
+        b = side[i + 1];
+      if (
+        a &&
+        b &&
+        Math.hypot(a[6] - b[6], a[7] - b[7]) < 60 &&
+        Math.hypot(arm[6] - a[6], arm[7] - a[7]) > 68
+      )
+        return blend(a, b, 0.5);
+      return arm;
+    }),
+  );
+}
+function smoothBody(frames) {
+  // Symmetric time filter avoids trailing the subject.
+  return frames.map((q, i) =>
+    !q
+      ? null
+      : q.map((pt, j) => {
+          let sx = 0,
+            sy = 0,
+            total = 0;
+          for (let k = -4; k <= 4; k++) {
+            const f = frames[i + k];
+            if (!f) continue;
+            const delta = Math.hypot(f[32][0] - q[32][0], f[32][1] - q[32][1]);
+            const weight = Math.exp((-k * k) / 9 - (delta * delta) / 2500);
+            sx += f[j][0] * weight;
+            sy += f[j][1] * weight;
+            total += weight;
+          }
+          return [sx / total, sy / total];
+        }),
+  );
+}
+function armAt(frames, u, k) {
+  const i = Math.floor(u);
+  const a = frames[i][k],
+    b = frames[Math.min(i + 1, frames.length - 1)][k];
+  if (a && b) return blend(a, b, u - i);
+  if (!a && !b) return null;
+  const v = a || b;
+  // Fade a lost hand into the adjacent body rather than popping it off.
+  const factor = a ? 1 - (u - i) : u - i;
+  return blend([v[0], v[1], v[0], v[1], v[0], v[1], v[0], v[1], 0], v, factor);
+}
+let outlineContext;
+function outerPath(body, arms, hat, pad) {
+  if (!outlineContext) {
+    const a = document.createElement("canvas");
+    a.width = 500;
+    a.height = 290;
+    outlineContext = a.getContext("2d", { willReadFrequently: true });
+  }
+  const g = outlineContext;
+  g.setTransform(0.5, 0, 0, 0.5, 10, 10);
+  g.clearRect(-20, -20, 1000, 580);
+  g.fillStyle = g.strokeStyle = "white";
+  g.lineJoin = g.lineCap = "round";
+  function trace(pts, rad, closed = false) {
+    g.beginPath();
+    pts.forEach(([x, y]) => g.lineTo(x, y));
+    if (closed) {
+      g.closePath();
+      g.fill();
+    }
+    g.lineWidth = 2 * rad;
+    g.stroke();
+  }
+  const [cx, cy] = body[32],
+    width = Math.max(60, body[40][0] - body[24][0]);
+
+  const { corners, chains } = controls(body, arms, hat);
+  if (!corners) trace(body, pad, true);
+  else {
+    const [ax, ay, bx, by] = corners;
+    const mid = (ay + by) / 2;
+    trace(
+      body.map(([x, y]) => [x, Math.max(y, mid + width * 0.08)]),
+      pad,
+      true,
+    );
+    const base = Math.max(cy, mid) + width * 0.43;
+    trace(
+      [
+        [ax, ay],
+        [bx, by],
+        [cx + width * 0.36, base],
+        [cx - width * 0.36, base],
+      ],
+      pad,
+      true,
+    );
+  }
+  for (const arm of chains) {
+    if (!arm) continue;
+    let [sx, sy, ex, ey, wx, wy, tx, ty, r] = arm;
+    const outside = Math.max(Math.abs(tx - cx), Math.abs(ex - cx));
+    if (!arm.custom) {
+      const strength = Math.min(
+        1,
+        Math.max(
+          0,
+          (outside / width - 0.78) * 3.5,
+          ((body[16][1] - ty) / width) * 3 + 0.55,
+        ),
+      );
+      if (!strength) continue;
+      ex = sx + (ex - sx) * strength;
+      ey = sy + (ey - sy) * strength;
+      wx = sx + (wx - sx) * strength;
+      wy = sy + (wy - sy) * strength;
+      tx = sx + (tx - sx) * strength;
+      ty = sy + (ty - sy) * strength;
+      r *= strength;
+    }
+    if (
+      !arm.custom &&
+      ty < body[24][1] &&
+      Math.abs(tx - cx) > width * 1.45 &&
+      Math.abs(ex - cx) < width * 0.85
+    )
+      continue;
+    trace(
+      [
+        [sx, sy],
+        [ex, ey],
+      ],
+      pad + 1.4 * r,
+    );
+    trace(
+      [
+        [ex, ey],
+        [wx, wy],
+        [tx, ty],
+      ],
+      pad + r,
+    );
+  }
+  const cut = Math.min(body[0][1], body[64][1]);
+  g.clearRect(-20, cut, 1000, 600);
+  const data = g.getImageData(0, 0, 500, 290).data;
+  const result = silhouette(
+    { width: 500, height: 290, getAsFloat32Array: () => data, outline: true },
+    { center: cx },
+  );
+  return result?.points || body;
+}
+
+// Corrections live in source time (30 fps), never in the shared template.
+let adjusting = false,
+  handles = [],
+  selectedHandle = null;
+function setAdjust(on) {
+  adjusting = on;
+  selectedHandle = null;
+  $("adjust").textContent = on ? "完成校正" : "校正帽檐和手臂";
+  $("removeFix").hidden = !on;
+  $("fixHelp").hidden = !on;
+}
+function corrected(key, base, frame) {
+  const keys = scene().motion.fixes?.[key];
+  if (!keys) return base;
+  const times = Object.keys(keys)
+    .map(Number)
+    .sort((a, b) => a - b);
+  const l = times.filter((k) => k <= frame).at(-1),
+    r = times.find((k) => k >= frame);
+  if (l === r) return keys[l] || base;
+  if (l != null && r != null && r - l <= 45)
+    return blend(keys[l], keys[r], (frame - l) / (r - l));
+  const k = l ?? r;
+  const nearest = r != null && r - frame < frame - k ? r : k;
+  return blend(
+    base,
+    keys[nearest],
+    Math.max(0, 1 - Math.abs(frame - nearest) / 8),
+  );
+}
+function controls(body, arms, hat) {
+  const frame = (media[sel]?.currentTime || 0) * 30;
+  const [cx, cy] = body[32],
+    width = Math.max(60, body[40][0] - body[24][0]);
+  const motion = scene().motion;
+  const u = Math.min(motion.frames.length - 1, frame / 30 / motion.step);
+  const i = Math.floor(u);
+  const slope = motion.tilt
+    ? motion.tilt[i] + (motion.tilt[Math.ceil(u)] - motion.tilt[i]) * (u - i)
+    : 0;
+  const brim = [
+    cx - width * 0.68,
+    cy - width * (0.21 + slope),
+    cx + width * 0.68,
+    cy - width * (0.21 - slope),
+  ];
+  handles = [];
+  function group(key, base, color) {
+    const coords = corrected(key, base, frame);
+    for (let i = 0; i < coords.length; i += 2)
+      handles.push({ key, coords, i, color });
+    return coords;
+  }
+  const corners = hat ? group("brim", brim, "#ffee22") : null;
+  const chains = arms.map((arm, k) => {
+    const sign = k ? 1 : -1;
+    const [x, y] = body[k ? 45 : 19];
+    const fallback = [
+      x,
+      y,
+      x + sign * 6,
+      y + width * 0.55,
+      x,
+      y + width,
+      x,
+      y + width * 1.2,
+      10,
+    ];
+    const original = arm || fallback;
+    const coords = group(
+      "arm" + k,
+      original.slice(2, 8),
+      k ? "#81ff29" : "#fe6bb9",
+    );
+
+    const changed = coords.some((v, i) => v !== original[i + 2]);
+    if (!changed) return arm;
+    const result = [x, y, ...coords, Math.min(23, width * 0.16)];
+    result.custom = true;
+    return result;
+  });
+  return { chains, corners };
+}
+function showHandles() {
+  c.save();
+  for (const { coords, i, color } of handles) {
+    const x = coords[i],
+      y = Math.min(530, coords[i + 1]);
+    c.fillStyle = color;
+    c.strokeStyle = "#151228";
+    c.lineWidth = 2;
+    if (i) {
+      c.beginPath();
+      c.moveTo(coords[i - 2], coords[i - 1]);
+      c.lineTo(x, y);
+      c.stroke();
+    }
+    c.beginPath();
+    c.arc(x, y, 8, 0, 2 * Math.PI);
+    c.fill();
+    c.stroke();
+  }
+  c.restore();
+}
+function moveHandle(point) {
+  if (!selectedHandle || !scene().motion) return;
+  const { key, coords, i } = selectedHandle;
+  const keys = (scene().motion.fixes ??= {});
+  const group = (keys[key] ??= {});
+  const frame = Math.round((media[sel]?.currentTime || 0) * 30);
+  const values = (group[frame] ??= coords.slice());
+  values[i] = point[0];
+  values[i + 1] = point[1];
+  draw();
+}
+document.getElementById("adjust").onclick = () => {
+  stop();
+  const on = !adjusting;
+  edit(false);
+  setAdjust(on);
+  draw();
+};
+document.getElementById("removeFix").onclick = () => {
+  const frame = Math.round((media[sel]?.currentTime || 0) * 30);
+  for (const keys of Object.values(scene().motion.fixes || {}))
+    delete keys[frame];
+  draw();
+  msg("已清除当前帧的校正");
+};
 
 // A click selects one instance mask at the paused frame. Track that pose
 // in both directions using position, shoulder span and local clothing colors.
@@ -1762,6 +2212,16 @@ function candidates(model, canvas, ctx, hit) {
           head,
           span,
           hist: hist.map((k) => k / Math.max(1, total)),
+          tilt: Math.max(
+            -0.24,
+            Math.min(
+              0.24,
+              (((landmarks[2].y - landmarks[5].y) * 540) /
+                Math.max(16, (landmarks[2].x - landmarks[5].x) * 960)) *
+                0.68,
+            ),
+          ),
+          arms: armChains(landmarks, mask, x, y, span),
           selected,
           points,
         };
@@ -1782,6 +2242,8 @@ function trackInstance(frames, anchor, point) {
     .sort((a, b) => distance(a) - distance(b))[0];
   if (!seed) return null;
   const out = frames.map(() => null);
+  const subjects = frames.map(() => null);
+  subjects[anchor] = seed;
   out[anchor] = seed.points;
   const color = (a, b) =>
     1 - a.hist.reduce((sum, v, i) => sum + Math.min(v, b.hist[i]), 0);
@@ -1834,6 +2296,7 @@ function trackInstance(frames, anchor, point) {
             best.points,
             k / elapsed,
           );
+      subjects[i] = best;
       out[i] = best.points;
       last = i;
       prev = best;
@@ -1859,6 +2322,16 @@ function trackInstance(frames, anchor, point) {
       }),
     );
   });
+  clean.tilt = subjects.map(
+    (_, i) =>
+      median(
+        subjects
+          .slice(Math.max(0, i - 3), i + 4)
+          .filter(Boolean)
+          .map((q) => q.tilt),
+      ) || 0,
+  );
+  clean.arms = smoothArms(subjects);
   return clean;
 }
 function pickMode(value) {
@@ -2052,6 +2525,7 @@ const baseProject = () => ({
   size: 15,
   gap: 4,
   distance: 8,
+  hat: false,
   autoImport: true,
   show: true,
   scenes: ["看书", "游戏", "躺了"].map((word, i) => ({
@@ -2228,18 +2702,31 @@ function draw() {
     // Offset a full phrase, keeping the same letter spacing at the loop seam.
     const pitch = p.size + p.gap * 0.25,
       span = pitch * chars.length + p.gap * 0.75;
+    const origin =
+      activeTrack(s) && s.motion.arms && line.length
+        ? line[(line.length - 1) / 2][2]
+        : 0;
     let j = 0,
-      at = (((((t / 30) * p.flow) % span) + span) % span) - span;
+      at = (((((t / 30) * p.flow + origin) % span) + span) % span) - span;
     while (at < 0) {
       j++;
       at += j % chars.length ? pitch : p.size + p.gap;
     }
+    const placed = [];
     for (let i = 1; i < line.length; i++) {
       let [x, y, d] = line[i];
       if (d < at) continue;
-      let prev = line[Math.max(0, i - 5)],
-        next = line[Math.min(line.length - 1, i + 5)];
+      let prev = line[Math.max(0, i - (origin ? 19 : 5))],
+        next = line[Math.min(line.length - 1, i + (origin ? 19 : 5))];
       c.save();
+      // Fade collisions at narrow bends without moving the remaining letters.
+      if (origin) {
+        for (const [a, b] of placed) {
+          const distance = Math.hypot(a - x, b - y) / p.size;
+          c.globalAlpha = Math.min(c.globalAlpha, Math.max(0, (distance - 0.8) * 5));
+        }
+        if (c.globalAlpha > 0.45) placed.push([x, y]);
+      }
       c.translate(x, y);
       c.rotate(Math.atan2(next[1] - prev[1], next[0] - prev[0]));
       if (solo) {
@@ -2270,6 +2757,7 @@ function draw() {
       c.stroke();
     }
   }
+  if (adjusting && line.length) showHandles();
   $("now").textContent = sec(t) + "s";
   $("needle").style.left = (100 * t) / len() + "%";
 }
@@ -2317,6 +2805,7 @@ $("style05").onclick = () => {
 };
 function sync() {
   updateTrackUI();
+  $("hat").checked = !!p.hat;
   $("autoImport").checked = p.autoImport;
   $("style05").setAttribute("aria-pressed", String(p.sticker));
   for (let [box, id, , , , unit] of ranges) {
@@ -2386,6 +2875,7 @@ function tabs() {
   timeline();
 }
 function edit(v) {
+  if (adjusting) setAdjust(false);
   if (picking) pickMode(false);
   editing = v;
   $("edit").classList.toggle("active", v);
@@ -2404,7 +2894,7 @@ function seek(v, force = true) {
   let j = 0;
   while (sum(j + 1) <= t) j++;
   if (j !== idx || sel !== p.seq[j][0]) {
-    if (editing || picking) edit(false);
+    if (editing || picking || adjusting) edit(false);
     media[sel]?.pause?.();
     idx = j;
     sel = p.seq[j][0];
@@ -2485,6 +2975,12 @@ for (let k of ["word", "tiny", "ink", "white", "font", "show"]) {
   $(k).onfocus = stop;
 }
 $("autoImport").onchange = (e) => (p.autoImport = e.target.checked);
+$("hat").onchange = () => {
+  p.hat = $("hat").checked;
+  draw();
+  if (!activeTrack(scene()) || !scene().motion.arms)
+    msg("点击「点选人物锁定」后生效");
+};
 $("detect").onclick = () => analyze();
 $("toggleTrack").onclick = () => {
   stop();
@@ -2543,6 +3039,17 @@ can.onpointerdown = (e) => {
     analyze({ point, time: media[sel]?.currentTime || 0 });
     return;
   }
+  if (adjusting) {
+    const [x, y] = xy(e);
+    const d = (h) =>
+      Math.hypot(x - h.coords[h.i], y - Math.min(530, h.coords[h.i + 1]));
+    selectedHandle = handles
+      .slice()
+      .sort((a, b) => d(a) - d(b))
+      .find((h) => d(h) < 27);
+    can.setPointerCapture(e.pointerId);
+    return;
+  }
   if (!editing) return $("play").click();
   let [x, y] = xy(e);
   drag = scene().pts.findIndex(
@@ -2551,6 +3058,7 @@ can.onpointerdown = (e) => {
   can.setPointerCapture(e.pointerId);
 };
 can.onpointermove = (e) => {
+  if (adjusting && can.hasPointerCapture(e.pointerId)) moveHandle(xy(e));
   if (editing && drag >= 0 && can.hasPointerCapture(e.pointerId)) {
     scene().pts[drag] = xy(e);
     draw();
@@ -2558,7 +3066,14 @@ can.onpointermove = (e) => {
 };
 can.onlostpointercapture = () => (drag = -1);
 document.onkeydown = (e) => {
-  if (e.key === "Escape" && picking) { pickMode(false); draw(); }
+  if (e.key === "Escape" && adjusting) {
+    setAdjust(false);
+    draw();
+  }
+  if (e.key === "Escape" && picking) {
+    pickMode(false);
+    draw();
+  }
   if (analyzing || busy || /INPUT|SELECT/.test(e.target.tagName)) return;
   if (e.code === "Space") {
     e.preventDefault();
