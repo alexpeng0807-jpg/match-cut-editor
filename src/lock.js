@@ -196,15 +196,18 @@ function pickMode(value) {
   picking = value;
   $("lock").textContent = value
     ? "取消点选"
-    : activeTrack(scene()) && scene().motion.lock
+    : activeTrack(scene()) && motionOf(scene()).lock
       ? "重新点选人物"
       : "点选人物锁定";
+  if (scene().parts && !value)
+    $("lock").textContent = "点选人物 · AI 跟踪当前区间";
   $("lock").setAttribute("aria-pressed", String(value));
   $("pickHint").hidden = !value;
   can.style.cursor = value ? "crosshair" : editing ? "grab" : "pointer";
 }
 document.getElementById("lock").onclick = () => {
   stop();
+  if (scene().parts && !partAt(scene())) seek(selectedPart().a);
   const startPicking = !picking;
   edit(false);
   pickMode(startPicking);

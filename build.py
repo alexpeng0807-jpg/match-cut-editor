@@ -13,6 +13,7 @@ files = ["vision_bundle.mjs", "vision_wasm_internal.js", "vision_wasm_internal.w
 packed = [b64encode(gzip.compress((root / "vendor" / name).read_bytes(), mtime=0)).decode() for name in files]
 tracker = (src / "tracker.js").read_text(encoding="utf-8")
 js = (src / "outline.js").read_text(encoding="utf-8")+"\n"+ (src / "lock.js").read_text(encoding="utf-8") + "\n" + js
+js += "\n" + (src / "refine.js").read_text(encoding="utf-8")
 js = tracker.replace("__VISION_ASSETS__", json.dumps(packed)) + "\n" + js
 license_text = (root / "vendor/LICENSE").read_text(encoding="utf-8")
 html = html.replace("<!-- STYLES -->", "<!-- MediaPipe Tasks Vision 0.10.32 and Selfie Segmenter, Google.\n"+license_text+"\n-->\n<!-- STYLES -->")

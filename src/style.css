@@ -915,3 +915,190 @@ output {
   background: #ffefa3;
   flex: 1;
 }
+#viewport {
+  overflow: auto;
+  border-radius: 10px;
+}
+#pickHint {
+  z-index: 2;
+}
+#rangeTools,
+#keyTools,
+#brush .row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+#keyTools,
+#rangeTools {
+  font:
+    12px ui-monospace,
+    monospace;
+}
+#rangeTools button,
+#keyTools button {
+  font: 600 12px system-ui;
+  background: #41374d;
+  border: 1px solid #766887;
+  padding: 5px 9px;
+  color: white;
+}
+#rangeTools button:hover,
+#keyTools button:hover {
+  background: var(--yellow);
+  color: var(--dark);
+}
+#bounds,
+#keysCount {
+  color: var(--lime);
+}
+#rail {
+  position: relative;
+  height: 31px;
+  margin-top: 7px;
+  background: #43384e;
+  border-radius: 7px;
+  touch-action: none;
+  cursor: pointer;
+}
+.spanBlock {
+  position: absolute;
+  inset-block: 2px;
+  border-radius: 5px;
+  background: #9780ea;
+  display: grid;
+  place-items: center;
+  color: #20152a;
+  font-weight: 800;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.spanBlock.selected {
+  background: var(--lime);
+}
+.spanBlock i {
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 100%;
+  border: 2px solid #21172e;
+  border-radius: 5px;
+  cursor: ew-resize;
+  background: var(--yellow);
+  z-index: 1;
+}
+.spanBlock i:before {
+  content: "";
+  position: absolute;
+  inset: 5px 4px;
+  border-left: 2px solid;
+}
+.spanBlock i:first-of-type {
+  left: -6px;
+}
+.spanBlock i:last-of-type {
+  right: -6px;
+}
+#rail b {
+  position: absolute;
+  top: 10px;
+  background: var(--pink);
+  width: 11px;
+  height: 11px;
+  transform: translateX(-50%) rotate(45deg);
+  border: 1.5px solid #20152a;
+  z-index: 2;
+}
+#rail em {
+  position: absolute;
+  top: -9px;
+  bottom: -4px;
+  width: 2px;
+  background: #ff45af;
+  pointer-events: none;
+  z-index: 3;
+}
+#polish {
+  margin-top: 10px;
+}
+#refine {
+  width: 100%;
+  border: 2px solid var(--dark);
+  background: var(--yellow);
+  font-weight: bold;
+}
+#refine.active {
+  background: var(--pink);
+  color: var(--dark);
+}
+#brush {
+  padding: 10px;
+  background: #f0eaff;
+  border-radius: 10px;
+  margin-top: 7px;
+}
+#brush button {
+  font-size: 12px;
+  padding: 6px 9px;
+  border: 1px solid #43384e;
+}
+#brush small {
+  line-height: 1.6;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#brush select {
+  background: white;
+}
+@media (max-width: 550px) {
+  #rangeTools button,
+  #keyTools button {
+    padding: 5px;
+  }
+  #rangeTools,
+  #keyTools {
+    gap: 4px;
+  }
+  #bounds {
+    order: 5;
+    width: 100%;
+  }
+}
+#viewport {
+  aspect-ratio: 16/9;
+}
+#viewport canvas {
+  aspect-ratio: 16/9;
+}
+.spanBlock {
+  container-type: inline-size;
+}
+.spanBlock span {
+  overflow: hidden;
+  max-width: 100%;
+  padding-inline: 10px;
+}
+@container (max-width:116px) {
+  .spanBlock span {
+    display: none;
+  }
+}
+#rail b:hover {
+  scale: 1.2;
+}
+#viewport canvas {
+  box-sizing: border-box;
+}
+[data-effect="follow"] #trackInfo:has(input:read-only) {
+  display: none;
+}
+[data-effect="follow"] article:has(#rangeTools:not([hidden])) #rangeTools {
+  margin-top: 0;
+}
+[data-effect="follow"] article:has(#rangeTools:not([hidden])) .clip span {
+  display: none;
+}

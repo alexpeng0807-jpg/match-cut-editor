@@ -199,7 +199,8 @@ function clipLength(i) {
   );
 }
 function activeTrack(s, index = sel) {
-  const a = s.motion;
+  if (s.parts) return validPart(s, partAt(s));
+  const a = motionOf(s);
   return (
     s.auto &&
     a &&
@@ -211,8 +212,10 @@ function activeTrack(s, index = sel) {
 }
 function followPoints(s) {
   if (!activeTrack(s)) return s.pts;
-  const { frames, step } = s.motion;
-  const time = media[sel]?.currentTime || 0,
+  const { frames, step } = motionOf(s);
+  const time = s.parts
+      ? Math.max(0, (t - motionOf(s).first) / 30)
+      : media[sel]?.currentTime || 0,
     u = Math.min(frames.length - 1, time / step),
     i = Math.floor(u);
   const raw = mixPoints(
@@ -222,8 +225,8 @@ function followPoints(s) {
   );
   if (!raw) return [];
   const pad = p.size / 2 + (p.distance ?? 8);
-  if (s.motion.arms) {
-    const frames = s.motion.arms;
+  if (motionOf(s).arms) {
+    const frames = motionOf(s).arms;
     const arms = [armAt(frames, u, 0), armAt(frames, u, 1)];
     return outerPath(raw, arms, p.hat, pad);
   }
@@ -239,10 +242,11 @@ function followPoints(s) {
 function updateTrackUI() {
   const s = scene(),
     active = activeTrack(s);
-  $("fixBar").hidden = !(active && s.motion.arms);
+  if (refining && !active) finishRefine();
+  $("fixBar").hidden = !(active && motionOf(s).arms);
   if ($("fixBar").hidden && adjusting) setAdjust(false);
   pickMode(picking);
-  $("toggleTrack").hidden = !s.motion;
+  $("toggleTrack").hidden = !motionOf(s);
   $("toggleTrack").textContent = s.auto ? "切回手动" : "恢复自动";
   $("detect").innerHTML =
     icon("scan") +
@@ -253,19 +257,20 @@ function updateTrackUI() {
       : active
         ? "重新识别"
         : "自动识别人体");
-  if (active && s.motion.lock) $("detect").textContent = "取消锁定并自动识别";
+  if (active && motionOf(s).lock)
+    $("detect").textContent = "取消锁定并自动识别";
   $("trackStatus").textContent = active
     ? (s.video
-        ? "跟踪中 · 已分析 " + s.motion.duration.toFixed(2) + " 秒"
+        ? "跟踪中 · 已分析 " + motionOf(s).duration.toFixed(2) + " 秒"
         : "已沿人物轮廓排字") +
-      (s.motion.missing ? " · 未识别到人的帧会隐藏文字" : "")
+      (motionOf(s).missing ? " · 未识别到人的帧会隐藏文字" : "")
     : s.auto
       ? "构图或时长已改变，请重新识别。当前使用手动轮廓。"
       : s.video
         ? "按当前镜头用到的时长分析，素材留在本机。"
         : "自动贴合主体，换成视频后可动态跟踪。";
-  if (active && s.motion.lock) {
-    const misses = s.motion.frames.filter((q) => !q).length;
+  if (active && motionOf(s).lock) {
+    const misses = motionOf(s).frames.filter((q) => !q).length;
     $("trackStatus").textContent =
       "已锁定单人 · " +
       (misses
@@ -274,6 +279,7 @@ function updateTrackUI() {
       "。可在其他帧重新点选。";
   }
   $("distance").parentElement.hidden = !active;
+  panel();
 }
 function seekSample(video, seconds, signal) {
   if (!video.seeking && Math.abs(video.currentTime - seconds) < 0.0001)
@@ -296,6 +302,16 @@ function seekSample(video, seconds, signal) {
 let analyzing = false;
 async function analyze(lock = null) {
   if (busy || analyzing) return;
+  const part = partAt(scene());
+  if (scene().parts && !part) return msg("请先在跟踪区间内定位");
+  if (
+    part?.motion &&
+    [part.motion.edits, ...Object.values(part.motion.fixes || {})].some(
+      (g) => Object.keys(g || {}).length,
+    ) &&
+    !confirm("重新分析将替换当前区间的跟踪和精修，继续吗？")
+  )
+    return;
   pickMode(false);
   stop();
   edit(false);
@@ -304,7 +320,8 @@ async function analyze(lock = null) {
   const i = sel,
     s = scene(),
     video = s.video ? media[i] : null,
-    duration = clipLength(i);
+    startTime = part ? part.a / 30 : 0,
+    duration = part ? (part.b - part.a) / 30 : clipLength(i);
   const dialog = $("analysisBox"),
     controller = new AbortController(),
     signal = controller.signal;
@@ -333,7 +350,12 @@ async function analyze(lock = null) {
     const frames = [],
       intervals = Math.ceil(duration * 12),
       step = intervals ? duration / intervals : 1;
-    const anchor = lock ? Math.min(intervals, Math.round(lock.time / step)) : 0;
+    const anchor = lock
+      ? Math.min(
+          intervals,
+          Math.max(0, Math.round((lock.time - startTime) / step)),
+        )
+      : 0;
     let prev,
       lastPaint = 0;
     for (let k = 0; k <= intervals; k++) {
@@ -341,7 +363,7 @@ async function analyze(lock = null) {
       if (video)
         await seekSample(
           video,
-          Math.min(k * step, Math.max(0, video.duration - 0.001)),
+          Math.min(startTime + k * step, Math.max(0, video.duration - 0.001)),
           signal,
         );
       g.fillStyle = "#111";
@@ -393,7 +415,9 @@ async function analyze(lock = null) {
       return;
     }
     const smooth = stabilize(frames);
-    s.motion = {
+    const motion = {
+      first: part?.a,
+      last: part?.b,
       frames: arms ? smoothBody(smooth) : smooth,
       arms,
       tilt,
@@ -405,6 +429,8 @@ async function analyze(lock = null) {
       z: s.z,
       missing: smooth.includes(null),
     };
+    if (part) part.motion = motion;
+    else s.motion = motion;
     s.auto = true;
     p.show = true;
     result = lock

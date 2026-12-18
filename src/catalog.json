@@ -3,8 +3,8 @@
     "id": "follow",
     "name": "人体轮廓跟踪",
     "category": "文字动效",
-    "description": "让文字沿人物轮廓流动，跟着身体一起移动。",
-    "keywords": "人像 抠像 字幕 自动识别 贴边 环绕 人体追踪 跟随 滚动 tracking",
+    "description": "选时间、点人物，拖动轮廓精修跟随文字。",
+    "keywords": "人像 抠像 字幕 自动识别 贴边 环绕 人体追踪 区间 关键帧 精修 跟随 滚动 tracking",
     "sheet": "dj.png"
   },
   {

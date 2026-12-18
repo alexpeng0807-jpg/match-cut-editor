@@ -31,7 +31,10 @@ function armChains(landmarks, mask, x, y, span) {
       m[Math.floor((py * h) / 540) * w + Math.floor((px * w) / 960)] > 0.45;
     // Distant hands need agreement between the pose and the instance mask.
     if (!inside(wrist) && !inside(finger)) return null;
-    if (reach > span * 0.94 && (elbow[2] < 0.55 || wrist[2] < 0.52 || !inside(wrist)))
+    if (
+      reach > span * 0.94 &&
+      (elbow[2] < 0.55 || wrist[2] < 0.52 || !inside(wrist))
+    )
       return null;
     const dir = Math.sign(elbow[0] - x) || 1;
     const tip = finger.slice(0, 2);
@@ -285,7 +288,7 @@ function setAdjust(on) {
   $("fixHelp").hidden = !on;
 }
 function corrected(key, base, frame) {
-  const keys = scene().motion.fixes?.[key];
+  const keys = motionOf(scene()).fixes?.[key];
   if (!keys) return base;
   const times = Object.keys(keys)
     .map(Number)
@@ -304,11 +307,14 @@ function corrected(key, base, frame) {
   );
 }
 function controls(body, arms, hat) {
-  const frame = (media[sel]?.currentTime || 0) * 30;
+  const frame = scene().parts ? t : (media[sel]?.currentTime || 0) * 30;
   const [cx, cy] = body[32],
     width = Math.max(60, body[40][0] - body[24][0]);
-  const motion = scene().motion;
-  const u = Math.min(motion.frames.length - 1, frame / 30 / motion.step);
+  const motion = motionOf(scene());
+  const u = Math.min(
+    motion.frames.length - 1,
+    Math.max(0, frame - (motion.first || 0)) / 30 / motion.step,
+  );
   const i = Math.floor(u);
   const slope = motion.tilt
     ? motion.tilt[i] + (motion.tilt[Math.ceil(u)] - motion.tilt[i]) * (u - i)
@@ -378,12 +384,15 @@ function showHandles() {
   c.restore();
 }
 function moveHandle(point) {
-  if (!selectedHandle || !scene().motion) return;
+  if (!selectedHandle || !motionOf(scene())) return;
   const { key, coords, i } = selectedHandle;
-  const keys = (scene().motion.fixes ??= {});
+  const keys = (motionOf(scene()).fixes ??= {});
   const group = (keys[key] ??= {});
-  const frame = Math.round((media[sel]?.currentTime || 0) * 30);
+  const frame = Math.round(
+    scene().parts ? t : (media[sel]?.currentTime || 0) * 30,
+  );
   const values = (group[frame] ??= coords.slice());
+  if (scene().parts) renderRail();
   values[i] = point[0];
   values[i + 1] = point[1];
   draw();
@@ -392,13 +401,17 @@ document.getElementById("adjust").onclick = () => {
   stop();
   const on = !adjusting;
   edit(false);
+  if (on && scene().parts) seek(frameNow());
   setAdjust(on);
   draw();
 };
 document.getElementById("removeFix").onclick = () => {
-  const frame = Math.round((media[sel]?.currentTime || 0) * 30);
-  for (const keys of Object.values(scene().motion.fixes || {}))
+  const frame = Math.round(
+    scene().parts ? t : (media[sel]?.currentTime || 0) * 30,
+  );
+  for (const keys of Object.values(motionOf(scene()).fixes || {}))
     delete keys[frame];
   draw();
+  renderRail();
   msg("已清除当前帧的校正");
 };

@@ -25,6 +25,8 @@ document
 const solo = document.documentElement.dataset.effect === "follow";
 if (solo) {
   $("timing").textContent = "镜头时长";
+  $("instructions").textContent =
+    "导入视频后，拖动黄色手柄或按 I / O 选区间，点选人物跟踪。空格播放，方向键逐帧移动。素材仅在本机处理，导出无声视频。";
   for (const id of ["mode", "tabs", "typePanel", "prev", "next", "index05"])
     $(id).hidden = true;
   $("word").parentElement.hidden = true;
@@ -62,6 +64,7 @@ const initial = () =>
     ? {
         ...baseProject(),
         mode: "solo",
+        autoImport: false,
         seq: structuredClone(rhythms.solo),
         size: 32,
         gap: 8,
@@ -225,6 +228,7 @@ function path(pts) {
   return arr;
 }
 function draw() {
+  showFrame();
   let s = scene();
   c.setTransform(2, 0, 0, 2, 0, 0);
   c.fillStyle = "#111";
@@ -274,7 +278,7 @@ function draw() {
       c.restore();
     }),
   );
-  const line = path(picking ? [] : followPoints(s)),
+  const line = path(picking ? [] : refined(s)),
     chars = Array.from(s.tiny || s.word);
   if (p.show && chars.length) {
     c.font = "bold " + p.size + "px sans-serif";
@@ -287,7 +291,7 @@ function draw() {
     const pitch = p.size + p.gap * 0.25,
       span = pitch * chars.length + p.gap * 0.75;
     const origin =
-      activeTrack(s) && s.motion.arms && line.length
+      activeTrack(s) && motionOf(s).arms && line.length
         ? line[(line.length - 1) / 2][2]
         : 0;
     let j = 0,
@@ -307,7 +311,10 @@ function draw() {
       if (origin) {
         for (const [a, b] of placed) {
           const distance = Math.hypot(a - x, b - y) / p.size;
-          c.globalAlpha = Math.min(c.globalAlpha, Math.max(0, (distance - 0.8) * 5));
+          c.globalAlpha = Math.min(
+            c.globalAlpha,
+            Math.max(0, (distance - 0.8) * 5),
+          );
         }
         if (c.globalAlpha > 0.45) placed.push([x, y]);
       }
@@ -341,6 +348,7 @@ function draw() {
       c.stroke();
     }
   }
+  drawGuide(line);
   if (adjusting && line.length) showHandles();
   $("now").textContent = sec(t) + "s";
   $("needle").style.left = (100 * t) / len() + "%";
@@ -388,6 +396,7 @@ $("style05").onclick = () => {
   draw();
 };
 function sync() {
+  renderRail();
   updateTrackUI();
   $("hat").checked = !!p.hat;
   $("autoImport").checked = p.autoImport;
@@ -401,6 +410,7 @@ function sync() {
   for (let k of ["word", "tiny"]) $(k).value = scene()[k];
   $("index05").textContent = "第 " + (idx + 1) + " 段";
   $("duration").value = +sec(p.seq[idx][1]);
+  $("duration").readOnly = !!scene().parts;
   Array.from($("tabs").children).forEach((b, i) =>
     b.classList.toggle("active", i === sel),
   );
@@ -459,6 +469,7 @@ function tabs() {
   timeline();
 }
 function edit(v) {
+  if (refining) finishRefine();
   if (adjusting) setAdjust(false);
   if (picking) pickMode(false);
   editing = v;
@@ -474,6 +485,8 @@ function stop() {
   $("play").innerHTML = icon("play");
 }
 function seek(v, force = true) {
+  if (!running && scene().parts) v = Math.min(len() - 1, Math.floor(v));
+  if (Math.floor(v) !== frameNow()) focusPoint = null;
   t = Math.max(0, Math.min(len() - 0.001, v));
   let j = 0;
   while (sum(j + 1) <= t) j++;
@@ -542,6 +555,10 @@ $("mode").onchange = (e) => {
 };
 $("duration").onchange = (e) => {
   stop();
+  if (scene().parts) {
+    $("duration").value = +sec(len());
+    return;
+  }
   p.seq[idx][1] = Math.round(
     30 * Math.max(0.1, Math.min(60, +e.target.value || 0.1)),
   );
@@ -562,7 +579,7 @@ $("autoImport").onchange = (e) => (p.autoImport = e.target.checked);
 $("hat").onchange = () => {
   p.hat = $("hat").checked;
   draw();
-  if (!activeTrack(scene()) || !scene().motion.arms)
+  if (!scene().parts && (!activeTrack(scene()) || !motionOf(scene()).arms))
     msg("点击「点选人物锁定」后生效");
 };
 $("detect").onclick = () => analyze();
@@ -617,10 +634,14 @@ function xy(e) {
 }
 can.onpointerdown = (e) => {
   if (busy) return;
-  if (picking) {
+  if (refining) return startStroke(e);
+  if (picking || (!running && partAt(scene()) && !activeTrack(scene()))) {
     const point = xy(e);
     pickMode(false);
-    analyze({ point, time: media[sel]?.currentTime || 0 });
+    analyze({
+      point,
+      time: scene().parts ? t / 30 : media[sel]?.currentTime || 0,
+    });
     return;
   }
   if (adjusting) {
@@ -642,13 +663,17 @@ can.onpointerdown = (e) => {
   can.setPointerCapture(e.pointerId);
 };
 can.onpointermove = (e) => {
+  if (refining && can.hasPointerCapture(e.pointerId)) return moveStroke(e);
   if (adjusting && can.hasPointerCapture(e.pointerId)) moveHandle(xy(e));
   if (editing && drag >= 0 && can.hasPointerCapture(e.pointerId)) {
     scene().pts[drag] = xy(e);
     draw();
   }
 };
-can.onlostpointercapture = () => (drag = -1);
+can.onlostpointercapture = () => {
+  stroke = null;
+  drag = -1;
+};
 document.onkeydown = (e) => {
   if (e.key === "Escape" && adjusting) {
     setAdjust(false);
@@ -658,7 +683,43 @@ document.onkeydown = (e) => {
     pickMode(false);
     draw();
   }
-  if (analyzing || busy || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (
+    analyzing ||
+    busy ||
+    /SELECT|TEXTAREA/.test(e.target.tagName) ||
+    (e.target.tagName === "INPUT" &&
+      !["checkbox", "range"].includes(e.target.type))
+  )
+    return;
+  if (e.target.type === "range" && ["ArrowLeft", "ArrowRight"].includes(e.code))
+    return;
+  if (scene().parts) {
+    if (refining && e.key === "Escape") {
+      finishRefine();
+      draw();
+      return;
+    }
+    if (refining && (e.ctrlKey || e.metaKey) && e.code === "KeyZ") {
+      e.preventDefault();
+      $(e.shiftKey ? "redo" : "undo").click();
+      return;
+    }
+    if (refining && ["Delete", "Backspace"].includes(e.key)) {
+      e.preventDefault();
+      erasePin();
+      return;
+    }
+    if (
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      ["KeyI", "KeyO"].includes(e.code)
+    ) {
+      e.preventDefault();
+      changeEdge(e.code === "KeyI" ? "a" : "b", frameNow());
+      return;
+    }
+  }
   if (e.code === "Space") {
     e.preventDefault();
     $("play").click();
@@ -711,6 +772,7 @@ $("file05").onchange = (e) => {
       ...p.scenes[i],
       src: r.result,
       motion: null,
+      parts: null,
       auto: false,
       video: f.type.startsWith("video"),
       z: 100,
@@ -719,14 +781,23 @@ $("file05").onchange = (e) => {
     };
     try {
       await loadMedia(i, s);
+      edit(false);
+      chosen = 0;
+      lastPart = null;
+      undoList.length = redoList.length = 0;
       p.scenes[i] = s;
       if (solo && s.video)
         p.seq[0][1] = Math.max(
           3,
           Math.min(1800, Math.round(media[i].duration * 30)),
         );
+      if (solo && s.video) {
+        s.parts = [{ a: 0, b: len() - 1 }];
+        t = 0;
+      }
       tabs();
       seek(t);
+      if (solo) filmstrip(s);
       if (sel === i && p.autoImport && !busy && !analyzing) await analyze();
     } catch {
       msg("素材读取失败，请换用 JPG、PNG 或 H.264 视频");
@@ -738,6 +809,9 @@ $("reset").onclick = async () => {
   if (!confirm("恢复示例和默认样式？当前修改将被替换。")) return;
   stop();
   edit(false);
+  chosen = 0;
+  lastPart = null;
+  undoList.length = redoList.length = 0;
   p = initial();
   await init();
 };
@@ -771,8 +845,15 @@ function unlock() {
 $("exporter").onclick = () => {
   stop();
   edit(false);
+  if (p.show && scene().parts?.some((r) => !validPart(scene(), r))) {
+    const r = scene().parts.find((r) => !validPart(scene(), r));
+    seek(r.a);
+    msg("请先跟踪这个区间，或删除不需要的区间");
+    return;
+  }
   const stale = p.seq.findIndex(
-    ([i]) => p.scenes[i].auto && !activeTrack(p.scenes[i], i),
+    ([i]) =>
+      !p.scenes[i].parts && p.scenes[i].auto && !activeTrack(p.scenes[i], i),
   );
   if (p.show && stale >= 0) {
     seek(sum(stale));
@@ -825,6 +906,7 @@ async function init() {
   tabs();
   stop();
   seek(0);
+  if (solo) filmstrip(scene());
 }
 sheet.onload = init;
 sheet.src = "__SCENES__";
