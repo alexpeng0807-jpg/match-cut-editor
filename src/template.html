@@ -74,7 +74,7 @@
       <div class="tip muted">
         拖动时间轴定位，<kbd>空格</kbd> 播放或暂停，<kbd>←</kbd>
         <kbd>→</kbd> 逐帧查看。<br />示例为 AI
-        重建静帧。轮廓需手动调整。素材在本机处理，导出为无声画面。
+        重建静帧。视频可在「轮廓文字」中开启人体跟踪。素材在本机处理，导出为无声画面。
       </div>
     </section>
     <aside>
@@ -88,6 +88,13 @@
         <div class="row" id="tabs"></div>
         <button id="upload" data-icon="upload">替换图片或视频</button
         ><input type="file" hidden id="file05" accept="image/*,video/*" /><label
+          class="autoImport"
+          ><input
+            type="checkbox"
+            id="autoImport"
+            checked
+          />替换时自动识别人体并跟踪</label
+        ><label
           >两侧大字<input
             id="word"
             type="text"
@@ -122,6 +129,11 @@
           <h3>轮廓文字</h3>
           <button id="edit" class="push" data-icon="path">编辑轮廓</button>
         </div>
+        <div class="row follow">
+          <button id="detect" data-icon="scan">自动识别人体</button>
+          <button id="toggleTrack" hidden>切回手动</button>
+        </div>
+        <div id="trackStatus" role="status"></div>
         <label
           >内容<input
             id="tiny"
@@ -136,6 +148,14 @@
       </fieldset>
     </aside>
   </main>
+  <dialog id="analysisBox">
+    <h3 id="analysisTitle">正在识别人体</h3>
+    <progress id="analysisProgress" max="1" value="0"></progress>
+    <div class="row">
+      <span id="analysisInfo">正在加载本地模型…</span
+      ><button id="cancelAnalysis" class="push">取消</button>
+    </div>
+  </dialog>
   <div id="notice" hidden></div>
   <script id="project" type="application/json">
     null

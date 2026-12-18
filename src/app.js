@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id),
   c = can.getContext("2d"),
   sheet = new Image(),
   icons = {
+    scan: "M3 8V3H8 M16 3H21V8 M3 16V21H8 M16 21H21V16 M6 18Q12 11 18 18 M15 9A3 3 0 1 1 9 9A3 3 0 1 1 15 9",
     save: "M4 3H16L21 8V21H3V3Z M8 3V10H16V3 M7 21V14H17V21",
     down: "M12 3V15M7 10L12 15L17 10M3 15V21H21V15",
     upload: "M12 16V3M7 8L12 3L17 8M3 15V21H21V15",
@@ -56,6 +57,8 @@ const initial = () => ({
   weight: 5,
   size: 15,
   gap: 4,
+  distance: 8,
+  autoImport: true,
   show: true,
   scenes: ["看书", "游戏", "躺了"].map((word, i) => ({
     word,
@@ -136,6 +139,7 @@ function photo(ctx, i, s = p.scenes[i]) {
   );
 }
 function path(pts) {
+  if (!pts.length) return [];
   let arr = [pts[0]],
     d = 0;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -143,8 +147,9 @@ function path(pts) {
       b = pts[i],
       e = pts[i + 1],
       f = pts[i + 2] || e;
-    for (let j = 1; j <= 80; j++) {
-      let u = j / 80,
+    const steps = pts.length > 30 ? 16 : 80;
+    for (let j = 1; j <= steps; j++) {
+      let u = j / steps,
         q = b.map(
           (v, k) =>
             v +
@@ -217,7 +222,7 @@ function draw() {
       c.restore();
     }),
   );
-  const line = path(s.pts),
+  const line = path(followPoints(s)),
     chars = Array.from(s.tiny || s.word);
   if (p.show && chars.length) {
     c.font = "bold " + p.size + "px sans-serif";
@@ -269,6 +274,7 @@ const ranges = [
   ["big", "w", "宽度", 10, 48, "%"],
   ["big", "h", "高度", 30, 105, "%"],
   ["big", "weight", "加粗", 0, 18, ""],
+  ["fine", "distance", "边距", 0, 42, "px"],
   ["fine", "size", "字号", 8, 38, "px"],
   ["fine", "gap", "间距", 0, 24, "px"],
 ];
@@ -291,6 +297,7 @@ for (let [box, id, title, min, max, unit] of ranges) {
     if (box === "offset") stop();
     (box === "offset" ? scene() : p)[id] = +$(id).value;
     $("o" + id).value = $(id).value + unit;
+    if (box === "offset") updateTrackUI();
     draw();
   };
 }
@@ -302,6 +309,8 @@ $("style05").onclick = () => {
   draw();
 };
 function sync() {
+  updateTrackUI();
+  $("autoImport").checked = p.autoImport;
   $("style05").setAttribute("aria-pressed", String(p.sticker));
   for (let [box, id, , , , unit] of ranges) {
     $(id).value = (box === "offset" ? scene() : p)[id];
@@ -385,6 +394,7 @@ function seek(v, force = true) {
   let j = 0;
   while (sum(j + 1) <= t) j++;
   if (j !== idx || sel !== p.seq[j][0]) {
+    if (editing) edit(false);
     media[sel]?.pause?.();
     idx = j;
     sel = p.seq[j][0];
@@ -464,11 +474,37 @@ for (let k of ["word", "tiny", "ink", "white", "font", "show"]) {
   };
   $(k).onfocus = stop;
 }
+$("autoImport").onchange = (e) => (p.autoImport = e.target.checked);
+$("detect").onclick = analyze;
+$("toggleTrack").onclick = () => {
+  stop();
+  edit(false);
+  scene().auto = !scene().auto;
+  if (scene().auto && !activeTrack(scene())) {
+    scene().auto = false;
+    return analyze();
+  }
+  sync();
+  draw();
+};
 $("edit").onclick = () => {
+  const switched = !editing && scene().auto;
+  if (switched) {
+    const points = followPoints(scene());
+    if (activeTrack(scene()) && points.length)
+      scene().pts = points.filter((_, i) => i % 4 === 0);
+    scene().auto = false;
+    updateTrackUI();
+  }
   stop();
   edit(!editing);
   draw();
-  if (editing) msg("拖动画面上的白点，让小字贴合主体");
+  if (editing)
+    msg(
+      switched
+        ? "已切为手动，可拖动白点或恢复自动跟踪"
+        : "拖动画面上的白点，让小字贴合主体",
+    );
 };
 function scrub(e) {
   let b = $("track").getBoundingClientRect();
@@ -506,7 +542,7 @@ can.onpointermove = (e) => {
 };
 can.onlostpointercapture = () => (drag = -1);
 document.onkeydown = (e) => {
-  if (busy || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (analyzing || busy || /INPUT|SELECT/.test(e.target.tagName)) return;
   if (e.code === "Space") {
     e.preventDefault();
     $("play").click();
@@ -530,7 +566,7 @@ async function loadMedia(i, s) {
       m.src = s.src;
     });
     m.onseeked = () => {
-      if (!running && sel === i && $("needle")) draw();
+      if (!analyzing && !running && sel === i && $("needle")) draw();
     };
   }
   media[i]?.pause?.();
@@ -557,6 +593,8 @@ $("file05").onchange = (e) => {
     let s = {
       ...p.scenes[i],
       src: r.result,
+      motion: null,
+      auto: false,
       video: f.type.startsWith("video"),
       z: 100,
       x: 0,
@@ -567,6 +605,7 @@ $("file05").onchange = (e) => {
       p.scenes[i] = s;
       tabs();
       seek(t);
+      if (sel === i && p.autoImport && !busy && !analyzing) await analyze();
     } catch {
       msg("素材读取失败，请换用 JPG、PNG 或 H.264 视频");
     }
@@ -607,6 +646,18 @@ function unlock() {
 $("exporter").onclick = () => {
   stop();
   edit(false);
+  const stale = p.seq.findIndex(
+    ([i]) => p.scenes[i].auto && !activeTrack(p.scenes[i], i),
+  );
+  if (p.show && stale >= 0) {
+    seek(sum(stale));
+    msg(
+      "镜头 " +
+        String.fromCharCode(65 + sel) +
+        " 已改变，请重新识别或切回手动后导出",
+    );
+    return;
+  }
   seek(0);
   try {
     let mimeType = [

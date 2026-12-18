@@ -772,3 +772,60 @@ output {
     height: 51px;
   }
 }
+[hidden] {
+  display: none !important;
+}
+.follow {
+  margin: 12px 0 6px;
+  gap: 7px;
+}
+.follow button {
+  font-size: 13px;
+  padding: 8px;
+  border: 1.5px solid var(--dark);
+}
+#detect {
+  background: var(--yellow);
+  flex: 1;
+  box-shadow: 2px 2px var(--dark);
+}
+#detect:hover {
+  background: var(--lime);
+  color: var(--dark);
+}
+#trackStatus {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #57486a;
+  margin-top: 8px;
+}
+#analysisBox {
+  width: min(370px, 90vw);
+  border: 2px solid var(--dark);
+  border-radius: 16px;
+  box-shadow: 5px 6px var(--dark);
+  background: var(--paper);
+  padding: 24px;
+}
+#analysisBox::backdrop {
+  background: #17092880;
+}
+#analysisProgress {
+  width: 100%;
+  accent-color: var(--v);
+  margin: 16px 0;
+}
+#analysisInfo {
+  font-size: 13px;
+}
+.autoImport {
+  justify-content: flex-start;
+  gap: 5px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #554964;
+  cursor: pointer;
+}
+.autoImport input {
+  margin: 0;
+}
