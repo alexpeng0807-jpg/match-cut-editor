@@ -47,7 +47,8 @@ const rhythms = {
 const initial = () => ({
   mode: "ref",
   seq: structuredClone(rhythms.ref),
-  ink: "#bb0085",
+  ink: "#ff52d9",
+  sticker: true,
   white: "#ffffff",
   font: "sans-serif",
   w: 31,
@@ -191,12 +192,26 @@ function draw() {
         i ? 960 - p.w * 4.8 : p.w * 4.8,
         (540 * (j + 0.5)) / group.length,
       );
+      const edge = p.sticker ? 20 : 0;
+      if (p.sticker) c.translate(i ? -6 : 6, 0);
       c.scale(
-        (p.w * 9.6) / (l + r + p.weight),
-        (p.h * 5.4) / group.length / (a + b + p.weight),
+        (p.w * 9.6) / (l + r + p.weight + edge),
+        (p.h * 5.4) / group.length / (a + b + p.weight + edge),
       );
       let x = (l - r) / 2,
         y = (a - b) / 2;
+      if (p.sticker) {
+        for (const [width, color] of [
+          [20, "#56ff36"],
+          [11, "#19121d"],
+        ]) {
+          c.lineWidth = p.weight + width;
+          c.strokeStyle = color;
+          c.strokeText(ch, x, y);
+        }
+        c.strokeStyle = p.ink;
+        c.lineWidth = p.weight || 1;
+      }
       c.fillText(ch, x, y);
       if (p.weight) c.strokeText(ch, x, y);
       c.restore();
@@ -279,7 +294,15 @@ for (let [box, id, title, min, max, unit] of ranges) {
     draw();
   };
 }
+$("style05").onclick = () => {
+  p.sticker = !p.sticker;
+  if (p.ink === (p.sticker ? "#bb0085" : "#ff52d9"))
+    p.ink = p.sticker ? "#ff52d9" : "#bb0085";
+  sync();
+  draw();
+};
 function sync() {
+  $("style05").setAttribute("aria-pressed", String(p.sticker));
   for (let [box, id, , , , unit] of ranges) {
     $(id).value = (box === "offset" ? scene() : p)[id];
     $("o" + id).value = $(id).value + unit;

@@ -6,38 +6,50 @@
   /><title>同构切换 · 转场 05</title>
   <!-- STYLES -->
   <header>
-    <div class="logo"></div>
-    <b>同构切换</b><span> /　转场 05</span
-    ><button class="push" id="save" data-icon="save">保存网页</button
+    <img class="logo" src="__LOGO__" alt="同构切换" />
+    <span class="burst">转场 05</span>
+    <button class="push" id="save" data-icon="save">保存网页</button
     ><button id="exporter" class="primary" data-icon="down">导出视频</button>
   </header>
   <main>
     <section>
-      <canvas width="1920" height="1080" id="screen05"></canvas>
-      <div class="bar">
-        <div class="time">
-          <strong id="now"></strong> <small>/ <span id="total"></span></small>
+      <div class="player">
+        <canvas width="1920" height="1080" id="screen05"></canvas>
+        <div class="bar">
+          <div class="time">
+            <strong id="now"></strong> <small>/ <span id="total"></span></small>
+          </div>
+          <button
+            class="flat push"
+            id="prev"
+            data-icon="prev"
+            title="上一段"
+          ></button
+          ><button class="play" id="play" title="播放 / 暂停（空格）"></button
+          ><button
+            class="flat"
+            id="next"
+            data-icon="next"
+            title="下一段"
+          ></button
+          ><select id="speed" class="push" aria-label="播放速度">
+            <option>0.5×</option>
+            <option selected>1×</option>
+            <option>1.5×</option>
+            <option>2×</option></select
+          ><button
+            id="loop"
+            class="flat active"
+            data-icon="loop"
+            title="循环播放"
+          ></button
+          ><button
+            id="full"
+            class="flat"
+            data-icon="full"
+            title="全屏"
+          ></button>
         </div>
-        <button
-          class="flat push"
-          id="prev"
-          data-icon="prev"
-          title="上一段"
-        ></button
-        ><button class="play" id="play" title="播放 / 暂停（空格）"></button
-        ><button class="flat" id="next" data-icon="next" title="下一段"></button
-        ><select id="speed" class="push" aria-label="播放速度">
-          <option>0.5×</option>
-          <option selected>1×</option>
-          <option>1.5×</option>
-          <option>2×</option></select
-        ><button
-          id="loop"
-          class="flat active"
-          data-icon="loop"
-          title="循环播放"
-        ></button
-        ><button id="full" class="flat" data-icon="full" title="全屏"></button>
       </div>
       <article>
         <div class="row" id="trackInfo">
@@ -60,7 +72,8 @@
         <div class="track" id="track"></div>
       </article>
       <div class="tip muted">
-        拖动时间轴定位，空格播放或暂停，← → 逐帧查看。<br />示例为 AI
+        拖动时间轴定位，<kbd>空格</kbd> 播放或暂停，<kbd>←</kbd>
+        <kbd>→</kbd> 逐帧查看。<br />示例为 AI
         重建静帧。轮廓需手动调整。素材在本机处理，导出为无声画面。
       </div>
     </section>
@@ -89,7 +102,9 @@
       <fieldset>
         <div class="row">
           <h3>大字样式</h3>
-          <small class="push">全部镜头</small>
+          <button class="push" id="style05" aria-pressed="true">
+            贴纸描边
+          </button>
         </div>
         <label
           >字体<select id="font">
