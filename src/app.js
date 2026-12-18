@@ -1,0 +1,629 @@
+const template = "<!doctype html>" + document.documentElement.outerHTML;
+const $ = (id) => document.getElementById(id),
+  can = $("screen05"),
+  c = can.getContext("2d"),
+  sheet = new Image(),
+  icons = {
+    save: "M4 3H16L21 8V21H3V3Z M8 3V10H16V3 M7 21V14H17V21",
+    down: "M12 3V15M7 10L12 15L17 10M3 15V21H21V15",
+    upload: "M12 16V3M7 8L12 3L17 8M3 15V21H21V15",
+    prev: "M5 5V19M19 5L8 12L19 19Z",
+    next: "M19 5V19M5 5L16 12L5 19Z",
+    play: "M6 4L20 12L6 20Z",
+    pause: "M8 5V19 M16 5V19",
+    loop: "M3 10V6H20L16 2M21 14V18H4L8 22",
+    full: "M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15",
+    reset: "M3 4V10H9M3 10A9 9 0 1 1 5 18",
+    path: "M3 19Q4 4 19 4M2 17H6V21H2ZM17 2H21V6H17Z",
+  };
+const icon = (k) =>
+  '<svg viewBox="0 0 24 24"><path d="' + icons[k] + '"/></svg>';
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((b) => (b.innerHTML = icon(b.dataset.icon) + b.innerHTML));
+const rhythms = {
+  ref: [
+    [0, 98],
+    [1, 5],
+    [0, 4],
+    [1, 6],
+    [0, 22],
+    [2, 35],
+    [0, 17],
+    [1, 64],
+  ],
+  even: [
+    [0, 45],
+    [1, 45],
+    [2, 45],
+  ],
+  ab: [
+    [0, 24],
+    [1, 24],
+    [0, 12],
+    [1, 12],
+  ],
+};
+const initial = () => ({
+  mode: "ref",
+  seq: structuredClone(rhythms.ref),
+  ink: "#bb0085",
+  white: "#ffffff",
+  font: "sans-serif",
+  w: 31,
+  h: 97,
+  weight: 5,
+  size: 15,
+  gap: 4,
+  show: true,
+  scenes: ["看书", "游戏", "躺了"].map((word, i) => ({
+    word,
+    tiny: "",
+    x: 0,
+    y: 0,
+    z: 100,
+    pts:
+      i === 2
+        ? [
+            [224, 550],
+            [273, 425],
+            [308, 375],
+            [315, 268],
+            [305, 172],
+            [464, 183],
+            [620, 172],
+            [613, 270],
+            [624, 380],
+            [667, 439],
+            [696, 550],
+          ]
+        : [
+            [247, 550],
+            [267, 414],
+            [321, 370],
+            [400, 331],
+            [377, 218],
+            [403, 152],
+            [480, 124],
+            [564, 154],
+            [590, 219],
+            [563, 331],
+            [647, 382],
+            [682, 422],
+            [699, 550],
+          ],
+  })),
+});
+let p = JSON.parse($("project").textContent) || initial(),
+  media = [],
+  thumb = [],
+  t = 0,
+  idx = 0,
+  sel = 0,
+  running = false,
+  editing = false,
+  busy = false,
+  last,
+  drag = -1,
+  timer;
+const scene = () => p.scenes[sel],
+  sum = (n) => p.seq.slice(0, n).reduce((a, b) => a + b[1], 0),
+  len = () => sum(p.seq.length),
+  sec = (f) => (f / 30).toFixed(2);
+function msg(s) {
+  clearTimeout(timer);
+  $("notice").hidden = false;
+  $("notice").textContent = s;
+  timer = setTimeout(() => ($("notice").hidden = true), 3000);
+}
+function photo(ctx, i, s = p.scenes[i]) {
+  const m = media[i],
+    a = m || sheet,
+    W = a.videoWidth || a.naturalWidth,
+    H = m ? a.videoHeight || a.naturalHeight : sheet.height / 3,
+    k = (Math.max(960 / W, 540 / H) * s.z) / 100;
+  ctx.drawImage(
+    a,
+    0,
+    m ? 0 : i * H,
+    W,
+    H,
+    480 - (W * k) / 2 + s.x,
+    270 - (H * k) / 2 + s.y,
+    W * k,
+    H * k,
+  );
+}
+function path(pts) {
+  let arr = [pts[0]],
+    d = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    let a = pts[i - 1] || pts[i],
+      b = pts[i],
+      e = pts[i + 1],
+      f = pts[i + 2] || e;
+    for (let j = 1; j <= 80; j++) {
+      let u = j / 80,
+        q = b.map(
+          (v, k) =>
+            v +
+            0.5 *
+              u *
+              (e[k] -
+                a[k] +
+                u *
+                  (2 * a[k] -
+                    5 * v +
+                    4 * e[k] -
+                    f[k] +
+                    u * (3 * (v - e[k]) + f[k] - a[k]))),
+        ),
+        r = arr.at(-1);
+      d += Math.hypot(q[0] - r[0], q[1] - r[1]);
+      q[2] = d;
+      arr.push(q);
+    }
+  }
+  return arr;
+}
+function draw() {
+  let s = scene();
+  c.setTransform(2, 0, 0, 2, 0, 0);
+  c.fillStyle = "#111";
+  c.fillRect(0, 0, 960, 540);
+  photo(c, sel);
+  let letters = Array.from(s.word.trim()),
+    n = Math.ceil(letters.length / 2);
+  c.font = "900 300px " + p.font;
+  c.fillStyle = c.strokeStyle = p.ink;
+  c.lineJoin = "round";
+  c.lineWidth = p.weight;
+  [letters.slice(0, n), letters.slice(n)].forEach((group, i) =>
+    group.forEach((ch, j) => {
+      let m = c.measureText(ch),
+        a = m.actualBoundingBoxAscent,
+        b = m.actualBoundingBoxDescent,
+        l = m.actualBoundingBoxLeft,
+        r = m.actualBoundingBoxRight;
+      if (!a && !b) return;
+      c.save();
+      c.translate(
+        i ? 960 - p.w * 4.8 : p.w * 4.8,
+        (540 * (j + 0.5)) / group.length,
+      );
+      c.scale(
+        (p.w * 9.6) / (l + r + p.weight),
+        (p.h * 5.4) / group.length / (a + b + p.weight),
+      );
+      let x = (l - r) / 2,
+        y = (a - b) / 2;
+      c.fillText(ch, x, y);
+      if (p.weight) c.strokeText(ch, x, y);
+      c.restore();
+    }),
+  );
+  const line = path(s.pts),
+    chars = Array.from(s.tiny || s.word);
+  if (p.show && chars.length) {
+    c.font = "bold " + p.size + "px sans-serif";
+    c.fillStyle = p.white;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.shadowColor = "#0006";
+    c.shadowBlur = 4;
+    let j = 0,
+      at = 0;
+    for (let i = 1; i < line.length; i++) {
+      let [x, y, d] = line[i];
+      if (d < at) continue;
+      let prev = line[Math.max(0, i - 5)],
+        next = line[Math.min(line.length - 1, i + 5)];
+      c.save();
+      c.translate(x, y);
+      c.rotate(Math.atan2(next[1] - prev[1], next[0] - prev[0]));
+      c.fillText(chars[j % chars.length], 0, 0);
+      c.restore();
+      j++;
+      at += p.size + (j % chars.length ? p.gap * 0.25 : p.gap);
+    }
+    c.textAlign = "start";
+    c.textBaseline = "alphabetic";
+    c.shadowBlur = 0;
+  }
+  if (editing) {
+    c.strokeStyle = "#663aff";
+    c.lineWidth = 2;
+    c.beginPath();
+    line.forEach(([x, y]) => c.lineTo(x, y));
+    c.stroke();
+    for (let [x, y] of s.pts) {
+      c.beginPath();
+      c.arc(x, Math.min(y, 534), 6, 0, 7);
+      c.fillStyle = "white";
+      c.fill();
+      c.stroke();
+    }
+  }
+  $("now").textContent = sec(t) + "s";
+  $("needle").style.left = (100 * t) / len() + "%";
+}
+const ranges = [
+  ["offset", "z", "缩放", 100, 240, "%"],
+  ["offset", "x", "水平", -480, 480, ""],
+  ["offset", "y", "垂直", -270, 270, ""],
+  ["big", "w", "宽度", 10, 48, "%"],
+  ["big", "h", "高度", 30, 105, "%"],
+  ["big", "weight", "加粗", 0, 18, ""],
+  ["fine", "size", "字号", 8, 38, "px"],
+  ["fine", "gap", "间距", 0, 24, "px"],
+];
+for (let [box, id, title, min, max, unit] of ranges) {
+  $(box).insertAdjacentHTML(
+    "beforeend",
+    "<label>" +
+      title +
+      '<input type="range" id="' +
+      id +
+      '" min="' +
+      min +
+      '" max="' +
+      max +
+      '"><output id="o' +
+      id +
+      '"></output></label>',
+  );
+  $(id).oninput = () => {
+    if (box === "offset") stop();
+    (box === "offset" ? scene() : p)[id] = +$(id).value;
+    $("o" + id).value = $(id).value + unit;
+    draw();
+  };
+}
+function sync() {
+  for (let [box, id, , , , unit] of ranges) {
+    $(id).value = (box === "offset" ? scene() : p)[id];
+    $("o" + id).value = $(id).value + unit;
+  }
+  for (let k of ["font", "ink", "white", "mode"]) $(k).value = p[k];
+  $("show").checked = p.show;
+  for (let k of ["word", "tiny"]) $(k).value = scene()[k];
+  $("index05").textContent = "第 " + (idx + 1) + " 段";
+  $("duration").value = +sec(p.seq[idx][1]);
+  Array.from($("tabs").children).forEach((b, i) =>
+    b.classList.toggle("active", i === sel),
+  );
+  document
+    .querySelectorAll(".clip")
+    .forEach((b, i) => b.classList.toggle("on", i === idx));
+}
+function timeline() {
+  $("total").textContent = sec(len()) + "s";
+  $("ticks").replaceChildren();
+  for (let i = 0; i <= 5; i++) {
+    let a = document.createElement("span");
+    a.textContent = +((len() * i) / 150).toFixed(2) + "s";
+    $("ticks").append(a);
+  }
+  $("track").replaceChildren();
+  p.seq.forEach(([k, f], i) => {
+    let b = document.createElement("div");
+    b.className = "clip";
+    b.style.width = (100 * f) / len() + "%";
+    b.style.backgroundImage = "url(" + thumb[k] + ")";
+    let title = String.fromCharCode(65 + k) + " " + p.scenes[k].word;
+    b.title = title + " · " + sec(f) + "s";
+    if (f / len() > 0.11) {
+      let a = document.createElement("span");
+      a.textContent = title;
+      b.append(a);
+    }
+    $("track").append(b);
+  });
+  let n = document.createElement("div");
+  n.id = "needle";
+  $("track").append(n);
+  sync();
+}
+function tabs() {
+  $("tabs").replaceChildren();
+  p.scenes.forEach((s, i) => {
+    let b = document.createElement("button"),
+      img = new Image();
+    img.src = thumb[i];
+    b.append(img, String.fromCharCode(65 + i) + " " + s.word);
+    b.onclick = () => {
+      stop();
+      let j = p.seq.findIndex((x) => x[0] === i);
+      if (j < 0) {
+        msg("双镜交替仅使用 A 和 B，请切换节奏后编辑 C");
+        return;
+      }
+      seek(sum(j));
+    };
+    $("tabs").append(b);
+  });
+  timeline();
+}
+function edit(v) {
+  editing = v;
+  $("edit").classList.toggle("active", v);
+  $("edit").innerHTML = icon("path") + (v ? "完成调整" : "编辑轮廓");
+  can.style.cursor = v ? "crosshair" : "pointer";
+}
+let raf;
+function stop() {
+  cancelAnimationFrame(raf);
+  running = false;
+  media.forEach((m) => m?.pause?.());
+  $("play").innerHTML = icon("play");
+}
+function seek(v, force = true) {
+  t = Math.max(0, Math.min(len() - 0.001, v));
+  let j = 0;
+  while (sum(j + 1) <= t) j++;
+  if (j !== idx || sel !== p.seq[j][0]) {
+    media[sel]?.pause?.();
+    idx = j;
+    sel = p.seq[j][0];
+    sync();
+    force = true;
+  }
+  let m = media[sel];
+  if (m?.play && force) {
+    let pos = t - sum(idx);
+    for (let i = 0; i < idx; i++) if (p.seq[i][0] === sel) pos += p.seq[i][1];
+    m.currentTime = (pos / 30) % m.duration;
+    m.playbackRate = busy ? 1 : parseFloat($("speed").value);
+    if (running) m.play().catch(() => {});
+  }
+  draw();
+}
+function tick(ts) {
+  if (!running) return;
+  let v =
+    t +
+    Math.max(0, ts - last) * 0.03 * (busy ? 1 : parseFloat($("speed").value));
+  last = ts;
+  if (v >= len()) {
+    if (busy || !$("loop").classList.contains("active")) {
+      stop();
+      if (busy) rec.stop();
+      else seek(len() - 1);
+      return;
+    }
+    seek(v % len());
+  } else seek(v, false);
+  raf = requestAnimationFrame(tick);
+}
+function start() {
+  cancelAnimationFrame(raf);
+  edit(false);
+  running = true;
+  $("play").innerHTML = icon("pause");
+  seek(t >= len() - 1 ? 0 : t);
+  last = performance.now();
+  raf = requestAnimationFrame(tick);
+}
+$("play").onclick = () => (running ? stop() : start());
+$("prev").onclick = () => {
+  stop();
+  seek(sum((idx + p.seq.length - 1) % p.seq.length));
+};
+$("next").onclick = () => {
+  stop();
+  seek(sum((idx + 1) % p.seq.length));
+};
+$("loop").onclick = () => $("loop").classList.toggle("active");
+$("speed").onchange = () => seek(t);
+$("full").onclick = () => can.requestFullscreen?.();
+$("mode").onchange = (e) => {
+  stop();
+  p.mode = e.target.value;
+  p.seq = structuredClone(rhythms[p.mode]);
+  timeline();
+  seek(0);
+};
+$("duration").onchange = (e) => {
+  stop();
+  p.seq[idx][1] = Math.round(
+    30 * Math.max(0.1, Math.min(60, +e.target.value || 0.1)),
+  );
+  timeline();
+  seek(sum(idx));
+};
+for (let k of ["word", "tiny", "ink", "white", "font", "show"]) {
+  $(k).oninput = (e) => {
+    stop();
+    (k === "word" || k === "tiny" ? scene() : p)[k] =
+      k === "show" ? e.target.checked : e.target.value;
+    if (k === "word") tabs();
+    draw();
+  };
+  $(k).onfocus = stop;
+}
+$("edit").onclick = () => {
+  stop();
+  edit(!editing);
+  draw();
+  if (editing) msg("拖动画面上的白点，让小字贴合主体");
+};
+function scrub(e) {
+  let b = $("track").getBoundingClientRect();
+  seek(((e.clientX - b.left) / b.width) * len());
+}
+$("track").onpointerdown = (e) => {
+  stop();
+  $("track").setPointerCapture(e.pointerId);
+  scrub(e);
+};
+$("track").onpointermove = (e) => {
+  if ($("track").hasPointerCapture(e.pointerId)) scrub(e);
+};
+function xy(e) {
+  let b = can.getBoundingClientRect();
+  return [
+    Math.max(0, Math.min(960, ((e.clientX - b.left) * 960) / b.width)),
+    Math.max(0, Math.min(540, ((e.clientY - b.top) * 540) / b.height)),
+  ];
+}
+can.onpointerdown = (e) => {
+  if (busy) return;
+  if (!editing) return $("play").click();
+  let [x, y] = xy(e);
+  drag = scene().pts.findIndex(
+    ([a, b]) => Math.hypot(x - a, y - Math.min(b, 534)) < 25,
+  );
+  can.setPointerCapture(e.pointerId);
+};
+can.onpointermove = (e) => {
+  if (editing && drag >= 0 && can.hasPointerCapture(e.pointerId)) {
+    scene().pts[drag] = xy(e);
+    draw();
+  }
+};
+can.onlostpointercapture = () => (drag = -1);
+document.onkeydown = (e) => {
+  if (busy || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.code === "Space") {
+    e.preventDefault();
+    $("play").click();
+  }
+  if (["ArrowRight", "ArrowLeft"].includes(e.code)) {
+    e.preventDefault();
+    stop();
+    seek(Math.floor(t) + (e.code === "ArrowRight" ? 1 : -1));
+  }
+};
+async function loadMedia(i, s) {
+  let m;
+  if (s.src) {
+    m = s.video ? document.createElement("video") : new Image();
+    m.muted = true;
+    m.playsInline = true;
+    m.loop = true;
+    await new Promise((ok, no) => {
+      m.onerror = no;
+      m[s.video ? "onloadeddata" : "onload"] = ok;
+      m.src = s.src;
+    });
+    m.onseeked = () => {
+      if (!running && sel === i && $("needle")) draw();
+    };
+  }
+  media[i]?.pause?.();
+  media[i] = m;
+  let a = document.createElement("canvas");
+  a.width = 240;
+  a.height = 135;
+  let g = a.getContext("2d");
+  g.scale(0.25, 0.25);
+  photo(g, i, s);
+  thumb[i] = a.toDataURL("image/jpeg", 0.88);
+}
+$("upload").onclick = () => {
+  stop();
+  $("file05").click();
+};
+$("file05").onchange = (e) => {
+  let f = e.target.files[0];
+  if (!f) return;
+  e.target.value = "";
+  let i = sel,
+    r = new FileReader();
+  r.onload = async () => {
+    let s = {
+      ...p.scenes[i],
+      src: r.result,
+      video: f.type.startsWith("video"),
+      z: 100,
+      x: 0,
+      y: 0,
+    };
+    try {
+      await loadMedia(i, s);
+      p.scenes[i] = s;
+      tabs();
+      seek(t);
+    } catch {
+      msg("素材读取失败，请换用 JPG、PNG 或 H.264 视频");
+    }
+  };
+  r.readAsDataURL(f);
+};
+$("reset").onclick = async () => {
+  if (!confirm("恢复三个示例镜头和默认样式？当前修改将被替换。")) return;
+  stop();
+  edit(false);
+  p = initial();
+  await init();
+};
+function download(blob, name) {
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+$("save").onclick = () => {
+  stop();
+  let html = template.replace(
+    /(<script id="project"[^>]*>)[\s\S]*?(<\/script>)/,
+    (_, a, b) => a + JSON.stringify(p).replaceAll("<", "\\u003c") + b,
+  );
+  download(new Blob([html], { type: "text/html" }), "同构切换-我的模板.html");
+};
+let rec;
+function unlock() {
+  busy = false;
+  document.querySelector("main").inert = document.querySelector(
+    "header",
+  ).inert = false;
+  $("notice").hidden = true;
+  seek(0);
+}
+$("exporter").onclick = () => {
+  stop();
+  edit(false);
+  seek(0);
+  try {
+    let mimeType = [
+      "video/mp4;codecs=avc1.420028",
+      "video/mp4",
+      "video/webm;codecs=vp9",
+      "video/webm",
+    ].find((x) => MediaRecorder.isTypeSupported(x));
+    if (!mimeType) throw Error();
+    let chunks = [],
+      stream = can.captureStream(30);
+    rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 14000000 });
+    rec.ondataavailable = (e) => chunks.push(e.data);
+    rec.onstop = () => {
+      stream.getTracks().forEach((a) => a.stop());
+      unlock();
+      download(
+        new Blob(chunks, { type: mimeType }),
+        "同构切换." + (mimeType.includes("mp4") ? "mp4" : "webm"),
+      );
+    };
+    busy = true;
+    document.querySelector("main").inert = document.querySelector(
+      "header",
+    ).inert = true;
+    clearTimeout(timer);
+    $("notice").hidden = false;
+    $("notice").textContent = "正在导出，请保持页面在前台";
+    rec.start();
+    start();
+  } catch {
+    unlock();
+    msg("此浏览器无法录制，请使用新版 Chrome");
+  }
+};
+async function init() {
+  await Promise.all(p.scenes.map((s, i) => loadMedia(i, s)));
+  tabs();
+  stop();
+  seek(0);
+}
+sheet.onload = init;
+sheet.src = "__SCENES__";

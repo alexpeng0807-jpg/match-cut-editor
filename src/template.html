@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>同构切换 · 转场 05</title>
+  <!-- STYLES -->
+  <header>
+    <div class="logo"></div>
+    <b>同构切换</b><span> /　转场 05</span
+    ><button class="push" id="save" data-icon="save">保存网页</button
+    ><button id="exporter" class="primary" data-icon="down">导出视频</button>
+  </header>
+  <main>
+    <section>
+      <canvas width="1920" height="1080" id="screen05"></canvas>
+      <div class="bar">
+        <div class="time">
+          <strong id="now"></strong> <small>/ <span id="total"></span></small>
+        </div>
+        <button
+          class="flat push"
+          id="prev"
+          data-icon="prev"
+          title="上一段"
+        ></button
+        ><button class="play" id="play" title="播放 / 暂停（空格）"></button
+        ><button class="flat" id="next" data-icon="next" title="下一段"></button
+        ><select id="speed" class="push" aria-label="播放速度">
+          <option>0.5×</option>
+          <option selected>1×</option>
+          <option>1.5×</option>
+          <option>2×</option></select
+        ><button
+          id="loop"
+          class="flat active"
+          data-icon="loop"
+          title="循环播放"
+        ></button
+        ><button id="full" class="flat" data-icon="full" title="全屏"></button>
+      </div>
+      <article>
+        <div class="row" id="trackInfo">
+          <h3>切换节奏</h3>
+          <select id="mode" aria-label="节奏">
+            <option value="ref">原片闪切</option>
+            <option value="even">三段等长</option>
+            <option value="ab">双镜交替</option></select
+          ><span class="push" id="index05"></span
+          ><input
+            id="duration"
+            type="number"
+            min=".1"
+            step=".01"
+            max="60"
+            aria-label="当前段时长"
+          />秒
+        </div>
+        <div id="ticks"></div>
+        <div class="track" id="track"></div>
+      </article>
+      <div class="tip muted">
+        拖动时间轴定位，空格播放或暂停，← → 逐帧查看。<br />示例为 AI
+        重建静帧。轮廓需手动调整。素材在本机处理，导出为无声画面。
+      </div>
+    </section>
+    <aside>
+      <fieldset>
+        <div class="row">
+          <h3>镜头素材</h3>
+          <button id="reset" data-icon="reset" class="flat push muted">
+            恢复示例
+          </button>
+        </div>
+        <div class="row" id="tabs"></div>
+        <button id="upload" data-icon="upload">替换图片或视频</button
+        ><input type="file" hidden id="file05" accept="image/*,video/*" /><label
+          >两侧大字<input
+            id="word"
+            type="text"
+            maxlength="8"
+            placeholder="左右各一字"
+        /></label>
+        <details>
+          <summary>调整素材位置</summary>
+          <div id="offset"></div>
+        </details>
+      </fieldset>
+      <fieldset>
+        <div class="row">
+          <h3>大字样式</h3>
+          <small class="push">全部镜头</small>
+        </div>
+        <label
+          >字体<select id="font">
+            <option value="sans-serif">粗黑体</option>
+            <option value="serif">宋体</option>
+            <option value="Kaiti SC, STKaiti, KaiTi, serif">
+              楷体
+            </option></select
+          ><input id="ink" type="color" aria-label="大字颜色"
+        /></label>
+        <div id="big"></div>
+      </fieldset>
+      <fieldset>
+        <div class="row">
+          <h3>轮廓文字</h3>
+          <button id="edit" class="push" data-icon="path">编辑轮廓</button>
+        </div>
+        <label
+          >内容<input
+            id="tiny"
+            type="text"
+            maxlength="40"
+            placeholder="默认跟随大字" /></label
+        ><label
+          >显示<input type="checkbox" id="show" /><span class="push">颜色</span
+          ><input id="white" type="color" aria-label="轮廓颜色"
+        /></label>
+        <div id="fine"></div>
+      </fieldset>
+    </aside>
+  </main>
+  <div id="notice" hidden></div>
+  <script id="project" type="application/json">
+    null
+  </script>
+  <!-- APP -->
+</html>

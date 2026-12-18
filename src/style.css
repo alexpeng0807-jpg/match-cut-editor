@@ -1,0 +1,401 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f3f4f7;
+  color: #202129;
+  font:
+    14px -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    sans-serif;
+  --v: #6545e8;
+  --line: #e3e4ea;
+}
+header,
+.row,
+button,
+label,
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  background: white;
+  padding: 0 3%;
+  height: 68px;
+  border-bottom: 1px solid var(--line);
+}
+b {
+  font-size: 18px;
+  letter-spacing: 0.02em;
+}
+header span,
+small,
+.muted {
+  color: #797b88;
+  font-size: 12px;
+}
+.logo {
+  width: 33px;
+  height: 30px;
+  background: var(--v);
+  clip-path: polygon(
+    0 0,
+    47% 0,
+    22% 100%,
+    0 100%,
+    0 0,
+    56% 0,
+    100% 0,
+    100% 100%,
+    31% 100%,
+    56% 0
+  );
+}
+.push {
+  margin-left: auto;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+input[type="text"],
+input[type="number"] {
+  border: 1px solid #dadce4;
+  border-radius: 8px;
+  background: white;
+  padding: 8px 12px;
+  min-width: 0;
+}
+button,
+select,
+input[type="range"],
+input[type="color"] {
+  cursor: pointer;
+}
+button {
+  justify-content: center;
+  font-weight: 500;
+  white-space: nowrap;
+}
+button:hover,
+button.active {
+  background: #efedff;
+  color: var(--v);
+  border-color: #c6baff;
+}
+.primary {
+  background: var(--v);
+  color: white;
+  border-color: transparent;
+}
+.primary:hover {
+  background: #5335d0;
+  color: white;
+}
+.flat {
+  background: none;
+  border-color: transparent;
+  padding: 7px;
+}
+svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+main {
+  width: 94%;
+  max-width: 1500px;
+  margin: 26px auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 324px;
+  gap: 24px;
+}
+section {
+  min-width: 0;
+}
+canvas {
+  width: 100%;
+  display: block;
+  border-radius: 12px;
+  background: #17171b;
+  touch-action: none;
+}
+canvas:fullscreen {
+  object-fit: contain;
+}
+aside,
+article {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+aside {
+  align-self: start;
+}
+fieldset {
+  padding: 20px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+fieldset:last-child {
+  border: none;
+}
+h3 {
+  margin: 0;
+  font-size: 15px;
+}
+label {
+  margin-top: 14px;
+  font-size: 13px;
+  justify-content: space-between;
+}
+input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--v);
+  height: 4px;
+}
+output {
+  font-variant-numeric: tabular-nums;
+  min-width: 41px;
+  text-align: right;
+  color: #636575;
+}
+input[type="text"] {
+  width: 69%;
+}
+input[type="color"] {
+  padding: 0;
+  border: none;
+  width: 36px;
+  background: none;
+  height: 29px;
+}
+select {
+  padding: 6px;
+  font-size: 13px;
+}
+.bar {
+  margin: 13px 0;
+  gap: 6px;
+}
+.play {
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  background: #22232c;
+  color: white;
+  border: none;
+}
+.time {
+  font:
+    13px ui-monospace,
+    monospace;
+  min-width: 120px;
+}
+article {
+  padding: 17px 20px 21px;
+}
+.track {
+  display: flex;
+  height: 61px;
+  gap: 0;
+  position: relative;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.clip {
+  background-size: auto 100%;
+  background-position: center;
+  box-shadow: inset 0 0 0 1px white;
+  border-radius: 5px;
+  position: relative;
+  overflow: hidden;
+}
+.clip.on {
+  outline: 3px solid var(--v);
+  outline-offset: -3px;
+}
+.clip span {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  font-size: 11px;
+  background: #191820bc;
+  border-radius: 4px;
+  color: white;
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+#needle {
+  position: absolute;
+  top: -8px;
+  bottom: -6px;
+  width: 2px;
+  background: #ff4675;
+  pointer-events: none;
+}
+#needle:before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: -3px;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+#ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #878896;
+  margin: 16px 0 10px;
+}
+#tabs {
+  margin: 15px 0;
+  gap: 8px;
+}
+#tabs button {
+  display: block;
+  flex: 1;
+  padding: 3px;
+  font-size: 12px;
+  overflow: hidden;
+}
+#tabs img {
+  width: 100%;
+  display: block;
+  border-radius: 5px;
+  margin-bottom: 5px;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+}
+#tabs .active {
+  border-color: var(--v);
+  box-shadow: 0 0 0 1px var(--v);
+}
+#upload {
+  width: 100%;
+  font-size: 13px;
+}
+#edit {
+  font-size: 12px;
+  padding: 6px 9px;
+}
+#notice {
+  position: fixed;
+  bottom: 28px;
+  background: #24232e;
+  color: white;
+  padding: 12px 20px;
+  border-radius: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+input[type="number"] {
+  width: 72px;
+  padding: 5px;
+}
+#trackInfo {
+  font-size: 12px;
+}
+.tip {
+  margin: 14px 2px;
+  line-height: 1.7;
+}
+details {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #686977;
+}
+summary {
+  cursor: pointer;
+}
+@media (max-width: 950px) {
+  main {
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+  fieldset {
+    padding: 15px;
+  }
+  .bar {
+    gap: 1px;
+  }
+}
+@media (max-width: 780px) {
+  main {
+    display: block;
+    margin: 12px auto;
+  }
+  aside {
+    margin-top: 15px;
+  }
+  header span,
+  .hide {
+    display: none;
+  }
+  header {
+    gap: 6px;
+    height: 58px;
+  }
+  header button {
+    font-size: 12px;
+    padding: 8px;
+    gap: 3px;
+  }
+  b {
+    font-size: 16px;
+  }
+  .logo {
+    width: 23px;
+    height: 22px;
+  }
+  .time {
+    font-size: 11px;
+    min-width: 95px;
+  }
+  .bar button {
+    padding: 4px;
+  }
+  .play {
+    height: 34px;
+    width: 34px;
+  }
+  article {
+    padding: 12px;
+  }
+  .track {
+    height: 44px;
+  }
+  .bar select {
+    padding: 3px;
+  }
+  #trackInfo {
+    gap: 4px;
+  }
+  #trackInfo input {
+    width: 53px;
+  }
+  #trackInfo h3 {
+    font-size: 13px;
+  }
+}
