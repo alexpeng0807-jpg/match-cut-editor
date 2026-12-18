@@ -1102,3 +1102,28 @@ button:disabled {
 [data-effect="follow"] article:has(#rangeTools:not([hidden])) .clip span {
   display: none;
 }
+
+#spanStyle {
+  background: #eee6ff;
+  border: 1.5px solid var(--dark);
+  padding: 7px 9px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+#whichSpan {
+  max-width: 72%;
+  font-size: 13px;
+  padding: 5px;
+}
+#textOptions .row {
+  justify-content: space-between;
+}
+#textOptions label {
+  white-space: nowrap;
+}
+#face {
+  padding: 5px 9px;
+}
+#rail .spanBlock span {
+  text-overflow: ellipsis;
+}

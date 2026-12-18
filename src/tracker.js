@@ -224,11 +224,12 @@ function followPoints(s) {
     u - i,
   );
   if (!raw) return [];
-  const pad = p.size / 2 + (p.distance ?? 8);
+  const style = styleOf(),
+    pad = style.size / 2 + (style.distance ?? 8);
   if (motionOf(s).arms) {
     const frames = motionOf(s).arms;
     const arms = [armAt(frames, u, 0), armAt(frames, u, 1)];
-    return outerPath(raw, arms, p.hat, pad);
+    return outerPath(raw, arms, style.hat, pad);
   }
   return raw.map(([x, y], j) => {
     const a = raw[Math.max(0, j - 1)],
@@ -432,7 +433,7 @@ async function analyze(lock = null) {
     if (part) part.motion = motion;
     else s.motion = motion;
     s.auto = true;
-    p.show = true;
+    if (!part) p.show = true;
     result = lock
       ? "已锁定选中人物，请播放检查"
       : video

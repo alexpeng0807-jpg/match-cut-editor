@@ -278,27 +278,37 @@ function draw() {
       c.restore();
     }),
   );
-  const line = path(picking ? [] : refined(s)),
-    chars = Array.from(s.tiny || s.word);
-  if (p.show && chars.length) {
-    c.font = "bold " + p.size + "px sans-serif";
-    c.fillStyle = p.white;
+  const style = styleOf(),
+    line = path(picking ? [] : refined(s)),
+    chars = Array.from(s.parts ? style.tiny : s.tiny || s.word);
+  if (style.show && chars.length) {
+    c.font =
+      (style.heavy === false ? "400 " : "bold ") +
+      style.size +
+      "px " +
+      (style.face || "sans-serif");
+    c.fillStyle = style.white;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.shadowColor = "#0006";
     c.shadowBlur = 4;
     // Offset a full phrase, keeping the same letter spacing at the loop seam.
-    const pitch = p.size + p.gap * 0.25,
-      span = pitch * chars.length + p.gap * 0.75;
+    const pitch = style.size + style.gap * 0.25,
+      span = pitch * chars.length + style.gap * 0.75;
     const origin =
       activeTrack(s) && motionOf(s).arms && line.length
         ? line[(line.length - 1) / 2][2]
         : 0;
     let j = 0,
-      at = (((((t / 30) * p.flow + origin) % span) + span) % span) - span;
+      at =
+        ((((((t - (selectedPart()?.a ?? 0)) / 30) * style.flow + origin) %
+          span) +
+          span) %
+          span) -
+        span;
     while (at < 0) {
       j++;
-      at += j % chars.length ? pitch : p.size + p.gap;
+      at += j % chars.length ? pitch : style.size + style.gap;
     }
     const placed = [];
     for (let i = 1; i < line.length; i++) {
@@ -310,7 +320,7 @@ function draw() {
       // Fade collisions at narrow bends without moving the remaining letters.
       if (origin) {
         for (const [a, b] of placed) {
-          const distance = Math.hypot(a - x, b - y) / p.size;
+          const distance = Math.hypot(a - x, b - y) / style.size;
           c.globalAlpha = Math.min(
             c.globalAlpha,
             Math.max(0, (distance - 0.8) * 5),
@@ -320,15 +330,15 @@ function draw() {
       }
       c.translate(x, y);
       c.rotate(Math.atan2(next[1] - prev[1], next[0] - prev[0]));
-      if (solo) {
-        c.strokeStyle = "#150f33";
-        c.lineWidth = p.size * 0.14;
+      if (solo && style.outlined !== false) {
+        c.strokeStyle = style.edgeColor || "#150f33";
+        c.lineWidth = style.size * 0.14;
         c.strokeText(chars[j % chars.length], 0, 0);
       }
       c.fillText(chars[j % chars.length], 0, 0);
       c.restore();
       j++;
-      at += p.size + (j % chars.length ? p.gap * 0.25 : p.gap);
+      at += style.size + (j % chars.length ? style.gap * 0.25 : style.gap);
     }
     c.textAlign = "start";
     c.textBaseline = "alphabetic";
@@ -381,8 +391,9 @@ for (let [box, id, title, min, max, unit] of ranges) {
       '"></output></label>',
   );
   $(id).oninput = () => {
-    if (box === "offset") stop();
-    (box === "offset" ? scene() : p)[id] = +$(id).value;
+    if (box === "offset" || scene().parts) stop();
+    (box === "offset" ? scene() : box === "fine" ? styleOf() : p)[id] =
+      +$(id).value;
     $("o" + id).value = $(id).value + unit;
     if (box === "offset") updateTrackUI();
     draw();
@@ -398,16 +409,16 @@ $("style05").onclick = () => {
 function sync() {
   renderRail();
   updateTrackUI();
-  $("hat").checked = !!p.hat;
+  syncText();
   $("autoImport").checked = p.autoImport;
   $("style05").setAttribute("aria-pressed", String(p.sticker));
   for (let [box, id, , , , unit] of ranges) {
+    if (box === "fine") continue;
     $(id).value = (box === "offset" ? scene() : p)[id];
     $("o" + id).value = $(id).value + unit;
   }
-  for (let k of ["font", "ink", "white", "mode"]) $(k).value = p[k];
-  $("show").checked = p.show;
-  for (let k of ["word", "tiny"]) $(k).value = scene()[k];
+  for (let k of ["font", "ink", "mode"]) $(k).value = p[k];
+  $("word").value = scene().word;
   $("index05").textContent = "第 " + (idx + 1) + " 段";
   $("duration").value = +sec(p.seq[idx][1]);
   $("duration").readOnly = !!scene().parts;
@@ -565,11 +576,29 @@ $("duration").onchange = (e) => {
   timeline();
   seek(sum(idx));
 };
-for (let k of ["word", "tiny", "ink", "white", "font", "show"]) {
+for (let k of [
+  "word",
+  "tiny",
+  "ink",
+  "white",
+  "font",
+  "show",
+  "heavy",
+  "outlined",
+  "edgeColor",
+  "face",
+]) {
   $(k).oninput = (e) => {
     stop();
-    (k === "word" || k === "tiny" ? scene() : p)[k] =
-      k === "show" ? e.target.checked : e.target.value;
+    const local = scene().parts && !["word", "ink", "font"].includes(k);
+    const target = local
+      ? styleOf()
+      : k === "word" || k === "tiny"
+        ? scene()
+        : p;
+    target[k] =
+      e.target.type === "checkbox" ? e.target.checked : e.target.value;
+    if (local) updateCaption(selectedPart(), chosen);
     if (k === "word") tabs();
     draw();
   };
@@ -577,7 +606,8 @@ for (let k of ["word", "tiny", "ink", "white", "font", "show"]) {
 }
 $("autoImport").onchange = (e) => (p.autoImport = e.target.checked);
 $("hat").onchange = () => {
-  p.hat = $("hat").checked;
+  stop();
+  styleOf().hat = $("hat").checked;
   draw();
   if (!scene().parts && (!activeTrack(scene()) || !motionOf(scene()).arms))
     msg("点击「点选人物锁定」后生效");
@@ -845,8 +875,10 @@ function unlock() {
 $("exporter").onclick = () => {
   stop();
   edit(false);
-  if (p.show && scene().parts?.some((r) => !validPart(scene(), r))) {
-    const r = scene().parts.find((r) => !validPart(scene(), r));
+  const r = scene().parts?.find(
+    (r) => styleOf(r).show && styleOf(r).tiny && !validPart(scene(), r),
+  );
+  if (r) {
     seek(r.a);
     msg("请先跟踪这个区间，或删除不需要的区间");
     return;

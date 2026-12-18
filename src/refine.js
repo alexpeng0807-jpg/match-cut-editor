@@ -11,6 +11,76 @@ const partAt = (s, f = frameNow()) =>
   s.parts?.find((r) => f >= r.a && f <= r.b);
 const motionOf = (s) => (s.parts ? partAt(s)?.motion : s.motion);
 const selectedPart = () => scene().parts?.[chosen];
+// Style belongs to the interval, independent of the replaceable AI track.
+function styleOf(part = selectedPart()) {
+  if (!part) return p;
+  return (part.style ??= {
+    tiny: scene().tiny,
+    white: p.white,
+    show: p.show,
+    hat: p.hat,
+    size: p.size,
+    gap: p.gap,
+    flow: p.flow,
+    distance: p.distance ?? 8,
+    face: "sans-serif",
+    heavy: true,
+    outlined: true,
+    edgeColor: "#150f33",
+  });
+}
+function syncText() {
+  const style = styleOf(),
+    parts = scene().parts;
+  $("spanStyle").hidden = $("textOptions").hidden = !parts;
+  if (parts) {
+    const menu = $("whichSpan");
+    menu.replaceChildren(
+      ...parts.map(
+        (r, i) =>
+          new Option(
+            "区间 " + (i + 1) + " · " + sec(r.a) + "–" + sec(r.b) + "s",
+            i,
+          ),
+      ),
+    );
+    menu.value = chosen;
+    for (const k of ["face", "edgeColor"]) $(k).value = style[k];
+    for (const k of ["heavy", "outlined"]) $(k).checked = style[k];
+  }
+  $("tiny").value = parts ? style.tiny : scene().tiny;
+  $("white").value = style.white;
+  $("show").checked = style.show;
+  $("hat").checked = !!style.hat;
+  for (const [box, id, , , , unit] of ranges) {
+    if (box !== "fine") continue;
+    $(id).value = style[id];
+    $("o" + id).value = $(id).value + unit;
+  }
+}
+$("whichSpan").onchange = () => {
+  stop();
+  edit(false);
+  const i = +$("whichSpan").value;
+  seek(scene().parts[i].a);
+  sync();
+};
+function updateCaption(part, i) {
+  const style = styleOf(part);
+  const el = $("rail").children[i];
+  if (!el) return;
+  const title =
+    "区间 " +
+    (i + 1) +
+    " · " +
+    (!style.show
+      ? "已隐藏"
+      : !validPart(scene(), part)
+        ? "待跟踪"
+        : style.tiny || "无文字");
+  el.title = el.firstElementChild.textContent = title;
+  el.style.boxShadow = "inset 0 -4px " + style.white;
+}
 function validPart(s, r) {
   const m = r?.motion;
   return (
@@ -53,9 +123,7 @@ function renderRail() {
     el.style.width = ((q.b + 1 - q.a) / len()) * 100 + "%";
     el.dataset.index = i;
     const caption = document.createElement("span");
-    caption.textContent =
-      "区间 " + (i + 1) + (validPart(s, q) ? " · 已跟踪" : " · 待跟踪");
-    el.title = caption.textContent;
+
     el.append(caption);
     if (i === chosen)
       for (const side of ["a", "b"]) {
@@ -64,7 +132,7 @@ function renderRail() {
         grip.title = side === "a" ? "拖动入点" : "拖动出点";
         el.append(grip);
       }
-    rail.append(el);
+    rail.insertBefore(el, rail.querySelector("b"));
     for (const k of keysOf(q)) {
       const marker = document.createElement("b");
       marker.dataset.key = k;
@@ -73,6 +141,7 @@ function renderRail() {
       rail.append(marker);
     }
   });
+  s.parts.forEach(updateCaption);
   rail.append(document.createElement("em"));
   $("keysCount").textContent = keysOf(r).length + " 关键帧";
 }
@@ -88,6 +157,7 @@ function showFrame() {
     if (adjusting) setAdjust(false);
     if (picking) pickMode(false);
     updateTrackUI();
+    syncText();
     renderRail();
   }
   $("frameNo").textContent = f + " F";
@@ -148,7 +218,7 @@ $("addSpan").onclick = () => {
     gaps[0];
   if (!gap) return msg("先缩短一个已有区间，留出空白时间");
   const a = Math.max(gap.a, f <= gap.b ? f : gap.a);
-  const item = { a, b: Math.min(a + 89, gap.b) };
+  const item = { a, b: Math.min(a + 89, gap.b), style: { ...styleOf() } };
   parts.push(item);
   parts.sort((l, r) => l.a - r.a);
   chosen = parts.indexOf(item);
@@ -158,8 +228,7 @@ $("addSpan").onclick = () => {
 $("dropSpan").onclick = () => {
   const parts = scene().parts;
   if (parts.length <= 1) return;
-  if (selectedPart().motion && !confirm("删除这个区间及其跟踪和校正数据？"))
-    return;
+  if (!confirm("删除这个区间及其文字、跟踪和校正数据？")) return;
   stop();
   edit(false);
   parts.splice(chosen, 1);
