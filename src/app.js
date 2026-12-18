@@ -273,7 +273,7 @@ function draw() {
       c.restore();
     }),
   );
-  const line = path(followPoints(s)),
+  const line = path(picking ? [] : followPoints(s)),
     chars = Array.from(s.tiny || s.word);
   if (p.show && chars.length) {
     c.font = "bold " + p.size + "px sans-serif";
@@ -443,6 +443,7 @@ function tabs() {
   timeline();
 }
 function edit(v) {
+  if (picking) pickMode(false);
   editing = v;
   $("edit").classList.toggle("active", v);
   $("edit").innerHTML = icon("path") + (v ? "完成调整" : "编辑轮廓");
@@ -460,7 +461,7 @@ function seek(v, force = true) {
   let j = 0;
   while (sum(j + 1) <= t) j++;
   if (j !== idx || sel !== p.seq[j][0]) {
-    if (editing) edit(false);
+    if (editing || picking) edit(false);
     media[sel]?.pause?.();
     idx = j;
     sel = p.seq[j][0];
@@ -541,7 +542,7 @@ for (let k of ["word", "tiny", "ink", "white", "font", "show"]) {
   $(k).onfocus = stop;
 }
 $("autoImport").onchange = (e) => (p.autoImport = e.target.checked);
-$("detect").onclick = analyze;
+$("detect").onclick = () => analyze();
 $("toggleTrack").onclick = () => {
   stop();
   edit(false);
@@ -593,6 +594,12 @@ function xy(e) {
 }
 can.onpointerdown = (e) => {
   if (busy) return;
+  if (picking) {
+    const point = xy(e);
+    pickMode(false);
+    analyze({ point, time: media[sel]?.currentTime || 0 });
+    return;
+  }
   if (!editing) return $("play").click();
   let [x, y] = xy(e);
   drag = scene().pts.findIndex(
@@ -608,6 +615,7 @@ can.onpointermove = (e) => {
 };
 can.onlostpointercapture = () => (drag = -1);
 document.onkeydown = (e) => {
+  if (e.key === "Escape" && picking) { pickMode(false); draw(); }
   if (analyzing || busy || /INPUT|SELECT/.test(e.target.tagName)) return;
   if (e.code === "Space") {
     e.preventDefault();
@@ -647,6 +655,7 @@ async function loadMedia(i, s) {
 }
 $("upload").onclick = () => {
   stop();
+  pickMode(false);
   $("file05").click();
 };
 $("file05").onchange = (e) => {

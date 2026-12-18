@@ -1,7 +1,8 @@
 // Inference is local, including when opened from file://.
 let segmenter;
-async function loadSegmenter() {
-  if (segmenter) return segmenter;
+let resources;
+async function runtime() {
+  if (resources) return resources;
   const packed = __VISION_ASSETS__;
   const assets = await Promise.all(
     packed.map(async (encoded, i) => {
@@ -10,7 +11,7 @@ async function loadSegmenter() {
         .stream()
         .pipeThrough(new DecompressionStream("gzip"));
       const bytes = await new Response(stream).arrayBuffer();
-      return i === 3
+      return i >= 3
         ? new Uint8Array(bytes)
         : URL.createObjectURL(
             new Blob([bytes], {
@@ -19,7 +20,12 @@ async function loadSegmenter() {
           );
     }),
   );
-  const [moduleUrl, wasmLoaderPath, wasmBinaryPath, modelAssetBuffer] = assets;
+  return (resources = assets);
+}
+async function loadSegmenter() {
+  if (segmenter) return segmenter;
+  const [moduleUrl, wasmLoaderPath, wasmBinaryPath, modelAssetBuffer] =
+    await runtime();
   const { ImageSegmenter } = await import(moduleUrl);
   segmenter = await ImageSegmenter.createFromOptions(
     { wasmLoaderPath, wasmBinaryPath },
@@ -213,6 +219,7 @@ function followPoints(s) {
 function updateTrackUI() {
   const s = scene(),
     active = activeTrack(s);
+  pickMode(picking);
   $("toggleTrack").hidden = !s.motion;
   $("toggleTrack").textContent = s.auto ? "切回手动" : "恢复自动";
   $("detect").innerHTML =
@@ -224,6 +231,7 @@ function updateTrackUI() {
       : active
         ? "重新识别"
         : "自动识别人体");
+  if (active && s.motion.lock) $("detect").textContent = "取消锁定并自动识别";
   $("trackStatus").textContent = active
     ? (s.video
         ? "跟踪中 · 已分析 " + s.motion.duration.toFixed(2) + " 秒"
@@ -234,6 +242,15 @@ function updateTrackUI() {
       : s.video
         ? "按当前镜头用到的时长分析，素材留在本机。"
         : "自动贴合主体，换成视频后可动态跟踪。";
+  if (active && s.motion.lock) {
+    const misses = s.motion.frames.filter((q) => !q).length;
+    $("trackStatus").textContent =
+      "已锁定单人 · " +
+      (misses
+        ? misses + " 个采样点未匹配，已隐藏对应文字"
+        : "已覆盖全部采样点") +
+      "。可在其他帧重新点选。";
+  }
   $("distance").parentElement.hidden = !active;
 }
 function seekSample(video, seconds, signal) {
@@ -255,8 +272,9 @@ function seekSample(video, seconds, signal) {
   });
 }
 let analyzing = false;
-async function analyze() {
+async function analyze(lock = null) {
   if (busy || analyzing) return;
+  pickMode(false);
   stop();
   edit(false);
   draw();
@@ -274,21 +292,26 @@ async function analyze() {
     e.preventDefault();
     abort();
   };
-  $("analysisTitle").textContent = video ? "正在跟踪人体" : "正在识别人体";
+  $("analysisTitle").textContent = lock
+    ? "正在锁定选中人物"
+    : video
+      ? "正在跟踪人体"
+      : "正在识别人体";
   $("analysisProgress").value = 0;
   $("analysisInfo").textContent = "正在加载本地模型…";
   dialog.showModal();
   let result;
   try {
-    const api = await loadSegmenter();
+    const api = lock ? await loadPose() : await loadSegmenter();
     const a = document.createElement("canvas");
-    a.width = 320;
-    a.height = 180;
-    const g = a.getContext("2d");
-    g.scale(1 / 3, 1 / 3);
+    a.width = lock ? 480 : 320;
+    a.height = lock ? 270 : 180;
+    const g = a.getContext("2d", { willReadFrequently: true });
+    g.scale(a.width / 960, a.height / 540);
     const frames = [],
       intervals = Math.ceil(duration * 12),
       step = intervals ? duration / intervals : 1;
+    const anchor = lock ? Math.min(intervals, Math.round(lock.time / step)) : 0;
     let prev,
       lastPaint = 0;
     for (let k = 0; k <= intervals; k++) {
@@ -302,12 +325,16 @@ async function analyze() {
       g.fillStyle = "#111";
       g.fillRect(0, 0, 960, 540);
       photo(g, i);
-      const r = api.segment(a);
-      try {
-        prev = silhouette(r.confidenceMasks[0], prev);
-        frames.push(prev?.points || null);
-      } finally {
-        r.close();
+      if (lock)
+        frames.push(candidates(api, a, g, Math.abs(k-anchor)<=2 ? lock.point : null));
+      else {
+        const r = api.segment(a);
+        try {
+          prev = silhouette(r.confidenceMasks[0], prev);
+          frames.push(prev?.points || null);
+        } finally {
+          r.close();
+        }
       }
       if (performance.now() - lastPaint > 60 || k === intervals) {
         $("analysisProgress").value = (k + 1) / (intervals + 1);
@@ -319,6 +346,21 @@ async function analyze() {
       }
     }
     if (signal.aborted) return;
+    if (lock) {
+      // A single pose detection can fail even on a clear frame.
+      let selected;
+      for(const offset of [0,-1,1,-2,2]){
+        const k=anchor+offset;
+        if(!frames[k])continue;
+        selected=trackInstance(frames,k,lock.point);
+        if(selected)break;
+      }
+      if (!selected) {
+        result = "该位置没有分辨出人物，请选清晰帧点击胸口重试";
+        return;
+      }
+      frames.splice(0, frames.length, ...selected);
+    }
     if (!frames.some(Boolean)) {
       result = "未识别到人体，请换清晰的单人素材或手动调整";
       return;
@@ -326,6 +368,7 @@ async function analyze() {
     const smooth = stabilize(frames);
     s.motion = {
       frames: smooth,
+      lock,
       step,
       duration,
       x: s.x,
@@ -335,7 +378,11 @@ async function analyze() {
     };
     s.auto = true;
     p.show = true;
-    result = video ? "跟踪完成，点击播放查看效果" : "已识别人体轮廓";
+    result = lock
+      ? "已锁定选中人物，请播放检查"
+      : video
+        ? "跟踪完成，点击播放查看效果"
+        : "已识别人体轮廓";
   } catch (e) {
     console.warn(e);
     result =

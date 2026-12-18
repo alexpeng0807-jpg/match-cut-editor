@@ -9,9 +9,10 @@ html = (src / "template.html").read_text(encoding="utf-8")
 css = (src / "style.css").read_text(encoding="utf-8")
 js = (src / "app.js").read_text(encoding="utf-8")
 # Bundle compressed dependencies so a saved HTML also works without a network.
-files = ["vision_bundle.mjs", "vision_wasm_internal.js", "vision_wasm_internal.wasm", "person.tflite"]
+files = ["vision_bundle.mjs", "vision_wasm_internal.js", "vision_wasm_internal.wasm", "person.tflite", "pose.task"]
 packed = [b64encode(gzip.compress((root / "vendor" / name).read_bytes(), mtime=0)).decode() for name in files]
 tracker = (src / "tracker.js").read_text(encoding="utf-8")
+js = (src / "lock.js").read_text(encoding="utf-8") + "\n" + js
 js = tracker.replace("__VISION_ASSETS__", json.dumps(packed)) + "\n" + js
 license_text = (root / "vendor/LICENSE").read_text(encoding="utf-8")
 html = html.replace("<!-- STYLES -->", "<!-- MediaPipe Tasks Vision 0.10.32 and Selfie Segmenter, Google.\n"+license_text+"\n-->\n<!-- STYLES -->")

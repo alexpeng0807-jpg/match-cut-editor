@@ -13,6 +13,12 @@
 
 同构闪切默认开启「贴纸描边」。在大字样式区关闭它即可恢复原版纯色字，已自定义的颜色会保留。标题和网页装饰不会进入视频。
 
+## 多人画面中锁定一个人
+
+暂停在目标人物清晰、与其他人分开的画面，点击「点选人物锁定」，再点这个人的胸口。编辑器按姿态、位置和服装颜色向前、向后匹配。等待分析结束再播放。点「重新点选人物」会按新选点重新计算整段，取消分析保留旧结果。
+
+锁定模式优先贴合头肩和躯干，不描摹伸出的手臂。短暂漏检会插值，长时间未匹配会隐藏对应文字。跟踪覆盖率只表示存在路径，不保证每一帧准确。遮挡、同色服装、镜头突变或人物太小时需要回放检查。模型在本机运行，处理多人视频比默认的单人分析耗时更长。
+
 ## 让文字跟着人动
 
 1. 先选节奏、设置各段时长，再替换镜头素材。默认在导入图片时识别人体，导入视频时自动跟踪。浏览器本地运行模型，分析时可以取消。
@@ -45,6 +51,7 @@
 
 - `src/template.html` 包含面板与时间轴结构。
 - `src/style.css` 控制桌面与窄屏布局。
+- `src/lock.js` 负责点选、多人姿态分离和双向匹配。
 - `src/tracker.js` 负责本地分割、边界提取、时间平滑和跟踪缓存。
 - `src/app.js` 包含镜头配置、Canvas 绘制、轮廓采样、播放与导出。节奏表中的时长按每秒 30 帧计。
 - `assets/logo.png` 是原版标题，`assets/library.png` 是动效库标题。
@@ -60,4 +67,4 @@ python3 build.py
 
 ## 本地模型与运行时
 
-`vendor/` 包含 Google [MediaPipe Tasks Vision 0.10.32](https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.32) 的浏览器模块、SIMD 运行时和 [Selfie Segmenter float16 v1](https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite) 模型（另存为 `person.tflite`）。构建时压缩并嵌入网页，无需调用外部识别接口。见 [Apache 2.0 许可](vendor/LICENSE)。
+`vendor/` 包含 Google [MediaPipe Tasks Vision 0.10.32](https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.32) 的浏览器模块、SIMD 运行时和 [Selfie Segmenter float16 v1](https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite) 模型（另存为 `person.tflite`）。点选模式使用 [Pose Landmarker Lite v1](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task)（另存为 `pose.task`）。构建时压缩并嵌入网页，无需调用外部识别接口。见 [Apache 2.0 许可](vendor/LICENSE)。

@@ -16,6 +16,7 @@
   <main>
     <section>
       <div class="player">
+        <div id="pickHint" hidden>点击目标人物胸口锁定 · Esc 取消</div>
         <canvas width="1920" height="1080" id="screen05"></canvas>
         <div class="bar">
           <div class="time">
@@ -132,6 +133,7 @@
           <h3>轮廓文字</h3>
           <button id="edit" class="push" data-icon="path">编辑轮廓</button>
         </div>
+        <button id="lock" aria-pressed="false">点选人物锁定</button>
         <div class="row follow">
           <button id="detect" data-icon="scan">自动识别人体</button>
           <button id="toggleTrack" hidden>切回手动</button>
