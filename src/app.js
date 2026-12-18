@@ -22,7 +22,19 @@ const icon = (k) =>
 document
   .querySelectorAll("[data-icon]")
   .forEach((b) => (b.innerHTML = icon(b.dataset.icon) + b.innerHTML));
+const solo = document.documentElement.dataset.effect === "follow";
+if (solo) {
+  $("timing").textContent = "镜头时长";
+  for (const id of ["mode", "tabs", "typePanel", "prev", "next", "index05"])
+    $(id).hidden = true;
+  $("word").parentElement.hidden = true;
+  $("tiny").placeholder = "输入沿轮廓排列的文字";
+}
+if (location.protocol === "file:" && $("project").textContent.trim() !== "null")
+  document.querySelector(".home").href =
+    "https://alexpeng0807-jpg.github.io/match-cut-editor/";
 const rhythms = {
+  solo: [[0, 150]],
   ref: [
     [0, 98],
     [1, 5],
@@ -45,7 +57,46 @@ const rhythms = {
     [1, 12],
   ],
 };
-const initial = () => ({
+const initial = () =>
+  solo
+    ? {
+        ...baseProject(),
+        mode: "solo",
+        seq: structuredClone(rhythms.solo),
+        size: 32,
+        gap: 8,
+        flow: 80,
+        scenes: [
+          {
+            word: "",
+            tiny: "跟着节奏走 ✦ ",
+            x: 0,
+            y: 0,
+            z: 100,
+            pts: [
+              [190, 550],
+              [212, 445],
+              [257, 354],
+              [365, 313],
+              [340, 254],
+              [318, 202],
+              [338, 114],
+              [391, 61],
+              [473, 45],
+              [560, 66],
+              [598, 119],
+              [619, 208],
+              [585, 298],
+              [681, 346],
+              [714, 433],
+              [743, 550],
+            ],
+          },
+        ],
+      }
+    : baseProject();
+const baseProject = () => ({
+  flow: 0,
   mode: "ref",
   seq: structuredClone(rhythms.ref),
   ink: "#ff52d9",
@@ -124,7 +175,7 @@ function photo(ctx, i, s = p.scenes[i]) {
   const m = media[i],
     a = m || sheet,
     W = a.videoWidth || a.naturalWidth,
-    H = m ? a.videoHeight || a.naturalHeight : sheet.height / 3,
+    H = m ? a.videoHeight || a.naturalHeight : sheet.height / (solo ? 1 : 3),
     k = (Math.max(960 / W, 540 / H) * s.z) / 100;
   ctx.drawImage(
     a,
@@ -231,8 +282,15 @@ function draw() {
     c.textBaseline = "middle";
     c.shadowColor = "#0006";
     c.shadowBlur = 4;
+    // Offset a full phrase, keeping the same letter spacing at the loop seam.
+    const pitch = p.size + p.gap * 0.25,
+      span = pitch * chars.length + p.gap * 0.75;
     let j = 0,
-      at = 0;
+      at = (((((t / 30) * p.flow) % span) + span) % span) - span;
+    while (at < 0) {
+      j++;
+      at += j % chars.length ? pitch : p.size + p.gap;
+    }
     for (let i = 1; i < line.length; i++) {
       let [x, y, d] = line[i];
       if (d < at) continue;
@@ -241,6 +299,11 @@ function draw() {
       c.save();
       c.translate(x, y);
       c.rotate(Math.atan2(next[1] - prev[1], next[0] - prev[0]));
+      if (solo) {
+        c.strokeStyle = "#150f33";
+        c.lineWidth = p.size * 0.14;
+        c.strokeText(chars[j % chars.length], 0, 0);
+      }
       c.fillText(chars[j % chars.length], 0, 0);
       c.restore();
       j++;
@@ -276,6 +339,7 @@ const ranges = [
   ["big", "weight", "加粗", 0, 18, ""],
   ["fine", "distance", "边距", 0, 42, "px"],
   ["fine", "size", "字号", 8, 38, "px"],
+  ["fine", "flow", "滚动速度", -180, 180, ""],
   ["fine", "gap", "间距", 0, 24, "px"],
 ];
 for (let [box, id, title, min, max, unit] of ranges) {
@@ -342,7 +406,9 @@ function timeline() {
     b.className = "clip";
     b.style.width = (100 * f) / len() + "%";
     b.style.backgroundImage = "url(" + thumb[k] + ")";
-    let title = String.fromCharCode(65 + k) + " " + p.scenes[k].word;
+    let title = solo
+      ? "人体轮廓跟踪"
+      : String.fromCharCode(65 + k) + " " + p.scenes[k].word;
     b.title = title + " · " + sec(f) + "s";
     if (f / len() > 0.11) {
       let a = document.createElement("span");
@@ -603,6 +669,11 @@ $("file05").onchange = (e) => {
     try {
       await loadMedia(i, s);
       p.scenes[i] = s;
+      if (solo && s.video)
+        p.seq[0][1] = Math.max(
+          3,
+          Math.min(1800, Math.round(media[i].duration * 30)),
+        );
       tabs();
       seek(t);
       if (sel === i && p.autoImport && !busy && !analyzing) await analyze();
@@ -613,7 +684,7 @@ $("file05").onchange = (e) => {
   r.readAsDataURL(f);
 };
 $("reset").onclick = async () => {
-  if (!confirm("恢复三个示例镜头和默认样式？当前修改将被替换。")) return;
+  if (!confirm("恢复示例和默认样式？当前修改将被替换。")) return;
   stop();
   edit(false);
   p = initial();
@@ -632,7 +703,10 @@ $("save").onclick = () => {
     /(<script id="project"[^>]*>)[\s\S]*?(<\/script>)/,
     (_, a, b) => a + JSON.stringify(p).replaceAll("<", "\\u003c") + b,
   );
-  download(new Blob([html], { type: "text/html" }), "同构切换-我的模板.html");
+  download(
+    new Blob([html], { type: "text/html" }),
+    document.title.split(" · ")[0] + "-我的模板.html",
+  );
 };
 let rec;
 function unlock() {
@@ -676,7 +750,9 @@ $("exporter").onclick = () => {
       unlock();
       download(
         new Blob(chunks, { type: mimeType }),
-        "同构切换." + (mimeType.includes("mp4") ? "mp4" : "webm"),
+        document.title.split(" · ")[0] +
+          "." +
+          (mimeType.includes("mp4") ? "mp4" : "webm"),
       );
     };
     busy = true;

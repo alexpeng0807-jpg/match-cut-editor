@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动效库 · Motion Library</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E🪩%3C/text%3E%3C/svg%3E">
+<style>/* LIBRARY_CSS */</style>
+</head>
+<body>
+<main>
+<header>
+<h1><img src="assets/library.png" alt="动效库"></h1>
+<a class="source" target="_blank" rel="noopener" href="https://github.com/alexpeng0807-jpg/match-cut-editor"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>GitHub 源码</a>
+</header>
+<div class="toolbar">
+<nav aria-label="按分类浏览"></nav>
+<label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="搜索动效" placeholder="搜索动效、关键词…" autocomplete="off"></label>
+</div>
+<section id="cards" aria-label="动效模板"></section>
+<div id="empty" hidden><h2></h2><button>查看全部动效</button></div>
+<footer><span id="count" aria-live="polite"></span><span>素材在本机处理 · 无需登录</span></footer>
+</main>
+<template id="item">
+<article>
+<div class="screen"><video muted playsinline loop preload="none"></video>
+<button class="preview" aria-label="播放预览"></button>
+</div>
+<div class="meta"><div><h2></h2><p></p></div>
+<a class="open">使用模板<svg viewBox="0 0 24 24"><path d="M4 20 20 4M5 4h15v15"/></svg></a></div>
+</article>
+</template>
+<script>const catalog=__CATALOG__;
+// LIBRARY_JS
+</script>
+</body></html>

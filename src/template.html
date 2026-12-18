@@ -1,13 +1,15 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-effect="__ID__">
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>同构切换 · 转场 05</title>
+  /><title>__NAME__ · 动效库</title>
   <!-- STYLES -->
   <header>
-    <img class="logo" src="__LOGO__" alt="同构切换" />
-    <span class="burst">转场 05</span>
+    <a class="home" href="./index.html" aria-label="返回动效库"
+      ><img class="logo" src="__LOGO__" alt="动效库"
+    /></a>
+    <span class="burst">__NAME__</span>
     <button class="push" id="save" data-icon="save">保存网页</button
     ><button id="exporter" class="primary" data-icon="down">导出视频</button>
   </header>
@@ -53,8 +55,9 @@
       </div>
       <article>
         <div class="row" id="trackInfo">
-          <h3>切换节奏</h3>
+          <h3 id="timing">切换节奏</h3>
           <select id="mode" aria-label="节奏">
+            <option value="solo" hidden>单镜头</option>
             <option value="ref">原片闪切</option>
             <option value="even">三段等长</option>
             <option value="ab">双镜交替</option></select
@@ -106,7 +109,7 @@
           <div id="offset"></div>
         </details>
       </fieldset>
-      <fieldset>
+      <fieldset id="typePanel">
         <div class="row">
           <h3>大字样式</h3>
           <button class="push" id="style05" aria-pressed="true">

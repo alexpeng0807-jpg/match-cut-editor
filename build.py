@@ -1,4 +1,4 @@
-"""Build the stand-alone editor with Python 3 and no external dependencies."""
+"""Build the motion library and stand-alone editors with Python 3 and no external dependencies."""
 from base64 import b64encode
 from pathlib import Path
 import gzip, json
@@ -15,12 +15,27 @@ tracker = (src / "tracker.js").read_text(encoding="utf-8")
 js = tracker.replace("__VISION_ASSETS__", json.dumps(packed)) + "\n" + js
 license_text = (root / "vendor/LICENSE").read_text(encoding="utf-8")
 html = html.replace("<!-- STYLES -->", "<!-- MediaPipe Tasks Vision 0.10.32 and Selfie Segmenter, Google.\n"+license_text+"\n-->\n<!-- STYLES -->")
-sheet = b64encode((root / "assets/scenes.png").read_bytes()).decode("ascii")
-logo = b64encode((root / "assets/logo.png").read_bytes()).decode("ascii")
+catalog = json.loads((src / "catalog.json").read_text(encoding="utf-8"))
+assert len({entry["id"] for entry in catalog}) == len(catalog)
+logo = b64encode((root / "assets/library.png").read_bytes()).decode("ascii")
 html = html.replace("__LOGO__", "data:image/png;base64," + logo)
 assert js.count("__SCENES__") == 1
-assert html.count("<!-- STYLES -->") == html.count("<!-- APP -->") == 1
-js = js.replace("__SCENES__", "data:image/png;base64," + sheet)
 html = html.replace("<!-- STYLES -->", f"<style>\n{css}</style>")
-html = html.replace("<!-- APP -->", f"<script>\n{js}</script>")
-(root / "index.html").write_text(html, encoding="utf-8")
+for entry in catalog:
+    if "sheet" not in entry:
+        assert (root / (entry["id"] + ".html")).exists()
+        continue
+    sheet = b64encode((root / "assets" / entry["sheet"]).read_bytes()).decode("ascii")
+    code = js.replace("__SCENES__", "data:image/png;base64," + sheet)
+    page = html.replace("__ID__",entry["id"]).replace("__NAME__",entry["name"])
+    page = page.replace("<!-- APP -->", f"<script>\n{code}</script>")
+    (root / (entry["id"] + ".html")).write_text(page, encoding="utf-8")
+
+library = (src / "library.html").read_text(encoding="utf-8")
+for entry in catalog:
+    for ext in ("jpg", "mp4"):
+        assert (root / "previews" / (entry["id"] + "." + ext)).is_file()
+library = library.replace("/* LIBRARY_CSS */", (src / "library.css").read_text(encoding="utf-8"))
+library = library.replace("__CATALOG__", json.dumps(catalog, ensure_ascii=False).replace("<", r"\u003c"))
+library = library.replace("// LIBRARY_JS", (src / "library.js").read_text(encoding="utf-8"))
+(root / "index.html").write_text(library, encoding="utf-8")
