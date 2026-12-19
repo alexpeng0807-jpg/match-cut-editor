@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><link rel="icon" href="data:," /><title>人脸快剪 · 动效库</title>
+  <style>
+    /* THEME */
+    header,
+    .row,
+    section,
+    aside {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 42px);
+      transform: rotate(-3deg);
+      margin: 0;
+      text-shadow: 3px 3px var(--yellow);
+    }
+    button,
+    a,
+    .upload,
+    select,
+    section,
+    aside {
+      background: var(--paper);
+      border: var(--border);
+      border-radius: 14px;
+      box-shadow: 4px 4px var(--black);
+      padding: 10px 16px;
+      font: bold 15px inherit;
+      color: inherit;
+      text-decoration: none;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    button:hover,
+    a:hover,
+    .upload:hover {
+      transform: translateY(-2px);
+    }
+    section,
+    aside {
+      flex-direction: column;
+      align-items: stretch;
+      cursor: auto;
+      padding: 18px;
+      border-radius: 24px;
+      min-width: 0;
+    }
+    article {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      border-radius: 12px;
+      background: var(--black);
+    }
+    #view {
+      aspect-ratio: 16/9;
+    }
+    #align {
+      height: 175px;
+      object-fit: contain;
+      cursor: crosshair;
+    }
+    .row {
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    input {
+      accent-color: #7329fa;
+      min-width: 0;
+      flex: 1;
+    }
+    #play,
+    .upload {
+      background: var(--yellow);
+    }
+    #out {
+      background: var(--green);
+    }
+    #save {
+      background: var(--pink);
+    }
+    small {
+      font-weight: 500;
+      color: #614b70;
+      line-height: 1.6;
+    }
+    #strip {
+      display: flex;
+      overflow: auto;
+      gap: 8px;
+      padding: 5px 3px 10px;
+    }
+    #strip button {
+      flex: none;
+      width: 65px;
+      height: 76px;
+      background-size: cover;
+      background-position: center;
+      box-shadow: none;
+      padding: 0;
+      display: flex;
+      align-items: end;
+    }
+    #strip span {
+      color: white;
+      background: #20152e;
+      padding: 3px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    #strip .active {
+      outline: 3px solid #ff39af;
+    }
+    #clock {
+      font: bold 13px monospace;
+    }
+    #status {
+      font-size: 13px;
+    }
+    @media (max-width: 850px) {
+      article {
+        grid-template-columns: 1fr;
+      }
+      header {
+        flex-wrap: wrap;
+      }
+      section,
+      aside {
+        padding: 12px;
+      }
+      button,
+      a,
+      .upload,
+      select {
+        padding: 9px;
+        font-size: 14px;
+      }
+    }
+  </style>
+  <body>
+    <main>
+      <header>
+        <a href="./index.html">← 动效库</a>
+        <h1>人脸快剪</h1>
+        <div class="row">
+          <button id="save">保存工程</button
+          ><button id="out">导出 MP4 ↓</button>
+        </div>
+      </header>
+      <article>
+        <section>
+          <canvas id="view" width="1280" height="720"></canvas>
+          <div class="row">
+            <button id="play">▶ 播放</button
+            ><input
+              aria-label="播放位置"
+              id="seek"
+              type="range"
+              min="0"
+              value="0"
+            /><span id="clock"></span>
+          </div>
+          <div class="row">
+            <b id="count"></b
+            ><label class="upload"
+              >＋ 替换整组照片<input
+                hidden
+                type="file"
+                accept="image/*"
+                multiple
+                id="files"
+            /></label>
+          </div>
+          <div id="strip"></div>
+          <small
+            >按导入顺序循环切换。建议选用留有背景的正面半身照。素材只在本机处理，保存的
+            HTML 含照片，可直接重开。</small
+          >
+          <div id="status" role="status">
+            原创插画示例 · 720p / 29.97 fps · 无声
+          </div>
+        </section>
+        <aside>
+          <div class="row">
+            切换节奏<select id="mode">
+              <option>原片节奏</option>
+              <option>逐渐加速</option>
+            </select>
+          </div>
+          <div class="row">
+            镜头数<input
+              id="shots"
+              type="range"
+              min="2"
+              max="100"
+              value="68"
+            /><output></output>
+          </div>
+          <div class="row">
+            起始眼距<input
+              id="start"
+              type="range"
+              min="25"
+              max="72"
+              value="54"
+            /><output></output>
+          </div>
+          <div class="row">
+            结束眼距<input
+              id="end"
+              type="range"
+              min="3"
+              max="24"
+              value="5"
+            /><output></output>
+          </div>
+          <div class="row">
+            <b id="num"></b><button id="reset">重置双眼</button>
+          </div>
+          <canvas id="align" width="640" height="350"></canvas>
+          <small id="hint"
+            >在上图依次点画面左、右瞳孔，校准位置和倾斜。照片边缘不足时用模糊背景补齐。</small
+          >
+          <div class="row">
+            <button id="prev">← 前移</button><button id="del">移除</button
+            ><button id="next">后移 →</button>
+          </div>
+        </aside>
+      </article>
+    </main>
+    <script>
+      /* MUX */
+    </script>
+    <script type="application/json" id="project">
+      null
+    </script>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        view = $("view"),
+        ctx = view.getContext("2d"),
+        align = $("align"),
+        ac = align.getContext("2d"),
+        fps = 30000 / 1001;
+      const controls = ["mode", "shots", "start", "end"],
+        msg = (t) => ($("status").textContent = t);
+      let photos = [],
+        selected = 0,
+        pending = null,
+        frame = 0,
+        cuts = [],
+        raf = 0,
+        fit;
+      function portrait(i) {
+        const c = document.createElement("canvas");
+        c.width = 2400;
+        c.height = 1800;
+        const g = c.getContext("2d"),
+          ink = "#20132e",
+          skin = ["#ffac78", "#874044", "#ffe0b8", "#d37251"][i % 4],
+          pop = [
+            "#00e3ce",
+            "#ff5489",
+            "#ffcc25",
+            "#8583ff",
+            "#f63c25",
+            "#acf537",
+            "#f596ff",
+          ][i % 7];
+        function oval(x, y, w, h, col, r = 0) {
+          g.fillStyle = col;
+          g.beginPath();
+          g.ellipse(x, y, w, h, r, 0, 7);
+          g.fill();
+        }
+        g.scale(2, 2);
+        g.fillStyle = pop;
+        g.fillRect(0, 0, 1200, 900);
+        g.translate(600, 300);
+        oval(0, 100, 355, 355, "#fff9cd");
+        for (let x = -600; x < 600; x += 18)
+          for (let y = -300; y < 600; y += 18) oval(x, y, 3, 3, "#20132e24");
+        let hair = [ink, "#4a214d", "#f54b29", "#182d57", "#46242b", "#262034"][
+          i % 6
+        ];
+        oval(0, -16, 129, i % 2 ? 153 : 240, hair);
+        oval(0, 510, 244, 338, ink);
+        oval(0, 492, 227, 315, i % 2 ? "#fff5de" : hair);
+        oval(0, 170, 53, 67, skin);
+        for (let s of [-1, 1]) oval(s * 105, 22, 21, 33, skin);
+        oval(0, 2, 109, 143, skin);
+        for (let s of [-1, 1]) {
+          g.save();
+          g.scale(s, 1);
+          oval(48, -114, 80, 42, hair, s * ((i % 3) - 1) * 0.38);
+          oval(44, -29, 37, 5 + (i % 4), hair, -0.12);
+          g.translate(44, 0);
+          g.rotate(-0.06 * (i % 4));
+          g.beginPath();
+          g.moveTo(-31, 4);
+          g.quadraticCurveTo(-6, -27, 34, -6);
+          g.quadraticCurveTo(6, 23, -31, 4);
+          g.fillStyle = "white";
+          g.fill();
+          g.strokeStyle = ink;
+          g.lineWidth = 2;
+          g.stroke();
+          g.save();
+          g.clip();
+          oval(0, 0, 14, 14, ink);
+          oval(0, 0, 12, 12, pop);
+          oval(0, 0, 8, 9, ink);
+          oval(-5, -5, 3, 3, "white");
+          oval(6, 3, 1.5, 1.5, "white");
+          g.restore();
+          g.beginPath();
+          g.moveTo(-31, 4);
+          g.quadraticCurveTo(-6, -31, 39, -10);
+          g.lineWidth = 4;
+          g.stroke();
+          for (let j = 0; j < 9; j++)
+            oval(3 + j * 3, 21 + (j % 3) * 3, 1, 1, "#66292977");
+          g.restore();
+        }
+        oval(0, 46, 10, 4, "#53223499");
+        oval(0, 81, 25, 5 + (i % 6), "#a22b45");
+        if (i % 3 === 1) oval(0, 79, 20, 3, "white");
+        return {
+          url: c.toDataURL("image/jpeg", 0.96),
+          eyes: [1112, 600, 1288, 600],
+        };
+      }
+      async function decode(p) {
+        const img = new Image();
+        img.src = p.url;
+        await img.decode();
+        return { ...p, img };
+      }
+      function timing() {
+        cuts = [0];
+        const n = +$("shots").value;
+        for (let i = 0; i < n; i++)
+          cuts.push(
+            cuts[i] +
+              ($("mode").selectedIndex
+                ? Math.round(8 - (6 * i) / (n - 1))
+                : i < Math.round((n * 62) / 68)
+                  ? 4
+                  : 5),
+          );
+        $("seek").max = cuts[n] - 1;
+        for (const id of controls.slice(1))
+          $(id).nextElementSibling.value =
+            $(id).value + (id === "shots" ? "" : "%");
+        draw(Math.min(frame, cuts[n] - 1));
+      }
+      function draw(f) {
+        frame = f;
+        let k = cuts.findIndex((x) => x > f) - 1,
+          t = k / (cuts.length - 2),
+          p = photos[k % photos.length];
+        const [x, y, u, v] = p.eyes,
+          a = +$("start").value,
+          b = +$("end").value;
+        const gap =
+          12.8 *
+          (t < 0.32
+            ? a * (1 - (0.18 * t) / 0.32)
+            : a *
+              0.82 *
+              Math.pow(b / (a * 0.82), Math.pow((t - 0.32) / 0.68, 0.69)));
+        const s = gap / Math.hypot(u - x, v - y),
+          cy = 326 - 100 * t * t;
+        ctx.fillStyle = "#20152e";
+        ctx.fillRect(0, 0, 1280, 720);
+        ctx.save();
+        ctx.filter = "blur(23px)";
+        ctx.drawImage(p.img, -70, -70, 1420, 860);
+        ctx.restore();
+        ctx.save();
+        ctx.translate(640, cy);
+        ctx.rotate(-Math.atan2(v - y, u - x));
+        ctx.scale(s, s);
+        ctx.drawImage(p.img, -(x + u) / 2, -(y + v) / 2);
+        ctx.restore();
+        $("seek").value = f;
+        $("clock").textContent =
+          (f / fps).toFixed(2) +
+          " / " +
+          (cuts.at(-1) / fps).toFixed(2) +
+          " s · " +
+          (k + 1);
+      }
+      function stop() {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        $("play").textContent = "▶ 播放";
+      }
+      $("play").onclick = () => {
+        if (raf) return stop();
+        if (frame === cuts.at(-1) - 1) frame = 0;
+        let zero = performance.now() - (frame * 1000) / fps;
+        $("play").textContent = "Ⅱ 暂停";
+        function run(now) {
+          let f = Math.max(0, Math.floor(((now - zero) * fps) / 1000));
+          if (f >= cuts.at(-1)) {
+            draw(cuts.at(-1) - 1);
+            return stop();
+          }
+          if (f !== frame) draw(f);
+          raf = requestAnimationFrame(run);
+        }
+        raf = requestAnimationFrame(run);
+      };
+      $("seek").oninput = (e) => {
+        stop();
+        draw(+e.target.value);
+      };
+      for (let id of controls)
+        $(id).oninput = () => {
+          stop();
+          timing();
+        };
+      function markers() {
+        let { img, eyes } = photos[selected],
+          s = Math.min(640 / img.width, 350 / img.height),
+          x = (640 - img.width * s) / 2,
+          y = (350 - img.height * s) / 2;
+        fit = { x, y, s };
+        ac.clearRect(0, 0, 640, 350);
+        ac.drawImage(img, x, y, img.width * s, img.height * s);
+        for (let [a, b] of pending
+          ? [pending]
+          : [eyes.slice(0, 2), eyes.slice(2)]) {
+          ac.beginPath();
+          ac.arc(x + a * s, y + b * s, 9, 0, 7);
+          ac.strokeStyle = "black";
+          ac.lineWidth = 6;
+          ac.stroke();
+          ac.strokeStyle = "#ffed27";
+          ac.lineWidth = 3;
+          ac.stroke();
+        }
+        $("num").textContent = pending
+          ? "再点右瞳孔"
+          : "双眼校准 · " + (selected + 1);
+      }
+      function choose(i) {
+        stop();
+        selected = i;
+        pending = null;
+        markers();
+        const strip = $("strip");
+        strip.replaceChildren();
+        photos.forEach(({ url }, j) => {
+          let el = document.createElement("button");
+          el.style.backgroundImage = 'url("' + url + '")';
+          el.innerHTML = "<span>" + (j + 1) + "</span>";
+          el.onclick = () => choose(j);
+          if (j === i) el.className = "active";
+          strip.append(el);
+        });
+        strip.scrollLeft = 72 * i - strip.clientWidth / 2 + 36;
+        $("count").textContent = photos.length + " 张照片";
+        $("del").disabled = photos.length < 2;
+        draw(i < cuts.length - 1 ? cuts[i] : 0);
+        if (i >= cuts.length - 1)
+          msg("这张照片超出镜头数，增加镜头数可加入播放。");
+      }
+      align.onclick = (e) => {
+        stop();
+        const r = align.getBoundingClientRect(),
+          z = Math.min(r.width / 640, r.height / 350),
+          { x, y, s } = fit;
+        let a = ((e.clientX - r.left - r.width / 2) / z + 320 - x) / s,
+          b = ((e.clientY - r.top - r.height / 2) / z + 175 - y) / s,
+          p = photos[selected];
+        if (a < 0 || b < 0 || a > p.img.width || b > p.img.height) return;
+        if (!pending) pending = [a, b];
+        else if (a > pending[0] + 2) {
+          p.eyes = [...pending, a, b];
+          if (selected < cuts.length - 1) frame = cuts[selected];
+          pending = null;
+          draw(frame);
+        } else return msg("第二个点需在第一个点右侧。");
+        markers();
+      };
+      $("reset").onclick = () => {
+        let p = photos[selected];
+        p.eyes = p.base;
+        choose(selected);
+      };
+      for (const [id, d] of [
+        ["prev", -1],
+        ["next", 1],
+        ["del", 0],
+      ])
+        $(id).onclick = () => {
+          let j = selected + d;
+          if (j < 0 || j >= photos.length) return;
+          let [p] = photos.splice(selected, 1);
+          if (d) photos.splice(j, 0, p);
+          choose(Math.min(j, photos.length - 1));
+        };
+      async function busy(fn) {
+        stop();
+        document.querySelector("main").inert = true;
+        try {
+          await fn();
+        } catch (err) {
+          msg("操作失败 · " + err.message);
+        } finally {
+          document.querySelector("main").inert = false;
+        }
+      }
+      $("files").onchange = (e) =>
+        busy(async () => {
+          let list = Array.from(e.target.files);
+          e.target.value = "";
+          if (!list.length) return;
+          if (list.length > 100) return msg("一次最多 100 张");
+          let group = [];
+          for (let file of list) {
+            msg("正在读取 " + (group.length + 1) + " / " + list.length);
+            let img = await createImageBitmap(file),
+              s = Math.min(1, 2400 / Math.max(img.width, img.height)),
+              c = document.createElement("canvas");
+            c.width = img.width * s;
+            c.height = img.height * s;
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            img.close();
+            let eyes = [
+              0.4 * c.width,
+              0.4 * c.height,
+              0.6 * c.width,
+              0.4 * c.height,
+            ];
+            group.push(
+              await decode({
+                url: c.toDataURL("image/jpeg", 0.94),
+                eyes,
+                base: eyes,
+              }),
+            );
+          }
+          photos = group;
+          $("shots").value = Math.max(group.length, +$("shots").value);
+          timing();
+          choose(0);
+          msg("已替换 · 逐张点击缩略图校准双眼");
+        });
+      function download(blob, name) {
+        let link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      }
+      $("save").onclick = () => {
+        stop();
+        let copy = document.documentElement.cloneNode(true);
+        copy.querySelector("#strip").replaceChildren();
+        copy.querySelector("#project").textContent = JSON.stringify({
+          photos: photos.map(({ img, ...p }) => p),
+          settings: controls.map((id) => $(id).value),
+          frame,
+          selected,
+        }).replaceAll("<", "\\u003c");
+        download(
+          new Blob(["<!doctype html>", copy.outerHTML], { type: "text/html" }),
+          "人脸快剪.html",
+        );
+      };
+      $("out").onclick = () =>
+        busy(async () => {
+          const { Output, Mp4OutputFormat, BufferTarget, CanvasSource } =
+            Mediabunny;
+          if (!window.VideoEncoder)
+            return msg("请使用最新版桌面 Chrome 打开 HTTPS 页面");
+          const output = new Output({
+              format: new Mp4OutputFormat(),
+              target: new BufferTarget(),
+            }),
+            source = new CanvasSource(view, { codec: "avc", bitrate: 8000000 });
+          output.addVideoTrack(source, { frameRate: fps });
+          let old = frame;
+          try {
+            await output.start();
+            for (let f = 0; f < cuts.at(-1); f++) {
+              if (cuts.includes(f)) draw(f);
+              msg("编码中 " + (f + 1) + " / " + cuts.at(-1));
+              await source.add(f / fps, 1 / fps);
+            }
+            await output.finalize();
+            download(
+              new Blob([output.target.buffer], { type: "video/mp4" }),
+              "人脸快剪.mp4",
+            );
+            msg("已导出无声 MP4");
+          } finally {
+            draw(old);
+          }
+        });
+      busy(async () => {
+        const data = JSON.parse($("project").textContent);
+        photos = await Promise.all(
+          (
+            data?.photos ?? Array.from({ length: 12 }, (_, i) => portrait(i))
+          ).map(decode),
+        );
+        photos.forEach((p) => (p.base ??= p.eyes));
+        if (data) controls.forEach((id, i) => ($(id).value = data.settings[i]));
+        timing();
+        choose(data?.selected ?? 0);
+        draw(data?.frame ?? 0);
+        if (data) msg("已载入本地工程");
+      });
+    </script>
+  </body>
+</html>

@@ -23,6 +23,10 @@ logo = b64encode((root / "assets/library.png").read_bytes()).decode("ascii")
 html = html.replace("__LOGO__", "data:image/png;base64," + logo)
 assert js.count("__SCENES__") == 1
 html = html.replace("<!-- STYLES -->", f"<style>\n{css}</style>")
+eyes = (src / "eyes.html").read_text()
+eyes = eyes.replace("/* THEME */", (src / "library.css").read_text().split("header,")[0])
+eyes = eyes.replace("/* MUX */", (root / "vendor/mediabunny.min.cjs").read_text())
+(root / "eyes.html").write_text(eyes)
 for entry in catalog:
     if "sheet" not in entry:
         assert (root / (entry["id"] + ".html")).exists()

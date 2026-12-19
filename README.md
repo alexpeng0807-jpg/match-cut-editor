@@ -6,10 +6,20 @@
 
 | 模板 | 适合做什么 |
 | --- | --- |
+| [人脸快剪](https://alexpeng0807-jpg.github.io/match-cut-editor/eyes.html) | 批量导入照片，逐张点选双眼，从特写拉到半身。 |
 | [人体轮廓跟踪](https://alexpeng0807-jpg.github.io/match-cut-editor/follow.html) | 替换单个视频，让文字贴着人物移动。滚动速度可调为正、负或零。导入时默认取视频前 60 秒以内的内容。 |
 | [同构闪切](https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut.html) | 替换三组同构图素材，让两侧大字与镜头同步切换。支持原片闪切、三段等长和双镜交替。 |
 
 ## 模板操作
+
+### 人脸快剪
+
+选择一组正面照片，点缩略图，在校准图上依次点画面左、右瞳孔。用前移和后移调整顺序。建议用高分辨率、背景宽裕的照片，眼部放大可能显糊。镜头数超过照片数时循环使用，少于照片数时仅取前面的照片。
+
+默认按 30000/1001 fps 排列 68 个镜头，前 62 个各 4 帧，末 6 个各 5 帧。双眼间距按画宽百分比逐镜缩小。也可切换为每镜 8 帧到 2 帧的渐快节奏。保存的 HTML 包含本地照片，请妥善保管。导出为无声 1280×720 H.264 MP4，需支持 WebCodecs 的桌面 Chrome。
+
+源码在 `src/eyes.html`。构建时嵌入 [Mediabunny 1.66.0](https://www.npmjs.com/package/mediabunny/v/1.66.0) 原版浏览器包，见 [MPL 2.0](vendor/mediabunny-LICENSE) 和[对应源码](https://github.com/Vanilagy/mediabunny/tree/v1.66.0/src)。
+
 
 同构闪切默认开启「贴纸描边」。在大字样式区关闭它即可恢复原版纯色字，已自定义的颜色会保留。标题和网页装饰不会进入视频。
 
@@ -44,7 +54,7 @@
 
 ## 离线使用
 
-下载仓库后，用桌面 Chrome 打开 `index.html` 即可离线使用。离线浏览动效库需要保留同目录下的模板、assets 和 previews。也可仅复制 follow.html 或 match-cut.html，两个编辑器均可独立使用。
+下载仓库后，用桌面 Chrome 打开 `index.html` 即可离线使用。离线浏览动效库需要保留同目录下的模板、assets 和 previews。也可仅复制 eyes.html、follow.html 或 match-cut.html，三个编辑器均可独立使用。
 
 1. 使用同构闪切时先选 A、B 或 C，再替换图片或视频，填写两侧大字。
 2. 需要手动排字时，点击「编辑轮廓」并拖动白点。手动路径固定在画面上。
@@ -73,7 +83,7 @@
 - `assets/logo.png` 是原版标题，`assets/library.png` 是动效库标题。
 - `assets/scenes.png` 是三张等高竖排的 AI 重建示例帧，`assets/dj.png` 是 AI 生成的单人示例。仓库不含参考视频。
 
-在仓库根目录运行以下命令，使用 Python 3.8 或更高版本重新生成动效库首页和两个独立编辑器，无需安装第三方包。
+在仓库根目录运行以下命令，使用 Python 3.8 或更高版本重新生成动效库首页和三个独立编辑器，无需安装第三方包。
 
 ```sh
 python3 build.py

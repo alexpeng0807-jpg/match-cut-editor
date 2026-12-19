@@ -1,5 +1,12 @@
 [
   {
+    "id": "eyes",
+    "name": "人脸快剪",
+    "category": "转场动效",
+    "description": "对齐双眼，从眼神特写一路拉到半身，逐拍换人。",
+    "keywords": "双眼 眼睛 人像 正面 中心构图 同构 闪切 卡点 加速 推开 拉远 face"
+  },
+  {
     "id": "follow",
     "name": "人体轮廓跟踪",
     "category": "文字动效",
