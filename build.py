@@ -31,6 +31,10 @@ face_js = (src / "face.js").read_text().replace("__FACE_ASSETS__", json.dumps(fa
 eyes = eyes.replace("/* FACE */", face_js)
 eyes = eyes.replace("<html", "<!-- MediaPipe Tasks Vision and Face Landmarker, Google.\n" + license_text + "\n-->\n<html", 1)
 (root / "eyes.html").write_text(eyes)
+report = (src / "report.html").read_text()
+report = report.replace("/* THEME */", (src / "library.css").read_text().split("header,")[0])
+report = report.replace("/* MUX */", (root / "vendor/mediabunny.min.cjs").read_text())
+(root / "report.html").write_text(report)
 for entry in catalog:
     if "sheet" not in entry:
         assert (root / (entry["id"] + ".html")).exists()

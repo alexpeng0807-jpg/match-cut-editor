@@ -6,11 +6,18 @@
 
 | 模板 | 适合做什么 |
 | --- | --- |
+| [手机图文页切换](https://alexpeng0807-jpg.github.io/match-cut-editor/report.html) | 三张图依次滑入，拆成三行数据，突出一项结果。 |
 | [人脸快剪](https://alexpeng0807-jpg.github.io/match-cut-editor/eyes.html) | 批量导入照片，自动对齐双眼，从特写拉到半身。 |
 | [人体轮廓跟踪](https://alexpeng0807-jpg.github.io/match-cut-editor/follow.html) | 替换单个视频，让文字贴着人物移动。滚动速度可调为正、负或零。导入时默认取视频前 60 秒以内的内容。 |
 | [同构闪切](https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut.html) | 替换三组同构图素材，让两侧大字与镜头同步切换。支持原片闪切、三段等长和双镜交替。 |
 
 ## 模板操作
+
+### 手机图文页切换
+
+点缩略图替换三张产品图，透明底效果最佳。填写名称、数值、指标和字幕，选择高亮行。报告由模板生成，示例数值为虚构演示，文案需按实际结果修改。点预览下方的阶段按钮定位，再拖动时间轴检查。预览倍速不影响导出，总时长会按 30 fps 取整到帧。
+
+默认 214 帧。保存网页会嵌入图片和设置，可离线重开。使用桌面 Chrome 导出无声 1080×1920 H.264 MP4。源码在 `src/report.html`，复用下文的 Mediabunny 打包依赖。
 
 ### 人脸快剪
 
