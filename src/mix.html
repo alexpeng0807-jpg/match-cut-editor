@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>自由图文动效 · 动效库</title
+  ><link rel="icon" href="data:," />
+  <style>
+    /* THEME */
+    header,
+    .row,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: clamp(24px, 3.2vw, 42px);
+      margin: 0;
+      transform: rotate(-3deg);
+      text-shadow: 3px 3px var(--yellow);
+    }
+    button,
+    a,
+    section,
+    aside,
+    input,
+    select {
+      background: var(--paper);
+      border: var(--border);
+      border-radius: 12px;
+      color: inherit;
+      font: inherit;
+      padding: 8px 12px;
+      min-width: 0;
+    }
+    button,
+    a,
+    section,
+    aside {
+      box-shadow: 4px 4px var(--black);
+    }
+    button,
+    a {
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:hover,
+    a:hover,
+    .active,
+    #save {
+      background: var(--yellow);
+    }
+    #out,
+    #play {
+      background: var(--green);
+    }
+    article {
+      display: grid;
+      grid-template-columns: 44% 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    section,
+    aside {
+      padding: 20px;
+      min-width: 0;
+      border-radius: 20px;
+    }
+    section {
+      position: sticky;
+      top: 10px;
+    }
+    canvas {
+      display: block;
+      width: auto;
+      height: min(65vh, calc(70vw - 80px));
+      margin: auto;
+      border: var(--border);
+      border-radius: 8px;
+    }
+    .stage {
+      background: #30263e;
+      padding: 12px;
+      border-radius: 12px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--black);
+      padding: 0;
+      margin: 14px 0;
+      cursor: pointer;
+    }
+    .row {
+      justify-content: space-between;
+    }
+    nav button {
+      flex: 1;
+      padding: 8px 2px;
+      font-size: 14px;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 18px 0 12px;
+    }
+    h2:first-child {
+      margin-top: 0;
+    }
+    label {
+      display: grid;
+      gap: 5px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    input,
+    select {
+      width: 100%;
+      font-size: 16px;
+      padding: 7px;
+      border-width: 2px;
+      border-radius: 8px;
+      font-weight: 400;
+    }
+    small {
+      font-size: 13px;
+      color: #594969;
+      line-height: 1.6;
+      margin: 8px 0;
+    }
+    #time {
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 840px) {
+      article {
+        display: block;
+      }
+      section {
+        position: static;
+        margin-bottom: 20px;
+      }
+      canvas {
+        height: min(48vh, 110vw);
+      }
+      aside,
+      section {
+        padding: 12px;
+      }
+      .item {
+        grid-template-columns: 50px 1fr 0.75fr;
+        gap: 8px;
+      }
+      header {
+        justify-content: center;
+      }
+      main {
+        max-width: 600px;
+      }
+    }
+    p {
+      font-size: 13px;
+      color: #594969;
+      margin: 10px 0;
+      line-height: 1.55;
+    }
+    button {
+      font-size: 14px;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    #strip,
+    #steps,
+    .tools {
+      display: flex;
+      gap: 9px;
+      overflow: auto;
+      padding: 5px 5px 9px 1px;
+    }
+    #strip button {
+      padding: 4px;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    #strip img {
+      width: 58px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+    }
+    #strip span {
+      position: absolute;
+      bottom: 3px;
+      left: 3px;
+      background: var(--black);
+      color: white;
+      padding: 1px 6px;
+      border-radius: 7px;
+    }
+    .tools {
+      flex-wrap: wrap;
+    }
+    .tools button {
+      padding: 6px 10px;
+    }
+    #steps button {
+      flex: 1;
+      min-width: 88px;
+      padding: 7px 3px;
+    }
+    #steps small {
+      display: block;
+      font-size: 11px;
+    }
+    #steps .active {
+      background: var(--pink);
+    }
+    #steps button:first-child,
+    #steps button:last-child {
+      border-style: dashed;
+    }
+    #flow {
+      border-top: 2px dashed #c5b8c7;
+      margin-top: 14px;
+    }
+    #flow h2 {
+      margin: 12px 0 4px;
+    }
+    #panel {
+      background: #f3edff;
+      border: var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    #panel .row {
+      margin-top: 10px;
+    }
+    input[type="color"] {
+      height: 40px;
+      padding: 2px;
+    }
+    #bar {
+      display: flex;
+      gap: 3px;
+      margin: 14px 0 0;
+    }
+    #bar button {
+      height: 29px;
+      min-width: 0;
+      overflow: hidden;
+      padding: 0;
+      border-width: 1px;
+      border-radius: 6px;
+      box-shadow: none;
+      font-size: 12px;
+    }
+    #bar button.active {
+      background: var(--pink);
+    }
+    #guide {
+      width: auto;
+    }
+    .check {
+      display: flex;
+      align-items: center;
+    }
+    .stage {
+      position: relative;
+    }
+    @media (min-width: 841px) {
+      canvas {
+        height: min(60vh, 54vw);
+      }
+    }
+    @media (max-width: 480px) {
+      .grid {
+        gap: 8px;
+      }
+      button {
+        padding: 7px;
+      }
+      .tools button {
+        font-size: 13px;
+        padding: 6px;
+      }
+      .stage {
+        padding: 12px 0;
+      }
+      #panel {
+        padding: 9px;
+      }
+    }
+    .bounds {
+      position: relative;
+      width: fit-content;
+      margin: auto;
+      overflow: hidden;
+    }
+    .guided .bounds:before,
+    .guided .bounds:after {
+      content: "";
+      position: absolute;
+      inset: 15% 20% 21.875% 10%;
+      border: 1px solid cyan;
+      box-shadow: 0 0 0 500px #f4433633;
+    }
+    .guided .bounds:after {
+      inset: 65.625% 21.111% 23.958% 11.111%;
+      border-color: gold;
+      box-shadow: none;
+    }
+  </style>
+  <main>
+    <header>
+      <a href="./">← 动效库</a>
+      <h1>自由图文动效</h1>
+      <div class="row">
+        <button id="save">保存网页</button><button id="out">导出 MP4</button>
+      </div>
+    </header>
+    <article>
+      <section>
+        <div class="stage">
+          <div class="bounds">
+            <canvas id="view" width="1080" height="1920"></canvas>
+          </div>
+        </div>
+        <input
+          type="range"
+          id="seek"
+          aria-label="时间轴"
+          min="0"
+          max="213"
+          value="0"
+        />
+        <div class="row">
+          <button id="play">▶ 播放</button><output id="time"></output
+          ><label
+            ><select id="speed" aria-label="预览速度">
+              <option value=".5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select></label
+          >
+        </div>
+        <div id="bar"></div>
+        <div class="row">
+          <button id="restart">↺ 从头播放</button
+          ><label class="check"
+            ><input type="checkbox" id="guide" />竖屏安全参考框</label
+          >
+        </div>
+        <p id="msg" role="status">1080 × 1920 · 30 fps · 无声 · 参考框不导出</p>
+      </section>
+      <aside>
+        <div class="row">
+          <h2>01　图片素材</h2>
+          <button id="batch">批量换图</button>
+        </div>
+        <input
+          type="file"
+          hidden
+          multiple
+          id="files"
+          accept="image/png,image/jpeg,image/webp"
+        />
+        <div id="strip"></div>
+        <div class="tools">
+          <button id="add">＋ 添加</button><button id="replace">替换</button
+          ><button id="left">← 前移</button><button id="right">后移 →</button
+          ><button id="remove">删除</button>
+        </div>
+        <p>支持 1–9 张图片。选中缩略图后可替换或排序，主图跟随素材移动。</p>
+        <div id="flow">
+          <div class="row">
+            <h2>02　动作编排</h2>
+            <button id="more">＋ 展示段</button>
+          </div>
+          <p>点选下方动作编辑。第一段入场，最后一段退场，中间可自由增减。</p>
+          <div id="steps"></div>
+          <div id="panel">
+            <div class="grid">
+              <label>动作<select id="effect"></select></label>
+              <label
+                >时长（0.5–10 秒）<input
+                  id="seconds"
+                  type="number"
+                  step=".1"
+                  min=".5"
+                  max="10"
+              /></label>
+              <label>主图<select id="hero"></select></label>
+              <label
+                >过渡节奏<select id="ease">
+                  <option>柔和</option>
+                  <option>利落</option>
+                  <option>匀速</option>
+                </select></label
+              >
+              <label
+                >本段标题<input
+                  id="title"
+                  maxlength="18"
+                  placeholder="留空隐藏"
+              /></label>
+              <label
+                >本段字幕<input
+                  id="caption"
+                  maxlength="28"
+                  placeholder="留空隐藏"
+              /></label>
+            </div>
+            <div class="tools">
+              <button id="prev">前移</button><button id="next">后移</button
+              ><button id="dup">复制段落</button
+              ><button id="del">删除段落</button
+              ><button id="solo">▶ 播放本段</button>
+            </div>
+          </div>
+        </div>
+        <h2>03　整体风格</h2>
+        <div class="grid">
+          <label
+            >图片适配<select id="fit">
+              <option>完整显示</option>
+              <option>居中裁切</option>
+            </select></label
+          >
+          <label
+            >相框<select id="border">
+              <option>拍立得</option>
+              <option>圆角</option>
+              <option>无边框</option>
+            </select></label
+          >
+          <label>画布底色<input id="bg" type="color" value="#ffe8b6" /></label>
+          <label>标题颜色<input id="ink" type="color" value="#192e52" /></label>
+        </div>
+        <p>
+          保存的网页包含图片和所有动作，可离线继续编辑。导出 MP4 建议使用桌面
+          Chrome。
+        </p>
+      </aside>
+    </article>
+  </main>
+  <script>
+    /* MUX */
+  </script>
+  <script id="project" type="application/json">
+    null
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      view = $("view"),
+      ctx = view.getContext("2d"),
+      saved = JSON.parse($("project").textContent);
+    const effects = [
+      ["滑入", "弹入", "飞入", "翻页", "堆叠"],
+      ["放大", "聚焦", "悬浮", "拆分", "文字强调", "扇形铺开", "相册堆叠"],
+      ["散开", "收拢", "推走", "缩小", "宫格重排"],
+    ];
+    const labels = ["入场", "展示", "退场"],
+      styleKeys = ["bg", "ink", "fit", "border"];
+    const step = (effect, seconds, title, caption, hero = 0) => ({
+      effect,
+      seconds,
+      title,
+      caption,
+      hero,
+      ease: "柔和",
+    });
+    const steps = saved?.steps || [
+      step("飞入", 1.6, "海边慢游", "把周末寄给大海"),
+      step("聚焦", 2.2, "沿着海岸线", "第一站，白色灯塔"),
+      step("悬浮", 1.8, "午后微风", "在橘子树下发会儿呆", 1),
+      step("宫格重排", 1.6, "海边慢游", "下次再见，夏天"),
+    ];
+    let frame = 0,
+      playing = false,
+      raf,
+      selected = saved?.selected ?? 0,
+      current = saved?.current ?? 0,
+      pics = [],
+      operation;
+    const kind = (i) => (i === 0 ? 0 : i === steps.length - 1 ? 2 : 1);
+    const lengthOf = (s) => Math.round(s.seconds * 30);
+    const startOf = (i) =>
+        steps.slice(0, i).reduce((n, s) => n + lengthOf(s), 0),
+      count = () => startOf(steps.length);
+    const clamp = (x) => Math.max(0, Math.min(1, x)),
+      smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
+    function sample(i) {
+      const c = document.createElement("canvas");
+      c.width = 800;
+      c.height = 960;
+      const g = c.getContext("2d");
+      function box(x, y, w, h, color) {
+        g.fillStyle = color;
+        g.fillRect(x, y, w, h);
+      }
+      function circle(x, y, r, color) {
+        g.fillStyle = color;
+        g.beginPath();
+        g.arc(x, y, r, 0, 7);
+        g.fill();
+      }
+      function poly(color, ...a) {
+        g.fillStyle = color;
+        g.beginPath();
+        for (let j = 0; j < a.length; j += 2) g.lineTo(a[j], a[j + 1]);
+        g.fill();
+      }
+      const cream = "#fff3d6",
+        blue = "#144994",
+        red = "#ff5736",
+        green = "#005b4c";
+      box(0, 0, 800, 960, ["#83d8f5", "#ffcb63", "#ff8c65"][i]);
+      circle(565, 236, 139, i ? cream : "#ffe350");
+      box(0, 488, 800, 472, i === 2 ? "#7453ba" : "#17abb9");
+      for (let j = 0; j < 25; j++)
+        box((j * 173) % 800, 516 + j * 18, 65 + (j % 4) * 24, 5, cream);
+      if (i === 0) {
+        poly(blue, 0, 670, 338, 556, 650, 740, 800, 960, 0, 960);
+        poly(cream, 206, 637, 250, 260, 370, 260, 434, 645);
+        poly(red, 236, 399, 395, 355, 411, 460, 224, 508);
+        box(226, 240, 171, 24, blue);
+        box(259, 174, 104, 68, cream);
+        box(287, 181, 46, 57, blue);
+        poly(red, 216, 174, 310, 90, 404, 174);
+        box(294, 557, 54, 86, blue);
+        for (let j = 0; j < 9; j++)
+          circle(j * 69, 790 + 60 * Math.cos(j), 94, green);
+      } else if (i === 1) {
+        poly(green, 0, 0, 90, 0, 620, 960, 520, 960);
+        for (let j = 0; j < 13; j++) {
+          g.save();
+          g.translate(60 + j * 47, 60 + j * 64);
+          g.rotate(j % 2 ? -0.7 : 2.65);
+          g.fillStyle = j % 3 ? green : "#198754";
+          g.beginPath();
+          g.ellipse(130, 0, 153, 56, 0, 0, 7);
+          g.fill();
+          g.restore();
+        }
+        for (const [x, y] of [
+          [153, 330],
+          [480, 388],
+          [315, 679],
+          [617, 754],
+        ]) {
+          circle(x, y, 121, red);
+          circle(x - 33, y - 45, 33, "#ff9955");
+        }
+      } else {
+        for (const [x, y, s] of [
+          [490, 540, 0.48],
+          [118, 715, 1],
+        ]) {
+          g.save();
+          g.translate(x, y);
+          g.scale(s, s);
+          poly(blue, 0, 0, 448, 0, 377, 67, 67, 67);
+          poly(cream, 193, -440, 193, -15, 0, -15);
+          poly("#ffe350", 211, -337, 411, -15, 211, -15);
+          g.restore();
+        }
+      }
+      return c.toDataURL();
+    }
+    async function decode(src) {
+      const im = new Image();
+      im.src = src;
+      await im.decode();
+      return im;
+    }
+    async function readImage(file) {
+      const url = URL.createObjectURL(file);
+      try {
+        const im = await decode(url),
+          s = Math.min(1, 2000 / Math.max(im.width, im.height)),
+          c = document.createElement("canvas");
+        c.width = Math.max(1, im.width * s);
+        c.height = Math.max(1, im.height * s);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+        return decode(c.toDataURL("image/webp", 0.95));
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    function strip() {
+      $("strip").replaceChildren(
+        ...pics.map((im, i) => {
+          const b = document.createElement("button"),
+            n = document.createElement("span");
+          n.textContent = i + 1;
+          b.append(im, n);
+          b.classList.toggle("active", i === current);
+          b.onclick = () => {
+            current = i;
+            strip();
+          };
+          return b;
+        }),
+      );
+      const active = $("strip").children[current];
+      $("strip").scrollLeft =
+        active.offsetLeft - $("strip").firstChild.offsetLeft - 55;
+      $("left").disabled = !current;
+      $("right").disabled = current === pics.length - 1;
+      $("remove").disabled = pics.length === 1;
+      $("add").disabled = pics.length >= 9;
+    }
+    function move(delta) {
+      const heroes = steps.map((s) => pics[s.hero]);
+      const [im] = pics.splice(current, 1);
+      if (delta) {
+        current += delta;
+        pics.splice(current, 0, im);
+      } else current = Math.min(current, pics.length - 1);
+      steps.forEach((s, i) => {
+        const index = pics.indexOf(heroes[i]);
+        s.hero = index < 0 ? current : index;
+      });
+      refresh();
+    }
+    $("left").onclick = () => move(-1);
+    $("right").onclick = () => move(1);
+    $("remove").onclick = () => move(0);
+    for (const key of ["batch", "replace", "add"])
+      $(key).onclick = () => {
+        operation = key;
+        $("files").multiple = key !== "replace";
+        $("files").click();
+      };
+    $("files").onchange = async () => {
+      const files = [...$("files").files];
+      if (!files.length) return;
+      $("files").value = "";
+      pause();
+      if (files.length + (operation === "add" ? pics.length : 0) > 9) {
+        $("msg").textContent = "最多共 9 张，请减少选择数量";
+        return;
+      }
+      document.querySelector("main").inert = true;
+      try {
+        const list = [];
+        for (const f of files) list.push(await readImage(f));
+        if (operation === "batch") {
+          pics = list;
+          current = 0;
+          steps.forEach((s) => (s.hero = Math.min(s.hero, pics.length - 1)));
+        } else if (operation === "add") {
+          current = pics.length;
+          pics.push(...list);
+        } else pics[current] = list[0];
+        $("msg").textContent = "已更新图片 · " + pics.length + " 张";
+        refresh();
+      } catch {
+        $("msg").textContent = "图片读取失败，原素材已保留";
+      } finally {
+        document.querySelector("main").inert = false;
+      }
+    };
+    function timeline() {
+      for (const name of ["steps", "bar"]) {
+        $(name).replaceChildren(
+          ...steps.map((s, i) => {
+            const b = document.createElement("button");
+            b.title = labels[kind(i)] + " · " + s.effect;
+            if (name === "steps") {
+              const small = document.createElement("small");
+              small.textContent = labels[kind(i)] + " " + s.seconds + "s";
+              b.append(s.effect, small);
+            } else {
+              b.textContent = i + 1;
+              b.style.flex = s.seconds + " 1 0";
+            }
+            b.classList.toggle("active", i === selected);
+            b.onclick = () => {
+              selected = i;
+              refresh();
+            };
+            return b;
+          }),
+        );
+      }
+    }
+    function cue() {
+      return (
+        startOf(selected) +
+        Math.floor(
+          lengthOf(steps[selected]) * (kind(selected) === 2 ? 0.48 : 0.78),
+        )
+      );
+    }
+    function refresh(f = cue()) {
+      pause();
+      strip();
+      timeline();
+      const s = steps[selected];
+      $("effect").replaceChildren(
+        ...effects[kind(selected)].map((x) => new Option(x, x)),
+      );
+      $("hero").replaceChildren(
+        ...pics.map((_, i) => new Option("图片 " + (i + 1), i)),
+      );
+      for (const key of Object.keys(s)) $(key).value = s[key];
+      const middle = kind(selected) === 1;
+      $("prev").disabled = !middle || selected <= 1;
+      $("next").disabled = !middle || selected >= steps.length - 2;
+      $("del").disabled = !middle || steps.length <= 3;
+      $("dup").disabled = !middle;
+      draw(f);
+      const b = $("steps").children[selected];
+      $("steps").scrollLeft =
+        b.offsetLeft - $("steps").firstChild.offsetLeft - 30;
+    }
+    function shift(delta) {
+      const [s] = steps.splice(selected, 1);
+      selected += delta;
+      steps.splice(selected, 0, s);
+      refresh();
+    }
+    $("prev").onclick = () => shift(-1);
+    $("next").onclick = () => shift(1);
+    $("del").onclick = () => {
+      steps.splice(selected, 1);
+      selected = Math.min(selected, steps.length - 2);
+      refresh();
+    };
+    $("dup").onclick = () => {
+      const s = { ...steps[selected] };
+      steps.splice(++selected, 0, s);
+      refresh();
+    };
+    $("more").onclick = () => {
+      selected = Math.min(selected + 1, steps.length - 1);
+      const last = steps[selected - 1];
+      steps.splice(
+        selected,
+        0,
+        step("放大", 2, last.title, "", (last.hero + 1) % pics.length),
+      );
+      refresh();
+    };
+    for (const key of Object.keys(steps[0]))
+      $(key)[key === "seconds" ? "onchange" : "oninput"] = () => {
+        pause();
+        const el = $(key),
+          s = steps[selected];
+        if (key === "seconds") {
+          el.value =
+            Math.round(Math.max(0.5, Math.min(10, +el.value)) * 10) / 10;
+        }
+        s[key] = ["seconds", "hero"].includes(key) ? +el.value : el.value;
+        if (key === "seconds" || key === "effect") timeline();
+        draw(cue());
+      };
+    for (const key of styleKeys) {
+      if (saved) $(key).value = saved.style[key];
+      $(key).oninput = () => {
+        pause();
+        draw(frame);
+      };
+    }
+    $("guide").onchange = () =>
+      document
+        .querySelector(".stage")
+        .classList.toggle("guided", $("guide").checked);
+    // Each segment starts at the exact final poses of its predecessor.
+    function pose(x, y, w, h, r = 0, a = 1, blur = 0, flip = 1) {
+      return { x, y, w, h, r, a, blur, flip };
+    }
+    function grid(i) {
+      if (pics.length === 3)
+        return i === 0
+          ? pose(328, 870, 416, 760)
+          : pose(706, i === 1 ? 674 : 1066, 298, 368);
+
+      const n = pics.length,
+        cols = n === 1 ? 1 : n <= 6 ? 2 : 3,
+        rows = Math.ceil(n / cols);
+      const w = 744 / cols,
+        h = 801 / rows,
+        items = Math.min(cols, n - Math.floor(i / cols) * cols);
+      return pose(
+        486 + ((i % cols) - (items - 1) / 2) * w,
+        875 + (Math.floor(i / cols) - (rows - 1) / 2) * h,
+        w - 16,
+        h - 16,
+      );
+    }
+    function target(s, i) {
+      const n = pics.length,
+        main = i === s.hero,
+        offset = n === 1 ? 0 : (i / (n - 1) - 0.5) * 2;
+      const j = (i - s.hero + n) % n;
+      switch (s.effect) {
+        case "宫格重排":
+        case "拆分":
+          return grid(j);
+        case "放大":
+          return pose(486, 870, 722, 790, 0, main ? 1 : 0);
+        case "聚焦":
+          return main
+            ? pose(486, 870, 595, 720, -0.035)
+            : pose(
+                486 + (j % 2 ? 1 : -1) * 255,
+                870 + Math.floor((j - 1) / 2) * 39,
+                396,
+                531,
+                j % 2 ? 0.23 : -0.23,
+                0.48,
+                10,
+              );
+        case "悬浮":
+          return main
+            ? pose(486, 818, 490, 592, 0.05)
+            : pose(
+                486 + (j % 2 ? 1 : -1) * (220 - 24 * Math.floor(j / 2)),
+                1070 - 60 * Math.floor(j / 2),
+                259,
+                295,
+                j % 2 ? 0.15 : -0.15,
+              );
+        case "文字强调": {
+          const p = grid(i);
+          p.a = 0.43;
+          p.blur = 6;
+          return p;
+        }
+        case "散开":
+          return pose(
+            486 + 1550 * Math.cos((6.28 * i) / n),
+            870 + 1550 * Math.sin((6.28 * i) / n),
+            330,
+            420,
+            i % 2 ? 1 : -1,
+            0,
+          );
+        case "推走":
+          return pose(-600, 870, 520, 630, -0.2, 0);
+        case "缩小":
+          return pose(486, 870, 1, 1, 0, 0);
+        case "收拢":
+          return pose(486, 870, 372, 453, 0, main ? 1 : 0);
+        case "堆叠":
+        case "相册堆叠":
+          return pose(
+            486 + j * 5,
+            910 - j * 12,
+            536,
+            623,
+            (j % 2 ? 1 : -1) * (0.035 + j * 0.041),
+          );
+        default:
+          return pose(
+            486 + offset * 179,
+            837 + Math.abs(offset) * 125,
+            n === 1 ? 580 : 338,
+            n === 1 ? 690 : 457,
+            offset * 0.19,
+          );
+      }
+    }
+    function initial(s, i, to) {
+      const p = { ...to },
+        dir = i % 2 ? 1 : -1;
+      switch (s.effect) {
+        case "滑入":
+          p.x += 1270;
+          break;
+        case "弹入":
+          p.w = p.h = 1;
+          break;
+        case "翻页":
+          p.flip = 0.005;
+          p.x -= p.w / 2;
+          p.r -= 0.14;
+          break;
+        case "堆叠":
+          p.y -= 1500;
+          p.r += dir * 0.45;
+          break;
+        default:
+          p.x += dir * 1050;
+          p.y += 950;
+          p.r += dir * 1.25;
+      }
+      return p;
+    }
+    function blend(from, to, t) {
+      const p = {};
+      for (const key in from) p[key] = from[key] + (to[key] - from[key]) * t;
+      return p;
+    }
+    function card(i, p) {
+      if (p.a <= 0.001 || p.w < 2 || p.h < 2) return;
+      const im = pics[i],
+        border = $("border").value;
+      let { w, h } = p;
+      const mat = border === "拍立得" ? Math.min(w, h) * 0.044 : 0;
+      if (!$("fit").selectedIndex) {
+        const scale = Math.min(
+          (w - 2 * mat) / im.naturalWidth,
+          (h - 3.3 * mat) / im.naturalHeight,
+        );
+        w = im.naturalWidth * scale + 2 * mat;
+        h = im.naturalHeight * scale + 3.3 * mat;
+      }
+      const r = border === "圆角" ? Math.min(w, h) * 0.08 : 0;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.r);
+      ctx.scale(p.flip, 1);
+      ctx.globalAlpha = clamp(p.a);
+      if (p.blur > 0.2) ctx.filter = "blur(" + p.blur + "px)";
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h / 2, w, h, r);
+      if (border !== "无边框") {
+        ctx.shadowColor = "#14284e45";
+        ctx.shadowBlur = 26;
+        ctx.shadowOffsetY = 12;
+        ctx.fillStyle = "#fffdf4";
+        ctx.fill();
+        ctx.shadowColor = "transparent";
+      }
+      ctx.clip();
+      const iw = w - 2 * mat,
+        ih = h - 3.3 * mat;
+      ctx.beginPath();
+      ctx.rect(-iw / 2, -h / 2 + mat, iw, ih);
+      ctx.clip();
+      const fit = $("fit").selectedIndex ? Math.max : Math.min,
+        k = fit(iw / im.naturalWidth, ih / im.naturalHeight);
+      const width = im.naturalWidth * k,
+        height = im.naturalHeight * k;
+      ctx.drawImage(im, -width / 2, -height / 2 - 0.65 * mat, width, height);
+      ctx.restore();
+    }
+    function locate(f) {
+      let k = 0;
+      while (k < steps.length - 1 && f >= lengthOf(steps[k]))
+        f -= lengthOf(steps[k++]);
+      return [k, f / (lengthOf(steps[k]) - 1)];
+    }
+    function line(str, y, size, color, width) {
+      if (!str) return;
+      ctx.font = "900 " + size + 'px "PingFang SC",sans-serif';
+      const scale = Math.min(
+        1,
+        width / Math.max(ctx.measureText(str).width, 1),
+      );
+      ctx.save();
+      ctx.translate(486, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(str, 0, 0);
+      ctx.restore();
+    }
+    const layer = document.createElement("canvas");
+    layer.width = view.width;
+    layer.height = view.height;
+    const buffer = layer.getContext("2d");
+    function render(f) {
+      const [k, t] = locate(f),
+        s = steps[k],
+        last = steps[k - 1],
+        n = pics.length;
+      const entry = k === 0,
+        exit = k === steps.length - 1;
+      const progress = clamp(t / (entry ? 0.91 : exit ? 0.88 : 0.54));
+      const order = Array.from(pics.keys());
+      function paint(front) {
+        ctx.fillStyle = $("bg").value;
+        ctx.fillRect(0, 0, 1080, 1920);
+        ctx.fillStyle = "#ffffff60";
+        for (let x = 0; x < 1080; x += 52)
+          for (let y = 0; y < 1920; y += 52) ctx.fillRect(x, y, 5, 5);
+
+        order.sort((a, b) => ((b - front + n) % n) - ((a - front + n) % n));
+        for (const i of order) {
+          const to = target(s, i),
+            from = entry ? initial(s, i, to) : target(last, i);
+          const delay =
+            entry && n > 1
+              ? (0.36 * (n - 1 - ((i - s.hero + n) % n))) / (n - 1)
+              : 0;
+          const u = clamp((progress - delay) / (1 - delay));
+          let v =
+            s.ease === "利落"
+              ? 1 - (1 - u) ** 4
+              : s.ease === "匀速"
+                ? u
+                : smooth(u);
+          if (s.effect === "弹入" && s.ease === "柔和")
+            v = 1 + 2.5 * (u - 1) ** 3 + 1.5 * (u - 1) ** 2;
+          const p = blend(from, to, v);
+          if (s.effect === "悬浮")
+            p.y +=
+              Math.sin(t * Math.PI * 2) *
+              Math.sin(t * Math.PI) *
+              32 *
+              (i % 2 ? 1 : -1);
+          card(i, p);
+        }
+      }
+      const mix =
+        last && last.hero !== s.hero ? smooth((progress - 0.32) / 0.32) : 1;
+      if (mix < 1) paint(last.hero);
+      if (mix > 0 && mix < 1) buffer.drawImage(view, 0, 0);
+      if (mix > 0) paint(s.hero);
+      if (mix > 0 && mix < 1) {
+        ctx.globalAlpha = 1 - mix;
+        ctx.drawImage(layer, 0, 0);
+        ctx.globalAlpha = 1;
+      }
+      const emph = s.effect === "文字强调";
+      const alpha =
+        (entry ? 1 : smooth(t / 0.16)) *
+        (exit ? 1 : 1 - smooth((t - 0.86) / 0.14));
+      ctx.globalAlpha = alpha;
+      const y = emph ? 870 : 382;
+      if (emph && s.title) {
+        ctx.fillStyle = $("bg").value;
+        ctx.fillRect(86, y - 119, 800, 238);
+      }
+      line(
+        s.title,
+        y + 18 * (1 - alpha),
+        emph ? 165 : 116,
+        $("ink").value,
+        710,
+      );
+      if (s.caption) {
+        ctx.fillStyle = "#142039";
+        ctx.beginPath();
+        ctx.roundRect(131, 1308, 710, 106, 53);
+        ctx.fill();
+        line(s.caption, 1361, 50, "white", 650);
+      }
+      ctx.globalAlpha = 1;
+    }
+    function draw(f) {
+      openingPreview = false;
+      frame = f;
+      render(f);
+      $("seek").max = count() - 1;
+      $("seek").value = f;
+      $("time").textContent =
+        (f / 30).toFixed(2) + " / " + (count() / 30).toFixed(2) + " s";
+      const [k] = locate(f);
+      Array.from($("bar").children).forEach((b, i) =>
+        b.classList.toggle("active", i === k),
+      );
+    }
+    function pause() {
+      cancelAnimationFrame(raf);
+      playing = false;
+      $("play").textContent = "▶ 播放";
+    }
+    function play(first = frame === count() - 1 ? 0 : frame, end = count()) {
+      pause();
+      playing = true;
+      $("play").textContent = "Ⅱ 暂停";
+      const start = performance.now(),
+        rate = +$("speed").value;
+      function tick() {
+        const f = first + Math.floor((performance.now() - start) * 0.03 * rate);
+        if (f >= end) {
+          draw(end - 1);
+          return pause();
+        }
+        if (frame !== f) draw(f);
+        raf = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+    let openingPreview = !saved;
+    $("play").onclick = () =>
+      playing ? pause() : play(openingPreview ? 0 : undefined);
+    $("restart").onclick = () => play(0);
+    $("solo").onclick = () => play(startOf(selected), startOf(selected + 1));
+    $("speed").onchange = pause;
+    $("seek").oninput = (e) => {
+      pause();
+      const f = +e.target.value;
+      const [k] = locate(f);
+      if (k !== selected) {
+        selected = k;
+        refresh(f);
+      } else draw(f);
+    };
+    $("save").onclick = () => {
+      pause();
+      const copy = document.documentElement.cloneNode(true);
+      for (const id of ["strip", "steps", "bar"])
+        copy.querySelector("#" + id).replaceChildren();
+      copy.querySelector(".stage").classList.remove("guided");
+      copy.querySelector("#project").textContent = JSON.stringify({
+        pics: pics.map((im) => im.src),
+        steps,
+        frame,
+        current,
+        selected,
+        style: Object.fromEntries(styleKeys.map((k) => [k, $(k).value])),
+      }).replaceAll("<", "\\u003c");
+      download(
+        new Blob(["<!doctype html>", copy.outerHTML], { type: "text/html" }),
+        "html",
+      );
+    };
+    async function init() {
+      pics = await Promise.all(
+        (saved?.pics || [0, 1, 2].map(sample)).map(decode),
+      );
+      refresh(saved?.frame ?? 42);
+      openingPreview = !saved;
+    }
+    function download(blob, ext) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "自由图文动效." + ext;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }
+    $("out").onclick = async () => {
+      pause();
+      const { Output, Mp4OutputFormat, BufferTarget, CanvasSource } =
+        Mediabunny;
+      if (!window.VideoEncoder) {
+        $("msg").textContent = "请用桌面 Chrome 打开网页导出";
+        return;
+      }
+      document.querySelector("main").inert = true;
+      try {
+        const out = new Output({
+            format: new Mp4OutputFormat(),
+            target: new BufferTarget(),
+          }),
+          source = new CanvasSource(view, { codec: "avc", bitrate: 9000000 });
+        out.addVideoTrack(source, { frameRate: 30 });
+        await out.start();
+        for (let f = 0; f < count(); f++) {
+          render(f);
+          $("msg").textContent = "编码中 " + (f + 1) + " / " + count();
+          await source.add(f / 30, 1 / 30);
+        }
+        await out.finalize();
+        download(new Blob([out.target.buffer], { type: "video/mp4" }), "mp4");
+        $("msg").textContent = "已导出无声 MP4";
+      } catch (e) {
+        $("msg").textContent = "导出失败 " + e.message;
+      } finally {
+        document.querySelector("main").inert = false;
+        draw(frame);
+      }
+    };
+    init();
+  </script>
+</html>
