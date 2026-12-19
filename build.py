@@ -26,6 +26,10 @@ html = html.replace("<!-- STYLES -->", f"<style>\n{css}</style>")
 eyes = (src / "eyes.html").read_text()
 eyes = eyes.replace("/* THEME */", (src / "library.css").read_text().split("header,")[0])
 eyes = eyes.replace("/* MUX */", (root / "vendor/mediabunny.min.cjs").read_text())
+face_assets = packed[:3] + [b64encode(gzip.compress((root / "vendor/face.task").read_bytes(), mtime=0)).decode()]
+face_js = (src / "face.js").read_text().replace("__FACE_ASSETS__", json.dumps(face_assets))
+eyes = eyes.replace("/* FACE */", face_js)
+eyes = eyes.replace("<html", "<!-- MediaPipe Tasks Vision and Face Landmarker, Google.\n" + license_text + "\n-->\n<html", 1)
 (root / "eyes.html").write_text(eyes)
 for entry in catalog:
     if "sheet" not in entry:

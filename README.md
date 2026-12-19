@@ -6,7 +6,7 @@
 
 | 模板 | 适合做什么 |
 | --- | --- |
-| [人脸快剪](https://alexpeng0807-jpg.github.io/match-cut-editor/eyes.html) | 批量导入照片，逐张点选双眼，从特写拉到半身。 |
+| [人脸快剪](https://alexpeng0807-jpg.github.io/match-cut-editor/eyes.html) | 批量导入照片，自动对齐双眼，从特写拉到半身。 |
 | [人体轮廓跟踪](https://alexpeng0807-jpg.github.io/match-cut-editor/follow.html) | 替换单个视频，让文字贴着人物移动。滚动速度可调为正、负或零。导入时默认取视频前 60 秒以内的内容。 |
 | [同构闪切](https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut.html) | 替换三组同构图素材，让两侧大字与镜头同步切换。支持原片闪切、三段等长和双镜交替。 |
 
@@ -14,11 +14,13 @@
 
 ### 人脸快剪
 
-选择一组正面照片，点缩略图，在校准图上依次点画面左、右瞳孔。用前移和后移调整顺序。建议用高分辨率、背景宽裕的照片，眼部放大可能显糊。镜头数超过照片数时循环使用，少于照片数时仅取前面的照片。
+导入一组正面照片后，浏览器会在本机定位虹膜中心，旋转、缩放并对齐双眼。点「待检查」逐张查看黄色编号。多人照片优先选取双眼间距最大的候选人，未识别时暂用默认位置。遮挡、极端特写、小脸和侧脸可能漏检或误判，可勾选「双眼辅助线」检查播放效果，辅助线不会导出。
+
+眼位正确时点「确认眼位」。如需微调，点缩略图，在校准图上依次点画面左、右瞳孔。「重置双眼」恢复初始或最近一次自动定位的眼位。「重新识别此张」成功时会替换该张的手动校准。用前移和后移调整顺序。建议用高分辨率、背景宽裕的照片，眼部放大可能显糊。镜头数超过照片数时循环使用，少于照片数时仅取前面的照片。
 
 默认按 30000/1001 fps 排列 68 个镜头，前 62 个各 4 帧，末 6 个各 5 帧。双眼间距按画宽百分比逐镜缩小。也可切换为每镜 8 帧到 2 帧的渐快节奏。保存的 HTML 包含本地照片，请妥善保管。导出为无声 1280×720 H.264 MP4，需支持 WebCodecs 的桌面 Chrome。
 
-源码在 `src/eyes.html`。构建时嵌入 [Mediabunny 1.66.0](https://www.npmjs.com/package/mediabunny/v/1.66.0) 原版浏览器包，见 [MPL 2.0](vendor/mediabunny-LICENSE) 和[对应源码](https://github.com/Vanilagy/mediabunny/tree/v1.66.0/src)。
+源码在 `src/eyes.html` 和 `src/face.js`。使用本地 MediaPipe Tasks Vision 与 [Face Landmarker float16 v1](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task)，运行时和模型随页面打包。构建时嵌入 [Mediabunny 1.66.0](https://www.npmjs.com/package/mediabunny/v/1.66.0) 原版浏览器包，见 [MPL 2.0](vendor/mediabunny-LICENSE) 和[对应源码](https://github.com/Vanilagy/mediabunny/tree/v1.66.0/src)。
 
 
 同构闪切默认开启「贴纸描边」。在大字样式区关闭它即可恢复原版纯色字，已自定义的颜色会保留。标题和网页装饰不会进入视频。

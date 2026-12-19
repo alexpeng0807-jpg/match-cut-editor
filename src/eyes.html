@@ -68,6 +68,28 @@
       border-radius: 12px;
       background: var(--black);
     }
+    [hidden] {
+      display: none !important;
+    }
+    .stage {
+      position: relative;
+    }
+    .stage canvas {
+      vertical-align: middle;
+    }
+    #guides {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #strip .flag span,
+    #review {
+      background: #ffed27;
+      color: #20152e;
+    }
+    #result {
+      font-size: 14px;
+    }
     #view {
       aspect-ratio: 16/9;
     }
@@ -165,7 +187,20 @@
       </header>
       <article>
         <section>
-          <canvas id="view" width="1280" height="720"></canvas>
+          <div class="stage">
+            <canvas id="view" width="1280" height="720"></canvas
+            ><canvas
+              id="guides"
+              width="1280"
+              height="720"
+              hidden
+              style="background: transparent"
+            ></canvas>
+          </div>
+          <div class="row">
+            <label><input type="checkbox" id="show" /> 双眼辅助线</label
+            ><button id="review" hidden>待检查</button>
+          </div>
           <div class="row">
             <button id="play">▶ 播放</button
             ><input
@@ -189,7 +224,7 @@
           </div>
           <div id="strip"></div>
           <small
-            >按导入顺序循环切换。建议选用留有背景的正面半身照。素材只在本机处理，保存的
+            >导入后自动定位双眼，按照片顺序循环切换。黄色编号表示需要检查。素材只在本机处理，保存的
             HTML 含照片，可直接重开。</small
           >
           <div id="status" role="status">
@@ -233,9 +268,13 @@
           <div class="row">
             <b id="num"></b><button id="reset">重置双眼</button>
           </div>
+          <div class="row">
+            <span id="result"></span><button hidden id="accept">确认眼位</button
+            ><button id="retry">重新识别此张</button>
+          </div>
           <canvas id="align" width="640" height="350"></canvas>
           <small id="hint"
-            >在上图依次点画面左、右瞳孔，校准位置和倾斜。照片边缘不足时用模糊背景补齐。</small
+            >需要微调时，在上图依次点画面左、右瞳孔。重置可恢复初始眼位。照片边缘不足时用模糊背景补齐。</small
           >
           <div class="row">
             <button id="prev">← 前移</button><button id="del">移除</button
@@ -251,6 +290,7 @@
       null
     </script>
     <script>
+      /* FACE */
       const $ = (id) => document.getElementById(id),
         view = $("view"),
         ctx = view.getContext("2d"),
@@ -398,6 +438,25 @@
         ctx.scale(s, s);
         ctx.drawImage(p.img, -(x + u) / 2, -(y + v) / 2);
         ctx.restore();
+        const guide = $("guides"),
+          g = guide.getContext("2d");
+        guide.hidden = !$("show").checked;
+        if (!guide.hidden) {
+          g.clearRect(0, 0, 1280, 720);
+          g.beginPath();
+          g.moveTo(0, cy);
+          g.lineTo(1280, cy);
+          for (const x of [640 - gap / 2, 640 + gap / 2]) {
+            g.moveTo(x, cy - 38);
+            g.lineTo(x, cy + 38);
+          }
+          g.lineWidth = 5;
+          g.strokeStyle = "#20152ebb";
+          g.stroke();
+          g.lineWidth = 2;
+          g.strokeStyle = "#ffed27";
+          g.stroke();
+        }
         $("seek").value = f;
         $("clock").textContent =
           (f / fps).toFixed(2) +
@@ -436,6 +495,26 @@
           stop();
           timing();
         };
+      $("show").onchange = () => draw(frame);
+      const needsReview = (p) => p.reason && !p.manual && !p.confirmed;
+      $("review").onclick = () => {
+        for (let k = 1; k <= photos.length; k++) {
+          let j = (selected + k) % photos.length;
+          if (needsReview(photos[j])) return choose(j);
+        }
+      };
+      $("accept").onclick = () => {
+        photos[selected].confirmed = true;
+        choose(selected);
+        if (!$("review").hidden) $("review").click();
+      };
+      $("retry").onclick = () =>
+        busy(async () => {
+          const p = photos[selected];
+          await analyze([p]);
+          choose(selected);
+          msg(p.reason || "已重新对齐");
+        });
       function markers() {
         let { img, eyes } = photos[selected],
           s = Math.min(640 / img.width, 350 / img.height),
@@ -465,6 +544,16 @@
         selected = i;
         pending = null;
         markers();
+        const p = photos[i],
+          n = photos.filter(needsReview).length;
+        $("review").hidden = !n;
+        $("review").textContent = "待检查 " + n + " 张 →";
+        $("accept").hidden = !needsReview(p);
+        $("result").textContent = p.confirmed
+          ? "已确认"
+          : p.manual
+            ? "已手动微调"
+            : p.reason || (p.auto ? "已自动对齐" : "初始眼位");
         const strip = $("strip");
         strip.replaceChildren();
         photos.forEach(({ url }, j) => {
@@ -472,7 +561,11 @@
           el.style.backgroundImage = 'url("' + url + '")';
           el.innerHTML = "<span>" + (j + 1) + "</span>";
           el.onclick = () => choose(j);
-          if (j === i) el.className = "active";
+          if (j === i) el.classList.add("active");
+          if (needsReview(photos[j])) {
+            el.classList.add("flag");
+            el.title = photos[j].reason;
+          }
           strip.append(el);
         });
         strip.scrollLeft = 72 * i - strip.clientWidth / 2 + 36;
@@ -494,14 +587,17 @@
         if (!pending) pending = [a, b];
         else if (a > pending[0] + 2) {
           p.eyes = [...pending, a, b];
-          if (selected < cuts.length - 1) frame = cuts[selected];
-          pending = null;
-          draw(frame);
+          p.confirmed = false;
+          p.manual = true;
+          choose(selected);
+          return;
         } else return msg("第二个点需在第一个点右侧。");
         markers();
       };
       $("reset").onclick = () => {
         let p = photos[selected];
+        p.confirmed = false;
+        p.manual = false;
         p.eyes = p.base;
         choose(selected);
       };
@@ -558,11 +654,12 @@
               }),
             );
           }
+          await analyze(group);
           photos = group;
           $("shots").value = Math.max(group.length, +$("shots").value);
           timing();
           choose(0);
-          msg("已替换 · 逐张点击缩略图校准双眼");
+          msg("本地识别完成 · 辅助线仅供预览，导出为无声 MP4");
         });
       function download(blob, name) {
         let link = document.createElement("a");
@@ -575,6 +672,9 @@
         stop();
         let copy = document.documentElement.cloneNode(true);
         copy.querySelector("#strip").replaceChildren();
+        copy
+          .querySelectorAll('script[src^="blob:"]')
+          .forEach((el) => el.remove());
         copy.querySelector("#project").textContent = JSON.stringify({
           photos: photos.map(({ img, ...p }) => p),
           settings: controls.map((id) => $(id).value),
