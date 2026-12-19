@@ -172,7 +172,7 @@ input {
 input::placeholder {
   color: #716579;
 }
-#cards {
+.collection {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 32px 26px;
@@ -291,7 +291,7 @@ footer span:last-child {
   .meta p {
     font-size: 13px;
   }
-  #cards {
+  .collection {
     gap: 20px;
   }
   .toolbar {
@@ -306,7 +306,7 @@ footer span:last-child {
     width: 92%;
     padding-top: 15px;
   }
-  #cards {
+  .collection {
     grid-template-columns: 1fr;
     gap: 24px;
   }
@@ -378,6 +378,77 @@ footer span:last-child {
     flex-wrap: wrap;
   }
 }
+
+#cards section + section {
+  margin-top: 32px;
+}
+#cards section[hidden] + section {
+  margin-top: 0;
+}
+.groupTitle,
+#sub {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.groupTitle {
+  margin-bottom: 16px;
+  justify-content: space-between;
+}
+#sub button {
+  font-size: 14px;
+  height: 33px;
+  padding: 0 12px;
+  box-shadow: 2px 3px;
+}
+#sub button[aria-pressed="true"] {
+  background: var(--yellow);
+}
+h3 {
+  font-size: clamp(23px, 2vw, 30px);
+  margin: 0;
+  text-shadow: 2px 2px var(--yellow);
+  font-weight: 950;
+}
+[data-group="信息可视化"] h3 {
+  margin-bottom: 16px;
+}
+article[data-kind="focus"] h2:before {
+  background: var(--green);
+}
+@media (min-width: 761px) {
+  [data-group="信息可视化"] article:only-child {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 45% 1fr;
+    gap: 3%;
+  }
+  [data-group="信息可视化"] article:only-child .meta {
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 14px 6% 14px 0;
+  }
+  [data-group="信息可视化"] .meta p {
+    font-size: 16px;
+    max-width: 28em;
+  }
+}
+@media (max-width: 480px) {
+  #sub {
+    gap: 6px;
+  }
+  #sub button {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .groupTitle {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
 </style>
 </head>
 <body>
@@ -390,7 +461,10 @@ footer span:last-child {
 <nav aria-label="按分类浏览"></nav>
 <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="搜索动效" placeholder="搜索动效、关键词…" autocomplete="off"></label>
 </div>
-<section id="cards" aria-label="动效模板"></section>
+<div id="cards">
+<section data-group="信息可视化"><h3>信息可视化</h3><div class="collection"></div></section>
+<section data-group="视觉动效"><div class="groupTitle"><h3>视觉动效</h3><div id="sub" aria-label="视觉动效分类"></div></div><div class="collection"></div></section>
+</div>
 <div id="empty" hidden><h2></h2><button>查看全部动效</button></div>
 <footer><span id="count" aria-live="polite"></span><span>素材在本机处理 · 无需登录</span></footer>
 </main>
@@ -403,7 +477,7 @@ footer span:last-child {
 <a class="open">使用模板<svg viewBox="0 0 24 24"><path d="M4 20 20 4M5 4h15v15"/></svg></a></div>
 </article>
 </template>
-<script>const catalog=[{"id": "mix", "name": "自由图文动效", "category": "图文动效", "description": "独立设置运动、布局和速度，组合翻页、弹跳、磁吸等效果。", "keywords": "滑动 弹跳 磁吸 空间穿梭 动态拼贴 速度曲线 相册 图文 自由组合 转场 飞入 堆叠 翻页 拼贴 卡片 宫格 放大 聚焦 文字强调 悬浮 旅行 照片"}, {"id": "report", "name": "手机图文页切换", "category": "转场动效", "description": "三张报告滑入，拆成三行对比，放大关键数值。", "keywords": "手机 图文 翻页 横滑 商品 测评 数据 表格 检测 报告 气泡 高亮 实验室"}, {"id": "eyes", "name": "人脸快剪", "category": "转场动效", "description": "自动对齐双眼，从眼神特写一路拉到半身，逐拍换人。", "keywords": "人脸识别 批量 自动校准 双眼 眼睛 人像 正面 中心构图 同构 闪切 卡点 加速 推开 拉远 face"}, {"id": "follow", "name": "人体轮廓跟踪", "category": "文字动效", "description": "选时间、点人物，拖动轮廓精修跟随文字。", "keywords": "人像 抠像 字幕 自动识别 贴边 环绕 人体追踪 区间 关键帧 精修 跟随 滚动 tracking", "sheet": "dj.png"}, {"id": "match-cut", "name": "同构闪切", "category": "转场动效", "description": "人物位置保持一致，让镜头和两侧大字同步闪切。", "keywords": "同构切换 看书 游戏 闪回 节奏 贴纸 大字 match cut", "sheet": "scenes.png"}];
+<script>const catalog=[{"id": "focus", "name": "重点提取", "group": "信息可视化", "category": "重点提取", "description": "在截图上框选一句话或一块内容，自动压暗背景、放大原文。可按讲解顺序依次展示多处重点。", "keywords": "重点提取 截图 高亮 荧光笔 画框 框选 局部放大 文字 聊天记录 新闻 论文 文件 评论区 证据 长图"}, {"id": "mix", "name": "自由图文动效", "category": "图文动效", "description": "独立设置运动、布局和速度，组合翻页、弹跳、磁吸等效果。", "keywords": "滑动 弹跳 磁吸 空间穿梭 动态拼贴 速度曲线 相册 图文 自由组合 转场 飞入 堆叠 翻页 拼贴 卡片 宫格 放大 聚焦 文字强调 悬浮 旅行 照片", "group": "视觉动效"}, {"id": "report", "name": "手机图文页切换", "category": "转场动效", "description": "三张报告滑入，拆成三行对比，放大关键数值。", "keywords": "手机 图文 翻页 横滑 商品 测评 数据 表格 检测 报告 气泡 高亮 实验室", "group": "视觉动效"}, {"id": "eyes", "name": "人脸快剪", "category": "转场动效", "description": "自动对齐双眼，从眼神特写一路拉到半身，逐拍换人。", "keywords": "人脸识别 批量 自动校准 双眼 眼睛 人像 正面 中心构图 同构 闪切 卡点 加速 推开 拉远 face", "group": "视觉动效"}, {"id": "follow", "name": "人体轮廓跟踪", "category": "文字动效", "description": "选时间、点人物，拖动轮廓精修跟随文字。", "keywords": "人像 抠像 字幕 自动识别 贴边 环绕 人体追踪 区间 关键帧 精修 跟随 滚动 tracking", "sheet": "dj.png", "group": "视觉动效"}, {"id": "match-cut", "name": "同构闪切", "category": "转场动效", "description": "人物位置保持一致，让镜头和两侧大字同步闪切。", "keywords": "同构切换 看书 游戏 闪回 节奏 贴纸 大字 match cut", "sheet": "scenes.png", "group": "视觉动效"}];
 const $ = (s) => document.querySelector(s);
 const cards = $("#cards"),
   empty = $("#empty"),
@@ -413,11 +487,29 @@ let category = "全部",
   active,
   hoverTimer;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-for (const label of ["全部", ...new Set(catalog.map((e) => e.category))]) {
+const groups = [...cards.querySelectorAll("section")],
+  entries = new Map();
+let sub = "全部";
+for (const label of [
+  "全部",
+  ...new Set(
+    catalog.filter((e) => e.group === "视觉动效").map((e) => e.category),
+  ),
+]) {
+  const button = document.createElement("button");
+  button.textContent = label;
+  button.onclick = () => {
+    sub = label;
+    filter();
+  };
+  $("#sub").append(button);
+}
+for (const label of ["全部", ...groups.map((g) => g.dataset.group)]) {
   const tab = document.createElement("button");
   tab.textContent = label;
   tab.onclick = () => {
     category = label;
+    sub = "全部";
     filter();
   };
   nav.append(tab);
@@ -476,7 +568,11 @@ for (const entry of catalog) {
     if (active?.video === video && active.hover) stop();
   };
   cover.onclick = () => (active?.video === video ? stop() : start(false));
-  cards.append(card);
+  entries.set(entry.id, card);
+  groups
+    .find((g) => g.dataset.group === entry.group)
+    .querySelector(".collection")
+    .append(card);
 }
 function filter() {
   stop();
@@ -486,16 +582,35 @@ function filter() {
     tab.setAttribute("aria-pressed", String(tab.textContent === category));
   catalog.forEach((entry, i) => {
     const match =
-      (category === "全部" || category === entry.category) &&
+      (category === "全部" || category === entry.group) &&
+      (entry.group !== "视觉动效" ||
+        sub === "全部" ||
+        entry.category === sub) &&
       words.every((w) =>
-        [entry.name, entry.description, entry.keywords, entry.category]
+        [
+          entry.name,
+          entry.description,
+          entry.keywords,
+          entry.category,
+          entry.group,
+        ]
           .join(" ")
           .toLowerCase()
           .includes(w),
       );
-    cards.children[i].hidden = !match;
+    entries.get(entry.id).hidden = !match;
     if (match) shown++;
   });
+  for (const b of $("#sub").children)
+    b.setAttribute("aria-pressed", String(b.textContent === sub));
+  for (const g of groups)
+    g.hidden =
+      !g.querySelector("article:not([hidden])") &&
+      !(
+        g.dataset.group === "视觉动效" &&
+        category !== "信息可视化" &&
+        sub !== "全部"
+      );
   empty.hidden = !!shown;
   empty.querySelector("h2").textContent = "没有找到匹配的动效";
   $("#count").textContent = "共 " + shown + " 个动效模板";
@@ -503,10 +618,14 @@ function filter() {
 empty.querySelector("button").onclick = () => {
   search.value = "";
   category = "全部";
+  sub = "全部";
   filter();
   search.focus();
 };
-search.oninput = filter;
+search.oninput = () => {
+  sub = "全部";
+  filter();
+};
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stop();
 });

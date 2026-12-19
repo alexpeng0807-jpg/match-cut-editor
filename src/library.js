@@ -7,11 +7,29 @@ let category = "全部",
   active,
   hoverTimer;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-for (const label of ["全部", ...new Set(catalog.map((e) => e.category))]) {
+const groups = [...cards.querySelectorAll("section")],
+  entries = new Map();
+let sub = "全部";
+for (const label of [
+  "全部",
+  ...new Set(
+    catalog.filter((e) => e.group === "视觉动效").map((e) => e.category),
+  ),
+]) {
+  const button = document.createElement("button");
+  button.textContent = label;
+  button.onclick = () => {
+    sub = label;
+    filter();
+  };
+  $("#sub").append(button);
+}
+for (const label of ["全部", ...groups.map((g) => g.dataset.group)]) {
   const tab = document.createElement("button");
   tab.textContent = label;
   tab.onclick = () => {
     category = label;
+    sub = "全部";
     filter();
   };
   nav.append(tab);
@@ -70,7 +88,11 @@ for (const entry of catalog) {
     if (active?.video === video && active.hover) stop();
   };
   cover.onclick = () => (active?.video === video ? stop() : start(false));
-  cards.append(card);
+  entries.set(entry.id, card);
+  groups
+    .find((g) => g.dataset.group === entry.group)
+    .querySelector(".collection")
+    .append(card);
 }
 function filter() {
   stop();
@@ -80,16 +102,35 @@ function filter() {
     tab.setAttribute("aria-pressed", String(tab.textContent === category));
   catalog.forEach((entry, i) => {
     const match =
-      (category === "全部" || category === entry.category) &&
+      (category === "全部" || category === entry.group) &&
+      (entry.group !== "视觉动效" ||
+        sub === "全部" ||
+        entry.category === sub) &&
       words.every((w) =>
-        [entry.name, entry.description, entry.keywords, entry.category]
+        [
+          entry.name,
+          entry.description,
+          entry.keywords,
+          entry.category,
+          entry.group,
+        ]
           .join(" ")
           .toLowerCase()
           .includes(w),
       );
-    cards.children[i].hidden = !match;
+    entries.get(entry.id).hidden = !match;
     if (match) shown++;
   });
+  for (const b of $("#sub").children)
+    b.setAttribute("aria-pressed", String(b.textContent === sub));
+  for (const g of groups)
+    g.hidden =
+      !g.querySelector("article:not([hidden])") &&
+      !(
+        g.dataset.group === "视觉动效" &&
+        category !== "信息可视化" &&
+        sub !== "全部"
+      );
   empty.hidden = !!shown;
   empty.querySelector("h2").textContent = "没有找到匹配的动效";
   $("#count").textContent = "共 " + shown + " 个动效模板";
@@ -97,10 +138,14 @@ function filter() {
 empty.querySelector("button").onclick = () => {
   search.value = "";
   category = "全部";
+  sub = "全部";
   filter();
   search.focus();
 };
-search.oninput = filter;
+search.oninput = () => {
+  sub = "全部";
+  filter();
+};
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stop();
 });

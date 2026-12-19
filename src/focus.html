@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>重点提取 · 动效库</title
+  ><link rel="icon" href="data:," />
+  <style>
+    /* THEME */
+    header,
+    .row,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: clamp(24px, 3.2vw, 42px);
+      margin: 0;
+      transform: rotate(-3deg);
+      text-shadow: 3px 3px var(--yellow);
+    }
+    button,
+    a,
+    section,
+    aside,
+    input,
+    select {
+      background: var(--paper);
+      border: var(--border);
+      border-radius: 12px;
+      color: inherit;
+      font: inherit;
+      padding: 8px 12px;
+      min-width: 0;
+    }
+    button,
+    a,
+    section,
+    aside {
+      box-shadow: 4px 4px var(--black);
+    }
+    button,
+    a {
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:hover,
+    a:hover,
+    .active,
+    #save {
+      background: var(--yellow);
+    }
+    #out,
+    #play {
+      background: var(--green);
+    }
+    article {
+      display: grid;
+      grid-template-columns: 44% 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    section,
+    aside {
+      padding: 20px;
+      min-width: 0;
+      border-radius: 20px;
+    }
+    section {
+      position: sticky;
+      top: 10px;
+    }
+    canvas {
+      display: block;
+      width: auto;
+      height: min(65vh, calc(70vw - 80px));
+      margin: auto;
+      border: var(--border);
+      border-radius: 8px;
+    }
+    .stage {
+      background: #30263e;
+      padding: 12px;
+      border-radius: 12px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--black);
+      padding: 0;
+      margin: 14px 0;
+      cursor: pointer;
+    }
+    .row {
+      justify-content: space-between;
+    }
+    nav button {
+      flex: 1;
+      padding: 8px 2px;
+      font-size: 14px;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 18px 0 12px;
+    }
+    h2:first-child {
+      margin-top: 0;
+    }
+    label {
+      display: grid;
+      gap: 5px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    input,
+    select {
+      width: 100%;
+      font-size: 16px;
+      padding: 7px;
+      border-width: 2px;
+      border-radius: 8px;
+      font-weight: 400;
+    }
+    small {
+      font-size: 13px;
+      color: #594969;
+      line-height: 1.6;
+      margin: 8px 0;
+    }
+    #time {
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 840px) {
+      article {
+        display: block;
+      }
+      section {
+        position: static;
+        margin-bottom: 20px;
+      }
+      canvas {
+        height: min(48vh, 110vw);
+      }
+      aside,
+      section {
+        padding: 12px;
+      }
+      .item {
+        grid-template-columns: 50px 1fr 0.75fr;
+        gap: 8px;
+      }
+      header {
+        justify-content: center;
+      }
+      main {
+        max-width: 600px;
+      }
+    }
+    p {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #574b61;
+      margin: 8px 0;
+    }
+    button {
+      font-size: 14px;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .tools,
+    #list {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0;
+    }
+    .tools button,
+    #list button {
+      padding: 6px 10px;
+    }
+    #list button.active {
+      background: var(--pink);
+    }
+    #upload,
+    #add {
+      background: var(--yellow);
+    }
+    #viewport {
+      max-height: 39vh;
+      overflow: auto;
+      background: #e7e1f6;
+      border: var(--border);
+      border-radius: 12px;
+      overscroll-behavior: contain;
+    }
+    #source {
+      position: relative;
+      user-select: none;
+      touch-action: none;
+      cursor: crosshair;
+      line-height: 0;
+      width: 100%;
+      outline: none;
+    }
+    #source:focus-visible {
+      outline: 3px solid #9447ff;
+      outline-offset: -3px;
+    }
+    #source img {
+      width: 100%;
+      pointer-events: none;
+    }
+    .area {
+      position: absolute;
+      outline: 2px dashed #6023c7;
+      outline-offset: -2px;
+      background: #7531ff15;
+      cursor: move;
+    }
+    .area b {
+      position: absolute;
+      left: 0;
+      top: 0;
+      background: #492599;
+      color: white;
+      line-height: 20px;
+      padding: 0 5px;
+      font-size: 12px;
+    }
+    .area.chosen {
+      outline: 3px solid #0065ff;
+      outline-offset: -3px;
+      background: #107aff10;
+      z-index: 1;
+    }
+    .chosen b {
+      background: #0065ff;
+    }
+    .area i {
+      position: absolute;
+      bottom: -4px;
+      right: -4px;
+      width: 18px;
+      height: 18px;
+      border: 2px solid white;
+      background: #0065ff;
+      border-radius: 100%;
+      cursor: nwse-resize;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    input[type="color"] {
+      height: 39px;
+      padding: 3px;
+    }
+    .grid input[type="range"] {
+      margin: 3px 0;
+      height: 28px;
+    }
+    #detail {
+      border-top: 2px dashed #cabbdc;
+      padding-top: 12px;
+    }
+    #detail .grid {
+      grid-template-columns: 2fr 1fr;
+    }
+    #source.drawing .area {
+      pointer-events: none;
+    }
+    #viewport.scrolling #source {
+      touch-action: pan-x pan-y;
+      cursor: grab;
+    }
+    #viewport.scrolling .area {
+      pointer-events: none;
+    }
+    #editHint {
+      color: #40316c;
+    }
+    #zoom {
+      width: 100px;
+    }
+    #time {
+      font-size: 14px;
+    }
+    #bounds {
+      position: relative;
+      width: fit-content;
+      margin: auto;
+      overflow: hidden;
+    }
+    #bounds.guided:before,
+    #bounds.guided:after {
+      content: "";
+      position: absolute;
+      inset: 15% 20% 21.875% 10%;
+      border: 1px solid cyan;
+      box-shadow: 0 0 0 500px #f4433633;
+    }
+    #bounds.guided:after {
+      inset: 65.625% 21.111% 23.958% 11.111%;
+      border-color: gold;
+      box-shadow: none;
+    }
+    #guide {
+      width: auto;
+    }
+    .check {
+      display: flex;
+      align-items: center;
+    }
+    @media (min-width: 841px) {
+      canvas {
+        height: min(61vh, 54vw);
+      }
+    }
+    @media (max-width: 500px) {
+      .tools button,
+      #list button,
+      button {
+        font-size: 13px;
+        padding: 6px 8px;
+      }
+      .grid {
+        gap: 8px;
+      }
+      #time {
+        font-size: 12px;
+      }
+      .stage {
+        padding: 8px;
+      }
+      #detail .grid {
+        grid-template-columns: 1.6fr 1fr;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <a href="./">← 动效库</a>
+      <h1>重点提取</h1>
+      <div class="row">
+        <button id="save">保存网页</button><button id="out">导出 MP4</button>
+      </div>
+    </header>
+    <article>
+      <section>
+        <div class="stage">
+          <div id="bounds">
+            <canvas id="view" width="1080" height="1920"></canvas>
+          </div>
+        </div>
+        <input
+          type="range"
+          id="seek"
+          aria-label="时间轴"
+          min="0"
+          max="213"
+          value="0"
+        />
+        <div class="row">
+          <button id="play">▶ 播放</button><output id="time"></output
+          ><label
+            ><select id="speed" aria-label="预览速度">
+              <option value=".5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select></label
+          >
+        </div>
+        <p id="msg" role="status">竖屏 1080 × 1920 · 30 fps · 无声</p>
+        <div class="row">
+          <button id="restart">↺ 从头播放</button
+          ><label class="check"
+            ><input type="checkbox" id="guide" />竖屏安全参考框</label
+          >
+        </div>
+      </section>
+      <aside>
+        <div class="row">
+          <h2>01　框选原图</h2>
+          <button id="upload">上传截图</button>
+        </div>
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          id="files"
+          hidden
+        />
+        <p>
+          支持粘贴截图。换图会清空选区，保存的网页会包含完整原图，请先遮挡敏感信息。
+        </p>
+        <div class="tools">
+          <button id="add">＋ 新增重点</button><button id="pan">滚动看图</button
+          ><select id="zoom" aria-label="原图显示比例">
+            <option value="100">适合宽度</option>
+            <option value="150">150%</option>
+            <option value="200">200%</option>
+            <option value="300">300%</option>
+          </select>
+        </div>
+        <div id="viewport">
+          <div
+            id="source"
+            tabindex="0"
+            aria-label="截图框选区，方向键微调选区"
+          ></div>
+        </div>
+        <p id="editHint"></p>
+        <div class="row">
+          <h2>02　提取顺序</h2>
+          <small id="total"></small>
+        </div>
+        <div id="list"></div>
+        <div id="detail">
+          <div class="grid">
+            <label
+              >重点说明（可留空）<input
+                id="note"
+                maxlength="26"
+                placeholder="输入解读或提示"
+            /></label>
+            <label
+              >停留秒数<input
+                id="hold"
+                type="number"
+                min=".5"
+                max="10"
+                step=".1"
+            /></label>
+          </div>
+          <div class="tools">
+            <button id="prev">← 前移</button><button id="next">后移 →</button
+            ><button id="remove">删除</button
+            ><button id="solo">▶ 预览此处</button>
+          </div>
+        </div>
+        <h2>03　画面设置</h2>
+        <div class="grid">
+          <label
+            >强调方式<select id="style">
+              <option>荧光笔</option>
+              <option>描边</option>
+              <option>纯放大</option>
+            </select></label
+          >
+          <label>强调色<input id="tint" type="color" value="#ffdf36" /></label>
+          <label
+            >放大上限 <output id="ratioText"></output
+            ><input
+              id="ratio"
+              type="range"
+              min="1.2"
+              max="5"
+              value="2.5"
+              step=".1"
+          /></label>
+          <label
+            >背景压暗 <output id="dimText"></output
+            ><input id="dim" type="range" min="0" max="90" value="63"
+          /></label>
+          <label
+            >背景虚化<select id="blur">
+              <option value="0">关闭</option>
+              <option selected value="7">轻微</option>
+              <option value="16">明显</option>
+            </select></label
+          >
+          <label
+            >转场速度<select id="pace">
+              <option value="15">快</option>
+              <option selected value="24">标准</option>
+              <option value="36">慢</option>
+            </select></label
+          >
+        </div>
+        <p>
+          放大后会自动适配竖屏。框得越贴近文字，重点越清晰。素材仅在本机处理，导出请用桌面
+          Chrome。
+        </p>
+      </aside>
+    </article>
+  </main>
+  <script>
+    /* MUX */
+  </script>
+  <script id="project" type="application/json">
+    null
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      view = $("view"),
+      ctx = view.getContext("2d"),
+      saved = JSON.parse($("project").textContent);
+    const keys = ["style", "tint", "ratio", "dim", "blur", "pace"];
+    let img,
+      areas = [],
+      current = 0,
+      frame = 0,
+      raf,
+      playing = false,
+      mode = "edit",
+      drag = null,
+      pristine = true,
+      busy = false;
+    const limit = (v, min, max) => Math.max(min, Math.min(max, v)),
+      ease = (v) => {
+        const x = limit(v, 0, 1);
+        return x * x * (3 - 2 * x);
+      },
+      mix = (a, b, t) => a + (b - a) * t;
+    function sample() {
+      const c = document.createElement("canvas");
+      c.width = 1100;
+      c.height = 1900;
+      const g = c.getContext("2d");
+      function box(x, y, w, h, col) {
+        g.fillStyle = col;
+        g.fillRect(x, y, w, h);
+      }
+      function write(t, x, y, size, color = "#202e45", weight = 600) {
+        g.fillStyle = color;
+        g.font = weight + " " + size + 'px "PingFang SC",sans-serif';
+        g.fillText(t, x, y);
+      }
+      box(0, 0, 1100, 1900, "#fffdf6");
+      box(0, 0, 1100, 468, "#163f43");
+      g.fillStyle = "#ff7247";
+      g.beginPath();
+      g.arc(887, 205, 140, 0, Math.PI * 2);
+      g.fill();
+      for (let i = 0; i < 5; i++) {
+        g.fillStyle = i % 2 ? "#163f43" : "#96d8c0";
+        g.beginPath();
+        g.moveTo(500, 466);
+        g.lineTo(1100, 220 + i * 42);
+        g.lineTo(1100, 468);
+        g.fill();
+      }
+      write("城市漫游   /   VOL. 07", 76, 105, 38, "#a5e5cb");
+      write("周末影像计划", 66, 260, 102, "#fffcef", 900);
+      write("夏季短片征集", 76, 370, 60, "#fffcef");
+      write("征集启事", 76, 607, 65);
+      write("示例公告", 838, 597, 39, "#546764");
+      box(76, 671, 948, 3, "#4d6561");
+      const rows = [
+        ["01    征集主题", "记录街角的光影与日常。"],
+        ["02    作品要求", "片长 30–90 秒，竖屏拍摄"],
+        ["03    截止时间", "8 月 16 日  18:00 前提交"],
+        ["04    投稿方式", "请附上片名和创作说明。"],
+      ];
+      rows.forEach(([a, b], i) => {
+        const y = 780 + 244 * i;
+        write(a, 78, y, 42, "#167466");
+        write(b, 78, y + 100, 59);
+        box(78, y + 150, 944, 2, "#ced5ce");
+      });
+      write("城市漫游编辑部   ·   虚构示例", 76, 1830, 38, "#60716b");
+      return c.toDataURL();
+    }
+    async function loadImage(src) {
+      const im = new Image();
+      im.src = src;
+      await im.decode();
+      return im;
+    }
+    function showSource() {
+      $("source").replaceChildren(img);
+      img.draggable = false;
+      img.style.display = "block";
+      img.style.aspectRatio = img.naturalWidth + "/" + img.naturalHeight;
+      img.alt = "待提取的原图";
+      $("zoom").value = "100";
+      $("source").style.width = "100%";
+      $("viewport").scrollTo(0, 0);
+    }
+    async function upload(file) {
+      if (!file || drag || busy || document.querySelector("main").inert) return;
+      pause();
+      busy = true;
+      document.querySelector("main").inert = true;
+      const url = URL.createObjectURL(file);
+      try {
+        const raw = await loadImage(url),
+          scale = Math.min(
+            1,
+            16000 / raw.naturalHeight,
+            8000 / raw.naturalWidth,
+            Math.sqrt(30000000 / (raw.naturalHeight * raw.naturalWidth)),
+          );
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(raw.naturalWidth * scale));
+        c.height = Math.max(1, Math.round(raw.naturalHeight * scale));
+        c.getContext("2d").drawImage(raw, 0, 0, c.width, c.height);
+        const ready = await loadImage(c.toDataURL("image/png"));
+        img = ready;
+        areas = [];
+        current = 0;
+        pristine = true;
+        showSource();
+        setMode("new");
+        refresh();
+        $("msg").textContent = "拖出一个矩形，选取要放大的内容";
+      } catch {
+        $("msg").textContent = "图片读取失败，请尝试 PNG、JPEG 或 WebP";
+      } finally {
+        URL.revokeObjectURL(url);
+        busy = false;
+        document.querySelector("main").inert = false;
+      }
+    }
+    $("upload").onclick = () => $("files").click();
+    $("files").onchange = (e) => {
+      upload(e.target.files[0]);
+      e.target.value = "";
+    };
+    document.addEventListener("paste", (e) => {
+      const file = [...e.clipboardData.files].find((f) =>
+        f.type.startsWith("image/"),
+      );
+      if (file) {
+        e.preventDefault();
+        upload(file);
+      }
+    });
+    function setMode(m) {
+      mode = m;
+      $("viewport").classList.toggle("scrolling", m === "pan");
+      $("source").classList.toggle("drawing", m === "new");
+      $("pan").textContent = m === "pan" ? "返回框选" : "滚动看图";
+      $("add").textContent =
+        m === "new" && areas.length ? "取消新增" : "＋ 新增重点";
+      $("editHint").textContent =
+        m === "pan"
+          ? "滑动或滚动查看长图，找到位置后返回框选。"
+          : m === "new"
+            ? "在原图上拖出新选区。手机上先用「滚动看图」定位。"
+            : "拖动框内移动，拖右下角缩放，拖空白重画当前框。方向键可微调。";
+    }
+    $("add").onclick = () =>
+      setMode(mode === "new" && areas.length ? "edit" : "new");
+    $("pan").onclick = () =>
+      setMode(mode === "pan" ? (areas.length ? "edit" : "new") : "pan");
+    $("zoom").onchange = () => {
+      $("source").style.width = $("zoom").value + "%";
+      reveal();
+    };
+    const source = $("source");
+    function reveal() {
+      const r = areas[current];
+      if (!r) return;
+      const v = $("viewport"),
+        k = source.getBoundingClientRect().width / img.naturalWidth;
+      v.scrollTo(
+        (r.x + r.w / 2) * k - v.clientWidth / 2,
+        (r.y + r.h / 2) * k - v.clientHeight / 2,
+      );
+    }
+    function markers() {
+      source.querySelectorAll(".area").forEach((el) => el.remove());
+      areas.forEach((r, i) => {
+        const el = document.createElement("div");
+        el.className = "area" + (i === current ? " chosen" : "");
+        el.dataset.index = i;
+        Object.assign(el.style, {
+          left: (100 * r.x) / img.naturalWidth + "%",
+          top: (100 * r.y) / img.naturalHeight + "%",
+          width: (100 * r.w) / img.naturalWidth + "%",
+          height: (100 * r.h) / img.naturalHeight + "%",
+        });
+        const b = document.createElement("b");
+        b.textContent = i + 1;
+        el.append(b);
+        if (i === current) el.append(document.createElement("i"));
+        source.append(el);
+      });
+    }
+    function point(e) {
+      const b = source.getBoundingClientRect();
+      return [
+        Math.round(
+          limit((e.clientX - b.left) / b.width, 0, 1) * img.naturalWidth,
+        ),
+        Math.round(
+          limit((e.clientY - b.top) / b.height, 0, 1) * img.naturalHeight,
+        ),
+      ];
+    }
+    source.onpointerdown = (e) => {
+      if (mode === "pan" || drag || e.button !== 0 || busy) return;
+      pause();
+      e.preventDefault();
+      source.focus({ preventScroll: true });
+      source.setPointerCapture(e.pointerId);
+      const el = e.target.closest(".area"),
+        [x, y] = point(e);
+      if (el) current = +el.dataset.index;
+      const adding = mode === "new" || !areas.length;
+      drag = {
+        id: e.pointerId,
+        x,
+        y,
+        adding,
+        original: areas[current],
+        index: current,
+        action: !el ? "draw" : e.target.tagName === "I" ? "size" : "move",
+      };
+      if (adding) {
+        current = areas.length;
+        areas.push({ x, y, w: 1, h: 1, note: "", hold: 1.6 });
+      }
+      markers();
+    };
+    source.onpointermove = (e) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      const [x, y] = point(e),
+        d = drag,
+        a = d.original,
+        r = { ...areas[current] },
+        W = img.naturalWidth,
+        H = img.naturalHeight;
+      if (d.action === "move") {
+        r.x = limit(a.x + x - d.x, 0, W - a.w);
+        r.y = limit(a.y + y - d.y, 0, H - a.h);
+      } else if (d.action === "size") {
+        r.w = limit(a.w + x - d.x, Math.min(W - a.x, 6), W - a.x);
+        r.h = limit(a.h + y - d.y, Math.min(H - a.y, 6), H - a.y);
+      } else {
+        r.x = Math.min(x, d.x);
+        r.y = Math.min(y, d.y);
+        r.w = Math.abs(x - d.x);
+        r.h = Math.abs(y - d.y);
+      }
+      areas[current] = r;
+      markers();
+      if (r.w >= 6 && r.h >= 6) draw(cue());
+    };
+    function endDrag(e) {
+      if (!drag || drag.id !== e.pointerId) return;
+      const r = areas[current];
+      if (e.type === "pointercancel" || r.w < 6 || r.h < 6) {
+        if (drag.adding) areas.pop();
+        else areas[current] = drag.original;
+        current = drag.index;
+      } else {
+        setMode("edit");
+        $("msg").textContent = "可继续添加重点，或点从头播放查看完整动画";
+      }
+      drag = null;
+      refresh();
+    }
+    source.onpointerup = source.onpointercancel = endDrag;
+    source.onkeydown = (e) => {
+      const dx = (e.key === "ArrowRight") - (e.key === "ArrowLeft"),
+        dy = (e.key === "ArrowDown") - (e.key === "ArrowUp");
+      const r = areas[current];
+      if (!r || (!dx && !dy) || drag) return;
+      e.preventDefault();
+      const k = e.shiftKey ? 10 : 1;
+      r.x = limit(r.x + dx * k, 0, img.naturalWidth - r.w);
+      r.y = limit(r.y + dy * k, 0, img.naturalHeight - r.h);
+      refresh();
+    };
+    function move(d) {
+      [areas[current], areas[current + d]] = [
+        areas[current + d],
+        areas[current],
+      ];
+      current += d;
+      refresh();
+      reveal();
+    }
+    $("prev").onclick = () => move(-1);
+    $("next").onclick = () => move(1);
+    $("remove").onclick = () => {
+      areas.splice(current, 1);
+      current = Math.max(0, current - 1);
+      setMode(areas.length ? "edit" : "new");
+      refresh();
+    };
+    function refresh(f = cue()) {
+      pause();
+      markers();
+      $("list").replaceChildren(
+        ...areas.map((r, i) => {
+          const b = document.createElement("button");
+          b.textContent = "重点 " + (i + 1) + " · " + r.hold + "s";
+          b.classList.toggle("active", i === current);
+          b.onclick = () => {
+            current = i;
+            setMode("edit");
+            refresh();
+            reveal();
+          };
+          return b;
+        }),
+      );
+      $("total").textContent =
+        areas.length + " 处 · " + (count() / 30).toFixed(1) + " 秒";
+      $("detail").hidden = !areas.length;
+      for (const id of ["out", "play", "restart", "save", "seek"])
+        $(id).disabled = !areas.length;
+      $("prev").disabled = current === 0;
+      $("next").disabled = current >= areas.length - 1;
+      $("note").value = areas[current]?.note || "";
+      $("hold").value = areas[current]?.hold || 1.6;
+      const selected = areas[current];
+      const actual = selected
+        ? Math.min(
+            +$("ratio").value,
+            714 /
+              selected.w /
+              Math.min(605 / img.naturalWidth, 900 / selected.h),
+            960 /
+              selected.h /
+              Math.min(605 / img.naturalWidth, 900 / selected.h),
+          )
+        : 0;
+      $("ratioText").textContent =
+        $("ratio").value +
+        "×" +
+        (selected ? " · 实际 " + actual.toFixed(2) + "×" : "");
+      $("dimText").textContent = $("dim").value + "%";
+      draw(f);
+    }
+    $("note").oninput = (e) => {
+      pause();
+      areas[current].note = e.target.value;
+      draw(cue());
+    };
+    $("hold").onchange = (e) => {
+      areas[current].hold =
+        Math.round(limit(+e.target.value, 0.5, 10) * 10) / 10;
+      refresh();
+    };
+    for (const key of keys) $(key).oninput = () => refresh();
+    $("guide").onchange = () =>
+      $("bounds").classList.toggle("guided", $("guide").checked);
+    // Pan to each source region, lift it, hold, and return before moving on.
+    const pace = () => +$("pace").value;
+    const lengthOf = (r) => 3 * pace() + Math.round(30 * r.hold);
+    const startOf = (i) =>
+      areas.slice(0, i).reduce((t, r) => t + lengthOf(r), 0);
+    const count = () => startOf(areas.length);
+    const cue = () =>
+      areas.length
+        ? startOf(current) +
+          2 * pace() +
+          Math.min(10, Math.floor(areas[current].hold * 15))
+        : 0;
+    const back = document.createElement("canvas");
+    back.width = 1080;
+    back.height = 1920;
+    const g = back.getContext("2d");
+    function render(f) {
+      let i = 0,
+        t = f;
+      while (i < areas.length - 1 && t >= lengthOf(areas[i]))
+        t -= lengthOf(areas[i++]);
+      const r = areas[i],
+        W = img.naturalWidth,
+        H = img.naturalHeight,
+        d = pace();
+      const pan = ease(t / (d - 1)),
+        lift = r
+          ? ease((t - d) / (d - 1)) * ease((lengthOf(r) - 1 - t) / (d - 1))
+          : 0;
+      const scale = (a) => Math.min(605 / W, a ? 900 / a.h : Infinity);
+      const s = mix(scale(areas[i - 1] || r), scale(r), pan);
+      const x = 486 - (W * s) / 2;
+      function offset(a) {
+        if (H * s <= 1420) return 880 - (H * s) / 2;
+        return limit(a ? 876 - (a.y + a.h / 2) * s : 144, 1590 - H * s, 144);
+      }
+      const y = mix(offset(areas[i - 1] || r), offset(r), pan);
+      const bg = g.createLinearGradient(0, 0, 0, 1920);
+      bg.addColorStop(0, "#eee6d7");
+      bg.addColorStop(1, "#a6c8bf");
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 1080, 1920);
+      g.shadowColor = "#102a3c55";
+      g.shadowBlur = 45;
+      g.shadowOffsetY = 18;
+      g.fillStyle = "white";
+      g.fillRect(x, y, W * s, H * s);
+      g.shadowColor = "transparent";
+      g.drawImage(img, x, y, W * s, H * s);
+      ctx.save();
+      if (lift && +$("blur").value)
+        ctx.filter = "blur(" + +$("blur").value * lift + "px)";
+      ctx.fillStyle = "#203b42";
+      ctx.fillRect(0, 0, 1080, 1920);
+      ctx.drawImage(back, 0, 0);
+      ctx.restore();
+      if (!r || !lift) return i;
+      ctx.fillStyle = "rgba(11,18,31," + (lift * +$("dim").value) / 100 + ")";
+      ctx.fillRect(0, 0, 1080, 1920);
+      const fit = Math.min(s * +$("ratio").value, 714 / r.w, 960 / r.h);
+      const w = r.w * mix(s, fit, lift),
+        h = r.h * mix(s, fit, lift);
+      const a = mix(x + (r.x + r.w / 2) * s, 486, lift) - w / 2,
+        b = mix(y + (r.y + r.h / 2) * s, 820, lift) - h / 2;
+      ctx.save();
+      ctx.shadowColor = "rgba(3,12,20," + 0.52 * lift + ")";
+      ctx.shadowBlur = 48 * lift;
+      ctx.shadowOffsetY = 26 * lift;
+      ctx.fillStyle = "white";
+      ctx.fillRect(a, b, w, h);
+      ctx.restore();
+      ctx.drawImage(img, r.x, r.y, r.w, r.h, a, b, w, h);
+      const ink = $("tint").value,
+        style = $("style").value;
+      ctx.save();
+      if (style === "荧光笔") {
+        const sweep = ease((t - d * 1.5) / (0.54 * d));
+        ctx.globalAlpha = 0.48 * lift;
+        ctx.globalCompositeOperation = "multiply";
+        ctx.fillStyle = ink;
+        ctx.fillRect(a, b + h * 0.12, w * sweep, h * 0.76);
+      } else if (style === "描边") {
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 8 * lift;
+        ctx.strokeRect(a - 4, b - 4, w + 8, h + 8);
+      }
+      ctx.restore();
+      if (r.note) {
+        ctx.save();
+        ctx.globalAlpha = ease((lift - 0.55) / 0.45);
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "center";
+        ctx.font = 'bold 48px "PingFang SC",sans-serif';
+        const width = Math.min(718, ctx.measureText(r.note).width + 74);
+        ctx.fillStyle = "#172636";
+        ctx.beginPath();
+        ctx.roundRect(486 - width / 2, 1340, width, 98, 24);
+        ctx.fill();
+        ctx.fillStyle = "white";
+        ctx.fillText(r.note, 486, 1389, 660);
+        ctx.restore();
+      }
+      return i;
+    }
+    function draw(f) {
+      frame = f;
+      const active = render(f);
+      $("seek").max = Math.max(0, count() - 1);
+      $("seek").value = f;
+      $("time").textContent =
+        (f / 30).toFixed(2) + " / " + (count() / 30).toFixed(2) + " s";
+      Array.from($("list").children).forEach(
+        (b, i) =>
+          (b.style.backgroundColor =
+            playing && i === active ? "var(--green)" : ""),
+      );
+    }
+    function pause() {
+      cancelAnimationFrame(raf);
+      playing = false;
+      $("play").textContent = "▶ 播放";
+      for (const b of $("list").children) b.style.backgroundColor = "";
+    }
+    function play(first, end = count()) {
+      pause();
+      pristine = false;
+      playing = true;
+      $("play").textContent = "Ⅱ 暂停";
+      const start = performance.now(),
+        rate = +$("speed").value;
+      function tick() {
+        const f = first + Math.floor((performance.now() - start) * 0.03 * rate);
+        if (f >= end) {
+          pause();
+          draw(end - 1);
+          return;
+        }
+        if (frame !== f) draw(f);
+        raf = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+    $("play").onclick = () =>
+      playing ? pause() : play(pristine || frame >= count() - 1 ? 0 : frame);
+    $("restart").onclick = () => play(0);
+    $("solo").onclick = () => {
+      if (matchMedia("(max-width: 840px)").matches)
+        document.querySelector("section").scrollIntoView({ block: "center" });
+      play(startOf(current), startOf(current + 1));
+    };
+    $("speed").onchange = pause;
+    $("seek").oninput = (e) => {
+      pause();
+      pristine = false;
+      draw(+e.target.value);
+    };
+    $("save").onclick = () => {
+      pause();
+      const copy = document.documentElement.cloneNode(true);
+      for (const id of ["source", "list"])
+        copy.querySelector("#" + id).replaceChildren();
+      copy.querySelector("#bounds").classList.remove("guided");
+      copy.querySelector("#project").textContent = JSON.stringify({
+        src: img.src,
+        areas,
+        current,
+        frame,
+        settings: Object.fromEntries(keys.map((key) => [key, $(key).value])),
+      }).replaceAll("<", "\\u003c");
+      download(
+        new Blob(["<!doctype html>", copy.outerHTML], { type: "text/html" }),
+        "html",
+      );
+    };
+    async function init() {
+      img = await loadImage(saved?.src || sample());
+      areas = saved?.areas || [
+        { x: 57, y: 1052, w: 754, h: 98, note: "先看作品要求", hold: 1.6 },
+        { x: 57, y: 1294, w: 729, h: 98, note: "别错过截止时间", hold: 1.8 },
+      ];
+      current = saved?.current || 0;
+      if (saved) for (const key of keys) $(key).value = saved.settings[key];
+      showSource();
+      setMode("edit");
+      refresh(saved?.frame ?? cue());
+      reveal();
+      requestAnimationFrame(reveal);
+    }
+    function download(blob, ext) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "重点提取." + ext;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }
+    $("out").onclick = async () => {
+      pause();
+      const { Output, Mp4OutputFormat, BufferTarget, CanvasSource } =
+        Mediabunny;
+      if (!window.VideoEncoder) {
+        $("msg").textContent = "请用桌面 Chrome 打开网页导出";
+        return;
+      }
+      document.querySelector("main").inert = true;
+      try {
+        const out = new Output({
+            format: new Mp4OutputFormat(),
+            target: new BufferTarget(),
+          }),
+          source = new CanvasSource(view, { codec: "avc", bitrate: 9000000 });
+        out.addVideoTrack(source, { frameRate: 30 });
+        await out.start();
+        for (let f = 0; f < count(); f++) {
+          render(f);
+          $("msg").textContent = "编码中 " + (f + 1) + " / " + count();
+          await source.add(f / 30, 1 / 30);
+        }
+        await out.finalize();
+        download(new Blob([out.target.buffer], { type: "video/mp4" }), "mp4");
+        $("msg").textContent = "已导出无声 MP4";
+      } catch (e) {
+        $("msg").textContent = "导出失败 " + e.message;
+      } finally {
+        document.querySelector("main").inert = false;
+        draw(frame);
+      }
+    };
+    init();
+  </script>
+</html>
