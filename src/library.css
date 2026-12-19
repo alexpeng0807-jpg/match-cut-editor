@@ -378,67 +378,94 @@ footer span:last-child {
 #cards section[hidden] + section {
   margin-top: 0;
 }
-.groupTitle,
-#sub {
+
+#filters,
+#sub,
+.tags {
   display: flex;
-  gap: 10px;
   align-items: center;
+  gap: 9px;
   flex-wrap: wrap;
 }
-.groupTitle {
-  margin-bottom: 16px;
-  justify-content: space-between;
+#filters {
+  align-items: baseline;
+  margin: -6px 0 24px;
+  padding: 12px 16px;
+  background: var(--paper);
+  border: var(--border);
+  border-radius: 16px;
+  box-shadow: 4px 4px var(--black);
 }
-#sub button {
+#filters strong {
   font-size: 14px;
-  height: 33px;
-  padding: 0 12px;
-  box-shadow: 2px 3px;
+  margin-right: 4px;
 }
-#sub button[aria-pressed="true"] {
+#sub {
+  flex: 1;
+  min-width: 0;
+}
+#sub button,
+.tags button,
+.tags span {
+  font-size: 13px;
+  font-weight: 700;
+  height: auto;
+  padding: 5px 9px;
+  box-shadow: none;
+  border: 1.5px solid transparent;
+  background: #eee9fb;
+  border-radius: 9px;
+}
+#sub button[aria-pressed="true"],
+.tags button[aria-pressed="true"] {
   background: var(--yellow);
+  border-color: var(--black);
+}
+#sub button:not(:disabled):hover,
+.tags button:hover {
+  border-color: var(--black);
+}
+#sub button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.tags {
+  margin-top: 12px;
+  gap: 6px;
+}
+.tags button,
+.tags span {
+  font-size: 12px;
+  padding: 4px 7px;
+}
+.tags span {
+  background: var(--green);
 }
 h3 {
   font-size: clamp(23px, 2vw, 30px);
-  margin: 0;
+  margin: 0 0 16px;
   text-shadow: 2px 2px var(--yellow);
   font-weight: 950;
 }
-[data-group="信息可视化"] h3 {
-  margin-bottom: 16px;
-}
-article[data-kind="focus"] h2:before {
+[data-group="信息可视化"] article h2:before {
   background: var(--green);
 }
-@media (min-width: 761px) {
-  [data-group="信息可视化"] article:only-child {
-    grid-column: 1/-1;
-    display: grid;
-    grid-template-columns: 45% 1fr;
-    gap: 3%;
+@media (max-width: 760px) {
+  #filters {
+    padding: 10px;
+    margin-bottom: 20px;
   }
-  [data-group="信息可视化"] article:only-child .meta {
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 18px;
-    padding: 14px 6% 14px 0;
+  #filters strong {
+    display: none;
   }
-  [data-group="信息可视化"] .meta p {
-    font-size: 16px;
-    max-width: 28em;
-  }
-}
-@media (max-width: 480px) {
   #sub {
     gap: 6px;
   }
   #sub button {
-    padding: 0 8px;
     font-size: 12px;
+    padding: 5px 7px;
   }
-  .groupTitle {
-    align-items: flex-start;
-    flex-direction: column;
+  .meta {
+    flex-wrap: wrap;
   }
 }

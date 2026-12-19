@@ -15,11 +15,12 @@
 </header>
 <div class="toolbar">
 <nav aria-label="按分类浏览"></nav>
-<label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="搜索动效" placeholder="搜索动效、关键词…" autocomplete="off"></label>
+<label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="搜索动效" placeholder="搜索动效、标签、关键词…" autocomplete="off"></label>
 </div>
+<div id="filters"><strong>标签</strong><div id="sub" role="group" aria-label="按标签筛选，可多选"></div></div>
 <div id="cards">
 <section data-group="信息可视化"><h3>信息可视化</h3><div class="collection"></div></section>
-<section data-group="视觉动效"><div class="groupTitle"><h3>视觉动效</h3><div id="sub" aria-label="视觉动效分类"></div></div><div class="collection"></div></section>
+<section data-group="视觉动效"><h3>视觉动效</h3><div class="collection"></div></section>
 </div>
 <div id="empty" hidden><h2></h2><button>查看全部动效</button></div>
 <footer><span id="count" aria-live="polite"></span><span>素材在本机处理 · 无需登录</span></footer>
@@ -29,7 +30,7 @@
 <div class="screen"><video muted playsinline loop preload="none"></video>
 <button class="preview" aria-label="播放预览"></button>
 </div>
-<div class="meta"><div><h2></h2><p></p></div>
+<div class="meta"><div><h2></h2><p></p><div class="tags"></div></div>
 <a class="open">使用模板<svg viewBox="0 0 24 24"><path d="M4 20 20 4M5 4h15v15"/></svg></a></div>
 </article>
 </template>

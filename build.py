@@ -19,6 +19,11 @@ license_text = (root / "vendor/LICENSE").read_text(encoding="utf-8")
 html = html.replace("<!-- STYLES -->", "<!-- MediaPipe Tasks Vision 0.10.32 and Selfie Segmenter, Google.\n"+license_text+"\n-->\n<!-- STYLES -->")
 catalog = json.loads((src / "catalog.json").read_text(encoding="utf-8"))
 assert len({entry["id"] for entry in catalog}) == len(catalog)
+groups = {"视觉动效", "信息可视化"}
+for entry in catalog:
+    primary, secondary, tags = entry["group"], entry.get("alsoIn", []), entry["tags"]
+    assert primary in groups and set(secondary) <= groups - {primary}
+    assert len(tags) == len(set(tags)) >= 2 and all(tag.strip() for tag in tags)
 logo = b64encode((root / "assets/library.png").read_bytes()).decode("ascii")
 html = html.replace("__LOGO__", "data:image/png;base64," + logo)
 assert js.count("__SCENES__") == 1
