@@ -4,7 +4,11 @@
 
 首页按剪辑用途查找。选择转场、人物与物体、图文、信息可视化、手绘或花字，展开筛选可同时限定素材和动作。支持搜索“位置不变”“跟着球”“上下分栏”等描述。「全部」每个工具只展示一次。
 
-鼠标悬停或点按封面可预览。点击「使用模板」进入编辑器。无需登录，素材只在本机处理。
+开场点中地球即可进入，也可以点「直接进库」或按 Esc。点击左上角标志可以重玩。
+
+- 模板画廊支持悬停预览。点封面进入剪辑工作台，点「使用模板」直接打开编辑器。
+- 剪辑工作台可拖动时间轴，用左右方向键换片、空格播放或暂停，Esc 返回画廊。两种模式共享当前搜索、收藏和分类。
+- 无需登录，素材只在本机处理。收藏与上次使用的模式保存在当前浏览器，清除网站数据后会重置。
 
 | 模板 | 适合做什么 |
 | --- | --- |
@@ -137,7 +141,7 @@
 
 ## 修改源码
 
-- `src/library.html`、`src/library.css`、`src/library.js` 和 `src/catalog.json` 生成动效库首页。
+- `src/library.html`、`src/library.css`、`src/globe.js`、`src/library.js` 和 `src/catalog.json` 生成动效库首页。`src/editor-theme.css` 单独提供编辑器的共享样式。
 
 - `src/template.html` 包含面板与时间轴结构。
 - `src/style.css` 控制桌面与窄屏布局。
@@ -146,7 +150,7 @@
 - `src/outline.js` 负责帽檐、手臂和躯干轮廓的合成与校正。
 - `src/tracker.js` 负责本地分割、边界提取、时间平滑和跟踪缓存。
 - `src/app.js` 包含镜头配置、Canvas 绘制、轮廓采样、播放与导出。节奏表中的时长按每秒 30 帧计。
-- `assets/logo.png` 是原版标题，`assets/library.png` 是动效库标题。
+- `assets/logo.png` 是原版标题，`assets/library.png` 是动效库标题。首页加载 `assets/globe.webp` 和 `assets/reach.webp` 用于标志、球面五官与手形指针。
 - `assets/scenes.png` 是三张等高竖排的 AI 重建示例帧，`assets/dj.png` 是 AI 生成的单人示例。仓库不含参考视频。
 
 在仓库根目录运行以下命令，使用 Python 3.8 或更高版本重新生成动效库首页和三个独立编辑器，无需安装第三方包。

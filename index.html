@@ -1,708 +1,1991 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>动效库 · Motion Library</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>动效库 ✦ 模板画廊 · 剪辑工作台</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E🪩%3C/text%3E%3C/svg%3E">
 <style>* {
   box-sizing: border-box;
 }
 :root {
-  --black: #20152e;
-  --yellow: #ffed27;
-  --pink: #ff68d9;
-  --paper: #fffdf7;
-  --green: #87ff55;
-  --border: 2.5px solid var(--black);
-  color: var(--black);
+  --k: #23142f;
+  --pink: #ff44bd;
+  --lemon: #ffed27;
+  --green: #97ff42;
+  --paper: #fffdf5;
+  --br: 2.6px solid var(--k);
+  --shadow: 4px 5px 0 var(--k);
+  color: var(--k);
   font:
-    16px -apple-system,
-    BlinkMacSystemFont,
-    "PingFang SC",
-    "Microsoft YaHei",
+    16px "PingFang SC",
+    "Microsoft Yahei",
     sans-serif;
 }
 body {
   margin: 0;
+  background: #9980ff;
   min-height: 100vh;
-  position: relative;
-  isolation: isolate;
-  background: linear-gradient(
-    172deg,
-    #8b74ff 5%,
-    #ad89f7 28%,
-    #ffc68e 62%,
-    #ff9917 81%,
-    #ff632c
-  );
 }
 body:before,
-body:after {
+#intro:before {
   content: "";
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-body:before {
-  background: radial-gradient(circle, #ffec44 2.5px, transparent 3px) 0 0/20px
-    20px;
-  mask-image: radial-gradient(
-    ellipse 55% 39% at 85% 0,
-    #000 17%,
-    transparent 97%
+  z-index: -3;
+  background: linear-gradient(
+    167deg,
+    #8c78ff 7%,
+    #bc92f8 39%,
+    #ffbc91 72%,
+    #ff841f
   );
 }
-body:after {
-  background: radial-gradient(circle, #64219588 3px, transparent 3.6px) 0 0/16px
-    16px;
-  mask-image: linear-gradient(155deg, transparent 65%, black 107%);
+body:after,
+#intro:after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(#fff06b 2px, transparent 2.6px) 0 0/16px 16px,
+    radial-gradient(#66239788 1.9px, transparent 2.2px) 8px 8px/16px 16px;
+  mask-image: linear-gradient(
+    140deg,
+    #000 0%,
+    transparent 33%,
+    transparent 70%,
+    #000
+  );
 }
-main {
-  width: min(91%, 1210px);
-  margin: auto;
-  padding: clamp(16px, 3vh, 36px) 0 48px;
-}
-header,
-.toolbar,
-nav,
-.search,
-.meta,
-a,
 button,
-footer {
-  display: flex;
-  align-items: center;
-}
-header,
-.toolbar,
-.meta,
-footer {
-  justify-content: space-between;
-  gap: 14px;
-}
-h1 {
-  margin: 0;
-  width: clamp(278px, 29vw, 375px);
-  transform: rotate(-3deg);
-  filter: drop-shadow(3px 4px var(--black));
-}
-h1 img {
-  display: block;
-  width: 100%;
-}
 a,
-button {
+input {
   font: inherit;
-  font-weight: 800;
-  gap: 9px;
-  justify-content: center;
-  cursor: pointer;
   color: inherit;
+}
+button,
+a {
+  font-weight: 850;
+  cursor: pointer;
   text-decoration: none;
+  transition:
+    transform 0.16s,
+    background 0.15s;
   white-space: nowrap;
 }
-a,
-button,
-.search {
-  background: var(--paper);
-  border: var(--border);
-  box-shadow: 3px 4px var(--black);
-  border-radius: 100px;
-  height: 46px;
-  padding: 0 20px;
-}
-svg {
-  width: 21px;
-  height: 21px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.source {
-  transform: rotate(2deg);
-}
-button:hover,
-a:hover {
-  background: var(--green);
-}
-button:active,
-a:active {
-  translate: 2px 2px;
-  box-shadow: 1px 1px var(--black);
+button {
+  padding: 0;
+  background: none;
+  border: 0;
 }
 button:focus-visible,
 a:focus-visible,
-.search:focus-within {
+label:focus-within {
   outline: 4px solid white;
-  outline-offset: 4px;
+  outline-offset: 3px;
 }
-.toolbar {
-  margin: clamp(24px, 4vh, 48px) 0 26px;
-}
-nav {
-  gap: 12px;
-  flex-wrap: wrap;
-}
-nav button {
-  height: 41px;
-  font-size: 15px;
-}
-nav button[aria-pressed="true"] {
-  background: var(--yellow);
-  transform: rotate(-2deg);
-}
-.search {
-  width: min(32%, 330px);
-  gap: 10px;
-  padding: 0 15px;
-}
-input {
-  min-width: 0;
-  flex: 1;
-  font: inherit;
-  background: none;
-  border: none;
-  outline: none;
-  color: inherit;
-}
-input::placeholder {
-  color: #716579;
-}
-.collection {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px 26px;
-}
-article,
-#empty {
-  background: var(--paper);
-  border: var(--border);
-  border-radius: 21px;
-  box-shadow: 6px 7px var(--black);
-  padding: 10px;
-  min-width: 0;
-}
-.screen {
-  position: relative;
-  border: var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-  cursor: pointer;
-  background: var(--black);
-}
-video {
-  width: 100%;
-  aspect-ratio: 16/9;
-  display: block;
-  object-fit: cover;
-}
-.preview {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  background: var(--paper);
-  box-shadow: 2px 2px var(--black);
-}
-.preview svg {
-  fill: currentColor;
-  stroke-width: 1.6;
-}
-.meta {
-  padding: 22px 10px 16px;
-  gap: 10px;
-}
-h2 {
-  margin: 0;
-  font-size: clamp(21px, 2vw, 29px);
-  font-weight: 950;
-  transform: skew(-7deg);
-  position: relative;
-  width: fit-content;
-  isolation: isolate;
-}
-h2:before {
-  content: "";
-  position: absolute;
-  inset: 57% -5px 0;
-  background: var(--pink);
-  transform: rotate(-2deg);
-  z-index: -1;
-}
-article[data-kind="follow"] h2:before {
-  background: var(--green);
-}
-p {
-  font-size: 14px;
-  margin: 10px 0 0;
-  line-height: 1.6;
-  color: #574b61;
-}
-.open {
-  padding: 0 16px;
-  background: var(--yellow);
-  border-radius: 12px;
-  flex: none;
-}
-.open svg {
-  width: 17px;
-}
-footer {
-  margin: 28px 4px 0;
-  font-size: 13px;
-  font-weight: 650;
-}
-footer span:last-child {
-  background: #ffe8b1;
-  border: 2px solid;
-  border-radius: 10px;
-  padding: 5px 10px;
-}
-#empty {
-  padding: 55px 18px;
-  text-align: center;
-}
-#empty h2 {
-  margin: 0 auto 24px;
-}
-#empty button {
-  margin: auto;
-  background: var(--yellow);
+button:not(:disabled):active,
+a:active {
+  scale: 0.96;
 }
 [hidden] {
   display: none !important;
 }
-@media (max-width: 1000px) {
-  .meta {
-    flex-wrap: wrap;
-    padding: 15px 6px 10px;
-  }
-  .open {
-    margin-top: 4px;
-    height: 40px;
-    font-size: 14px;
-  }
-  .meta p {
-    font-size: 13px;
-  }
-  .collection {
-    gap: 20px;
-  }
-  .toolbar {
-    flex-wrap: wrap;
-  }
-  .search {
-    width: 260px;
+#intro {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  z-index: 8;
+  user-select: none;
+  background: #9970ff;
+}
+#intro:before {
+  background: linear-gradient(
+    155deg,
+    #8068ff 2%,
+    #b686ff 39%,
+    #ffa496 75%,
+    #ff8b29
+  );
+}
+#intro:after {
+  mask-image: radial-gradient(ellipse, transparent 34%, #000 88%);
+  background-size: 20px 20px;
+}
+.rays {
+  position: absolute;
+  inset: -90%;
+  background: repeating-conic-gradient(
+    from 14deg,
+    #fff8cf35 0deg 6deg,
+    transparent 6.2deg 15deg
+  );
+  animation: spin 75s linear infinite;
+  z-index: -1;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }
-@media (max-width: 760px) {
-  main {
-    width: 92%;
-    padding-top: 15px;
+#corner {
+  position: absolute;
+  top: 4.2%;
+  left: 4%;
+  width: min(19vw, 242px);
+  transform: rotate(-5deg);
+  filter: drop-shadow(3px 4px var(--k));
+}
+#skip,
+#close,
+#favs,
+.save,
+#filters button,
+nav,
+label,
+.go,
+.empty button,
+.step {
+  padding: 9px 18px;
+  border: var(--br);
+  border-radius: 30px;
+  background: var(--paper);
+  box-shadow: 3px 4px var(--k);
+  font-size: 15px;
+}
+#skip {
+  position: absolute;
+  right: 4%;
+  top: 6%;
+  z-index: 2;
+}
+#skip:hover,
+.go:hover,
+#filters button:hover,
+.step:hover,
+#close:hover,
+.empty button:hover {
+  background: var(--green);
+  transform: rotate(-3deg);
+}
+#catch {
+  position: absolute;
+  left: 0;
+  top: 0;
+  cursor: grab;
+  aspect-ratio: 1;
+  transform-origin: center;
+  will-change: transform;
+  outline-offset: -40px;
+  border-radius: 50%;
+}
+#catch:active {
+  cursor: grabbing;
+}
+canvas {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+#talk {
+  position: absolute;
+  white-space: nowrap;
+  transform: translate(-12%, -50%) rotate(9deg) skew(-6deg);
+  font-size: clamp(30px, 4vw, 78px);
+  font-weight: 1000;
+  letter-spacing: -0.075em;
+  color: var(--lemon);
+  -webkit-text-stroke: 0.126em var(--k);
+  paint-order: stroke fill;
+  text-shadow:
+    0.08em 0.1em var(--k),
+    0.14em 0.17em var(--pink);
+  pointer-events: none;
+}
+#hint {
+  position: absolute;
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%) rotate(-2deg);
+  font-weight: 900;
+  background: var(--k);
+  color: white;
+  padding: 10px 28px;
+  font-size: 17px;
+  box-shadow: 5px 5px var(--green);
+  border-radius: 6px;
+  pointer-events: none;
+}
+#stars span {
+  position: absolute;
+  line-height: 1;
+  color: var(--lemon);
+  -webkit-text-stroke: 3px var(--k);
+  text-shadow: 3px 4px var(--k);
+  animation: wink 2.4s alternate infinite;
+}
+@keyframes wink {
+  from {
+    transform: rotate(8deg) scale(0.75);
   }
-  .collection {
-    grid-template-columns: 1fr;
-    gap: 24px;
+  to {
+    transform: rotate(-18deg) scale(1.04);
   }
-  h1 {
-    width: 50%;
+}
+#flash {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  clip-path: circle(0% at 50% 50%);
+  background: var(--lemon);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
   }
-  .source {
-    height: 36px;
-    padding: 0 12px;
-    font-size: 13px;
-  }
-  .toolbar {
-    margin: 21px 0 18px;
-    gap: 16px;
-  }
-  .search {
-    order: -1;
-    width: 100%;
-    height: 40px;
-  }
-  nav {
-    gap: 9px;
+}
+#home {
+  max-width: 1640px;
+  width: 92%;
+  margin: auto;
+  padding: 18px 0 40px;
+}
+header,
+nav,
+#tools,
+label,
+.actions,
+.foot,
+#filters,
+.row,
+.control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header,
+.foot,
+.row {
+  justify-content: space-between;
+}
+header {
+  height: clamp(88px, 8.2vw, 134px);
+  margin-bottom: 24px;
+}
+.brand {
+  width: clamp(180px, 19vw, 290px);
+  transform: rotate(-4deg);
+  filter: drop-shadow(3px 4px var(--k));
+}
+.brand img {
+  display: block;
+  width: 100%;
+}
+.brand:hover {
+  transform: rotate(3deg) scale(1.06);
+}
+nav {
+  padding: 4px;
+  gap: 1px;
+  background: var(--k);
+  box-shadow: 0 0 0 2px #fff8;
+}
+nav button {
+  color: white;
+  border-radius: 24px;
+  padding: 10px clamp(12px, 1.5vw, 26px);
+  font-size: 15px;
+}
+nav button:hover {
+  background: #fff2;
+}
+nav button.on {
+  color: var(--k);
+  background: var(--lemon);
+}
+label {
+  padding: 9px 14px;
+}
+input {
+  width: clamp(132px, 13vw, 230px);
+  border: none;
+  background: none;
+  outline: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+#favs,
+.save,
+#close,
+.step {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 43px;
+  height: 43px;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+#favs.active,
+.save.active,
+.save:hover,
+#favs:hover {
+  background: #ff75bb;
+}
+#filters {
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 23px;
+}
+#filters button {
+  font-size: 14px;
+  box-shadow: 2px 3px var(--k);
+  padding: 8px 16px;
+}
+#filters button.on {
+  background: var(--lemon);
+  transform: rotate(-3deg);
+}
+#filters b {
+  font: 900 16px monospace;
+  margin-left: auto;
+}
+#gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.card,
+.stage,
+.side,
+dialog,
+.empty,
+.thumb {
+  background: var(--paper);
+  border: var(--br);
+  box-shadow: var(--shadow);
+  border-radius: 20px;
+  padding: 10px;
+  min-width: 0;
+}
+.card {
+  position: relative;
+  transition:
+    transform 0.21s,
+    box-shadow 0.21s;
+  display: flex;
+  flex-direction: column;
+}
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 6px 9px var(--k);
+}
+.media {
+  display: block;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  border: var(--br);
+  border-radius: 12px;
+  aspect-ratio: 16/9;
+  background: var(--k);
+  cursor: zoom-in;
+}
+video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.play {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  border: 2px solid var(--k);
+  border-radius: 50%;
+  background: var(--paper);
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  padding-left: 2px;
+  font: 900 15px Arial;
+}
+.media:hover .play {
+  opacity: 0;
+}
+.save {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  width: 36px;
+  height: 36px;
+  font-size: 21px;
+  box-shadow: 2px 2px;
+  opacity: 0;
+  transform: rotate(9deg);
+}
+.card:hover .save,
+.save:focus,
+.save.active,
+.info .save,
+.stage .save {
+  opacity: 1;
+}
+.card h2,
+.info h2,
+.stage h2 {
+  font-weight: 1000;
+  letter-spacing: -0.03em;
+  font-size: clamp(20px, 1.62vw, 28px);
+  transform: skew(-6deg);
+  width: fit-content;
+  margin: 0;
+  background: linear-gradient(
+    transparent 57%,
+    var(--tone, #ff71c7) 57%,
+    var(--tone, #ff71c7) 91%,
+    transparent 91%
+  );
+}
+.copy {
+  padding: 14px 7px 8px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+p {
+  margin: 7px 0 16px;
+  font-size: 14px;
+  color: #51425a;
+  line-height: 1.6;
+}
+.foot {
+  margin-top: auto;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 750;
+  background: #e8dffc;
+  padding: 5px 8px;
+  border-radius: 7px;
+}
+.tag:first-child {
+  background: #d6fda9;
+  margin-right: 5px;
+}
+.go {
+  background: var(--lemon);
+  padding: 8px 13px;
+  border-radius: 10px;
+  font-size: 14px;
+  box-shadow: 2px 3px var(--k);
+}
+.go:after {
+  content: " ↗";
+}
+.empty {
+  text-align: center;
+  grid-column: 1/-1;
+  padding: 65px;
+}
+.empty button {
+  background: var(--lemon);
+}
+body[data-mode="C"] main {
+  display: grid;
+  grid-template-columns: clamp(168px, 14vw, 240px) minmax(0, 1fr);
+  gap: 21px;
+  align-items: start;
+}
+body[data-mode="C"] #filters {
+  position: sticky;
+  top: 16px;
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 20px;
+  background: var(--paper);
+  padding: 16px 11px;
+  box-shadow: var(--shadow);
+  border: var(--br);
+  gap: 4px;
+}
+body[data-mode="C"] #filters b {
+  order: -1;
+  margin: 0;
+  padding: 7px 10px 14px;
+  font: bold 16px inherit;
+  border-bottom: 2px dashed #c8b5dc;
+  margin-bottom: 7px;
+}
+body[data-mode="C"] #filters button {
+  text-align: left;
+  border: 2px solid transparent;
+  box-shadow: none;
+  border-radius: 10px;
+  transform: none;
+  padding: 11px 10px;
+  display: flex;
+  justify-content: space-between;
+}
+body[data-mode="C"] #filters button.on {
+  border-color: var(--k);
+}
+#filters small {
+  font: 700 14px monospace;
+}
+body[data-mode="C"] #gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 29%);
+  padding: 13px;
+  gap: 18px;
+}
+.stage .player {
+  align-self: center;
+}
+.player video {
+  height: auto;
+  max-height: 61vh;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+  background: #20142c;
+  border: var(--br);
+  border-radius: 13px;
+  cursor: pointer;
+}
+.info {
+  padding: 10px 10px 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.info .save {
+  position: static;
+  transform: none;
+}
+.info p {
+  margin: 0;
+}
+.info h4 {
+  margin: 0;
+  font-size: 13px;
+}
+.info .go {
+  margin-top: auto;
+  display: block;
+  text-align: center;
+  font-size: 16px;
+  padding: 12px;
+}
+.control {
+  margin-top: 8px;
+  gap: 12px;
+  padding: 0 4px;
+}
+.control input {
+  flex: 1;
+  accent-color: var(--pink);
+  cursor: ew-resize;
+}
+.control button {
+  min-width: 25px;
+  height: 32px;
+}
+.control time {
+  font: 700 13px monospace;
+}
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+.thumb {
+  display: block;
+  font-size: clamp(11px, 1vw, 15px);
+  padding: 5px;
+  border-radius: 11px;
+  box-shadow: 2px 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.thumb img {
+  display: block;
+  border-radius: 6px;
+  width: 100%;
+  margin-bottom: 5px;
+}
+.thumb.on {
+  transform: rotate(-2deg);
+  background: var(--lemon);
+}
+.thumb:hover {
+  transform: translateY(-5px);
+  background: var(--green);
+}
+#close {
+  position: absolute;
+  right: -19px;
+  top: -19px;
+  background: #ff79c2;
+  z-index: 1;
+}
+.row .step {
+  width: 36px;
+  height: 36px;
+}
+@media (max-width: 1140px) {
+  #home {
+    width: 95%;
   }
   nav button {
-    height: 35px;
-    padding: 0 13px;
     font-size: 13px;
+    padding: 9px 11px;
   }
-  .meta {
-    flex-wrap: nowrap;
+  .card .copy {
+    padding: 12px 2px 5px;
   }
-  .open {
-    padding: 0 10px;
-    gap: 4px;
-  }
-  .open svg {
-    width: 14px;
-  }
-  .preview {
-    width: 37px;
-    height: 37px;
-    bottom: 9px;
-    left: 9px;
-  }
-  article {
-    padding: 7px;
-    box-shadow: 4px 5px var(--black);
-  }
-  footer {
+  .tag {
     font-size: 11px;
+    padding: 5px;
   }
-  p {
-    margin-top: 6px;
+  .stage {
+    gap: 10px;
   }
-}
-@media (max-width: 370px) {
-  .source {
-    font-size: 12px;
-    padding: 0 8px;
-    gap: 5px;
+  .info {
+    gap: 8px;
   }
-  nav button {
-    padding: 0 9px;
-  }
-  h2 {
+  .info h2 {
     font-size: 18px;
   }
-  .meta {
-    flex-wrap: wrap;
+  .go {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  #gallery {
+    gap: 16px;
+  }
+  #filters button {
+    padding: 7px 12px;
+  }
+  input {
+    width: 115px;
+  }
+}
+#filters b {
+  font-size: 15px;
+}
+body[data-mode="C"] #filters b {
+  font-family: inherit;
+}
+.stage .row {
+  gap: 8px;
+}
+.stage .save {
+  width: 35px;
+  height: 35px;
+}
+@media (max-width: 1200px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr) 224px;
+  }
+  .info {
+    padding: 4px;
+  }
+  .info p {
+    font-size: 13px;
+  }
+  #filters {
+    gap: 7px;
+  }
+}
+header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+nav button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  padding: 11px clamp(16px, 2vw, 35px);
+  font-weight: 900;
+}
+nav svg {
+  width: 18px;
+  height: 18px;
+}
+nav {
+  box-shadow: 3px 4px #fff9;
+  position: relative;
+}
+#tools {
+  justify-self: end;
+}
+#favs {
+  position: relative;
+}
+#favs small {
+  position: absolute;
+  top: -7px;
+  right: -8px;
+  border: 2px solid var(--k);
+  background: var(--green);
+  display: grid;
+  place-items: center;
+  border-radius: 30px;
+  min-width: 20px;
+  height: 20px;
+  font: 900 12px Arial;
+}
+.lift,
+.recentLabel {
+  position: absolute;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 6px 12px;
+  border-radius: 22px;
+  border: 2px solid var(--k);
+  background: var(--lemon);
+  left: 12px;
+  bottom: 10px;
+  transform: translateY(155%);
+  transition: transform 0.18s;
+}
+.recentLabel {
+  top: 10px;
+  bottom: auto;
+  background: var(--green);
+  transform: rotate(-4deg);
+}
+.media:hover .lift,
+.media:focus-visible .lift {
+  transform: translateY(0);
+}
+.media:hover .recentLabel {
+  visibility: hidden;
+}
+.rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+.rail span {
+  font-size: 13px;
+  font-weight: 700;
+}
+.thumbs {
+  display: flex;
+  overflow: auto;
+  position: relative;
+  padding: 6px 5px 10px;
+  gap: 10px;
+  margin: -10px -5px;
+  scrollbar-width: thin;
+}
+.thumb {
+  flex: 0 0 calc((100% - 60px) / 7);
+}
+.tip {
+  background: #f0eaff;
+  border-radius: 10px;
+  color: #503a66;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 9px 12px;
+}
+.control .skip {
+  background: #eee8f6;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
+.control .skip:hover {
+  background: var(--lemon);
+}
+.control .skip:disabled {
+  opacity: 0.3;
+}
+.info {
+  gap: 11px;
+}
+body[data-mode="C"] #filters b {
+  font:
+    900 18px "PingFang SC",
+    sans-serif;
+}
+@media (max-width: 1200px) {
+  nav button {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+  header {
+    margin-bottom: 16px;
+  }
+  .info {
+    gap: 7px;
+  }
+  .tip {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .thumb {
+    font-size: 12px;
+  }
+  .rail span {
+    font-size: 12px;
+  }
+}
+body[data-mode="C"] .player video {
+  max-height: min(54vh, calc(100vh - 430px));
+  min-height: 210px;
+}
+body[data-mode="C"] #gallery {
+  gap: 14px;
+}
+@media (max-height: 820px) {
+  body[data-mode="C"] #home {
+    padding: 8px 0 12px;
+  }
+  body[data-mode="C"] header {
+    height: 90px;
+    margin-bottom: 10px;
+  }
+  body[data-mode="C"] .brand {
+    width: 205px;
+  }
+  body[data-mode="C"] #filters {
+    gap: 1px;
+    padding: 10px;
+  }
+  body[data-mode="C"] #filters button {
+    padding: 8px;
+  }
+  body[data-mode="C"] .player video {
+    max-height: calc(100vh - 340px);
+  }
+  body[data-mode="C"] .info {
+    gap: 7px;
+    padding: 2px 5px 2px 0;
+  }
+  body[data-mode="C"] .info p {
+    font-size: 13px;
+  }
+  body[data-mode="C"] .stage {
+    padding: 9px;
+  }
+  body[data-mode="C"] .thumb img {
+    height: clamp(52px, 8vh, 72px);
+    object-fit: cover;
+  }
+}
+@media (max-height: 620px) {
+  body[data-mode="C"] header {
+    height: 64px;
+    margin-bottom: 6px;
+  }
+  body[data-mode="C"] .brand {
+    width: 148px;
+  }
+  body[data-mode="C"] #gallery {
+    gap: 9px;
+  }
+  body[data-mode="C"] .info {
+    gap: 5px;
+  }
+  body[data-mode="C"] .thumb img {
+    height: 46px;
+  }
+  body[data-mode="C"] #filters button {
+    padding: 6px;
   }
 }
 
-.toolbar {
-  margin-bottom: 16px;
-  flex-wrap: wrap;
+/* The index nail is the hit point. */
+#hand {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(152px, 25vmin, 300px);
+  aspect-ratio: 1;
+  z-index: 4;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(4px 6px 0 #251132) drop-shadow(0 10px 8px #38114740);
 }
-nav {
-  gap: 9px;
+#hand .pose {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transform-origin: 17% 4%;
 }
-nav button {
-  padding: 0 14px;
-  font-size: 14px;
+#hand img {
+  display: block;
+  position: absolute;
+  height: 100%;
+  width: auto;
+  left: -14%;
+  top: 0;
 }
-.search {
-  flex: 1;
-  min-width: 210px;
+#intro.pointing,
+#intro.pointing #catch {
+  cursor: none;
 }
-#filters {
-  margin: 0 0 20px;
-}
-summary {
-  font-size: 14px;
+#intro.pointing #skip {
   cursor: pointer;
-  font-weight: 800;
-  width: fit-content;
-  max-width: 100%;
 }
-#sub,
-.tags,
-.foot {
+#intro:has(#skip:hover) #hand {
+  visibility: hidden;
+}
+#intro.pointing #catch {
+  clip-path: circle(45% at 50% 49%);
+}
+
+#intro.pulling #hand {
+  visibility: visible;
+}
+#intro.pulling #catch:active {
+  scale: 1;
+}
+#intro.pulling #catch {
+  transition: none;
+}
+footer {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-#sub {
-  padding: 12px 0 0;
-}
-#sub button,
-.tags span {
-  font-size: 13px;
-  height: auto;
-  padding: 5px 9px;
-  border-radius: 9px;
-  box-shadow: none;
-  background: var(--paper);
-  border: 1.5px solid var(--black);
-}
-#sub button[aria-pressed="true"] {
-  background: var(--yellow);
-}
-#sub button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.tags span {
-  border: 0;
-  background: #eee9fb;
-  font-weight: 700;
-  font-size: 12px;
-  padding: 5px 7px;
-}
-.tags span:first-child {
-  background: #dbf8bc;
-}
-article {
-  display: flex;
-  flex-direction: column;
-}
-.meta {
-  flex: 1;
-  align-items: stretch;
-  flex-direction: column;
-  padding: 16px 7px 10px;
-}
-.foot {
   justify-content: space-between;
-  gap: 8px;
-}
-.open {
-  height: 36px;
+  margin-top: 32px;
+  gap: 10px;
   font-size: 13px;
-  padding: 0 11px;
-  gap: 5px;
-  margin: 0;
+  font-weight: 650;
 }
-h2 {
-  font-size: 22px;
+.chooser {
+  position: relative;
+  z-index: 5;
 }
-p {
-  margin-top: 7px;
+.chooser summary {
+  cursor: pointer;
+  list-style: none;
+  background: var(--paper);
+  border: var(--br);
+  padding: 8px 14px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 850;
+  box-shadow: 2px 3px var(--k);
 }
-.preview {
-  width: 36px;
-  height: 36px;
-  left: 9px;
-  bottom: 9px;
+.chooser summary:after {
+  content: " ▾";
 }
-@media (min-width: 1130px) {
-  .collection {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 26px 21px;
-  }
+.chooser[open] summary,
+.chooser:has(button:not(:first-child).chosen) summary {
+  background: var(--lemon);
 }
-@media (max-width: 760px) {
-  .search {
-    flex-basis: 100%;
-  }
-  nav button {
-    padding: 0 10px;
-    font-size: 13px;
+.choices {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  width: min(435px, 80vw);
+  background: var(--paper);
+  border: var(--br);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+#filters .choices button,
+body[data-mode="C"] #filters .choices button {
+  padding: 6px 10px;
+  font-size: 13px;
+  box-shadow: none;
+  background: #ece5ff;
+  border: 1px solid transparent;
+  border-radius: 9px;
+}
+#filters .choices button.chosen,
+body[data-mode="C"] #filters .choices button.chosen {
+  background: var(--lemon);
+  border-color: var(--k);
+}
+.choices button:disabled {
+  opacity: 0.4;
+}
+body[data-mode="C"] .chooser summary {
+  box-shadow: none;
+  border: 0;
+  border-radius: 10px;
+}
+body[data-mode="C"] .choices {
+  top: auto;
+  bottom: 0;
+  left: 100%;
+  right: auto;
+}
+@media (max-width: 960px) {
+  header {
+    grid-template-columns: 1fr auto;
+    height: auto;
+    gap: 14px;
   }
   nav {
-    gap: 7px;
+    grid-row: 2;
+    grid-column: span 2;
+    justify-self: center;
   }
-  .meta {
-    padding: 14px 6px 8px;
+  .brand {
+    width: min(38vw, 200px);
   }
-  .toolbar {
-    gap: 13px;
+  #gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #filters {
+    position: relative;
+  }
+  .chooser {
+    position: static;
+  }
+  .choices,
+  body[data-mode="C"] .choices {
+    right: auto;
+    left: 0;
+    bottom: auto;
+    top: 100%;
+  }
+  body[data-mode="C"] main {
+    display: block;
+  }
+  body[data-mode="C"] #filters {
+    position: relative;
+    top: auto;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14px;
+    padding: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+  }
+  body[data-mode="C"] #filters b,
+  body[data-mode="C"] #filters small,
+  .rail span {
+    display: none;
+  }
+  body[data-mode="C"] #filters button,
+  #filters button,
+  body[data-mode="C"] .chooser summary,
+  .chooser summary {
+    padding: 6px 10px;
+    font-size: 12px;
+    border: 2px solid var(--k);
+    border-radius: 24px;
+    box-shadow: 1px 2px;
+  }
+  .stage {
+    grid-template-columns: 1fr;
+  }
+  .thumb {
+    flex-basis: 122px;
+  }
+  #hand {
+    width: 110px;
+  }
+  #talk {
+    font-size: 26px;
+  }
+  #corner {
+    width: 32vw;
+  }
+  #tools label {
+    padding: 7px;
+  }
+  footer {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 660px) {
+  #gallery {
+    grid-template-columns: 1fr;
+  }
+  #tools {
+    gap: 5px;
+  }
+  #tools input {
+    width: 95px;
+    font-size: 12px;
+  }
+  #favs {
+    width: 34px;
+    height: 34px;
+  }
+  nav button {
+    font-size: 13px;
+  }
+  #filters {
+    gap: 6px;
+  }
+  .save {
+    opacity: 1;
+  }
+  #skip {
+    top: 4%;
+    font-size: 13px;
   }
 }
 </style>
-</head>
 <body>
-<main>
+<div id="home" inert>
 <header>
-<h1><img src="assets/library.png" alt="动效库"></h1>
-<a class="source" target="_blank" rel="noopener" href="https://github.com/alexpeng0807-jpg/match-cut-editor"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>GitHub 源码</a>
+<button class="brand" title="再抓一次" aria-label="重玩地球开场"><img id="logo" src="assets/globe.webp"></button>
+<nav aria-label="浏览模式"><button data-page="A" title="看全部封面，悬停试看"><svg viewBox="0 0 20 20" fill="currentColor"><rect x="1" y="1" width="8" height="8" rx="2"/><rect x="11" y="1" width="8" height="8" rx="2"/><rect x="1" y="11" width="8" height="8" rx="2"/><rect x="11" y="11" width="8" height="8" rx="2"/></svg>模板画廊</button><button data-page="C" title="逐个看片，拖动进度条"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" fill="none"><rect x="1" y="2" width="18" height="16" rx="2"/><path d="M6 2v16M6 13h13"/></svg>剪辑工作台</button></nav>
+<div id="tools"><label><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg><input type="search" placeholder="搜索动效或素材" aria-label="搜索"></label><button id="favs" title="我的收藏" aria-label="我的收藏">♡</button></div>
 </header>
-<div class="toolbar">
-<nav aria-label="按分类浏览"></nav>
-<label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="搜索动效" placeholder="搜动作、素材或用途…" autocomplete="off"></label>
+<main><aside id="filters"></aside><section id="gallery"></section></main>
+<footer>素材在本机处理 · 收藏和模式保存在当前浏览器 <a href="https://github.com/alexpeng0807-jpg/match-cut-editor" target="_blank" rel="noopener">GitHub 源码 ↗</a></footer>
+
 </div>
-<details id="filters"><summary>按素材和动作筛选</summary><div id="sub" role="group" aria-label="筛选条件，可多选"></div></details>
-<div id="cards" class="collection"></div>
-<div id="empty" hidden><h2></h2><button>查看全部动效</button></div>
-<footer><span id="count" aria-live="polite"></span><span>素材在本机处理 · 无需登录</span></footer>
-</main>
-<template id="item">
-<article>
-<div class="screen"><video muted playsinline loop preload="none"></video>
-<button class="preview" aria-label="播放预览"></button>
-</div>
-<div class="meta"><div><h2></h2><p></p></div><div class="foot"><div class="tags"></div>
-<a class="open">使用模板<svg viewBox="0 0 24 24"><path d="M4 20 20 4M5 4h15v15"/></svg></a></div></div>
-</article>
-</template>
-<script>const catalog=[{"id": "match-cut", "name": "人像大字与轮廓字幕", "description": "两侧贴纸大字随镜头切换，字幕沿人物或物品轮廓排开。", "keywords": "同构切换 人物对齐 物品对齐 主体识别 商品 产品 自动对齐 照片 人脸识别 批量 闪回 节奏 同位置 换物 match cut 人像旁边 绕字 花字 人体跟踪 文字 字幕", "sheet": "scenes.png", "group": "花字动效", "tags": ["两侧大字", "轮廓字幕", "自动对齐", "贴纸描边"], "alsoIn": ["人物与物体", "转场动效"], "media": ["照片", "视频", "人像", "商品"], "limits": [2, 40], "material": "照片或视频 · 可批量换图", "action": "换素材和文字", "cues": ["两侧大字", "人像旁边", "轮廓字幕", "贴纸描边", "绕字", "快速列举", "商品展示", "产品展示", "开箱", "多款", "好物", "快速展示", "快速切换", "同一位置", "位置不变", "位置固定", "对齐主体", "匹配剪辑", "闪切", "物品对齐", "快速交替", "换装"], "goal": "突出人物与关键词，让字幕贴着主体走", "mood": "利落、有冲击力", "avoid": ["逐字阅读", "细看参数", "舒缓长镜头"], "keep": "左右大字、贴纸描边、轮廓字幕和原片切点", "adapt": "人物与物品自动对齐、逐镜头文案、轮廓滚动", "risk": "手持物品可能带手，遮挡或多人可能定位错误", "steps": "批量选图或替换当前镜头，修改两侧大字与轮廓字幕，播放并导出。", "canvas": "横屏 1080p · 30 fps", "editor": "match-cut.html", "preview": "previews/match-cut.mp4", "stage": "已验收", "evidence": "人物、物品、混选换图及视频跟踪与文字导出复测", "approved": false, "render": "batch"}, {"id": "report", "name": "手机图文页切换", "description": "图片横滑叠入，再拆开排成上下分栏。", "keywords": "手机 图文 翻页 横滑 滑动 拆分 拆页 重排 排列 图片 转场 相册 照片 商品 测评 数据对比 表格 报告", "group": "图文动效", "tags": ["横滑", "拆分", "重排"], "alsoIn": ["转场动效", "信息可视化"], "media": ["照片", "商品", "截图", "人像"], "limits": [2, 6], "material": "2–6 张图片", "action": "直接换图", "cues": ["像杂志一样散开", "滑动", "拆页", "横滑", "拆开", "重新排列", "重排", "上下分栏", "并排对比", "前后对照", "页面切换", "图文对比", "同屏对比", "拆成", "拼起来"], "goal": "依次展示差异，最后同屏对照", "mood": "有序、轻快", "avoid": ["逐字阅读", "细读长文"], "keep": "横滑、错时拆分、重排成栏，保留动作顺序", "adapt": "图片顺序、取景和停留", "risk": "窄条会裁掉边缘的字或脸", "steps": "批量换图，检查重排终帧的每一栏，必要时修正取景。", "canvas": "竖屏 1080×1920 · 30 fps", "editor": "report.html", "preview": "previews/report.mp4", "stage": "已验收", "evidence": "无关风景与混合图片换图、导出复测", "approved": false, "render": "batch"}, {"id": "doodle", "name": "街头涂鸦", "group": "手绘与装饰", "description": "手绘线条持续跳动，各自跟着画面里的物体走。", "tags": ["手绘", "跟随", "多目标"], "keywords": "自由画笔 多目标 自动分组 笑脸 篮球 物体跟踪 沸腾线 手写 爱心 蝴蝶 翅膀 闪电 自动搭配 街拍 潮流 跟踪 追踪 速写 涂鸦 滑板 烟火 皇冠 耳机 星星 放射线 蛛网 电流 跟随 涂鸦 手绘 特效 抖动", "alsoIn": ["人物与物体"], "media": ["视频"], "limits": [1, 1], "material": "1 段视频", "action": "自动或手画", "cues": ["手绘", "马克笔", "涂鸦", "抖动", "线条", "画笔", "趣味动作", "搞笑动作", "跟着球", "多目标", "篮球", "笑脸", "皇冠"], "goal": "强调动作轨迹或人物反应", "mood": "俏皮、街头", "avoid": ["严肃声明", "阅读原文"], "keep": "笔触逐帧重绘，独立跟随指定目标或固定位置", "adapt": "图案、颜色、笔宽和出现时机", "risk": "遮挡、快速转身会漂移，自动搭配可能留白", "steps": "默认自动搭配人物。自画用 doodle.html?mode=pen，按目标位置落笔，检查起跳、遮挡与回落。", "canvas": "竖屏 720×1280 · 30 fps · 前 60 秒", "editor": "doodle.html", "preview": "previews/doodle.mp4", "stage": "已验收", "evidence": "投篮双目标分组跟踪和换片路径已测", "approved": false, "render": "auto-decoration"}, {"id": "focus", "name": "重点提取", "group": "信息可视化", "description": "背景压暗，把原文里的重点逐条放大。", "keywords": "重点提取 截图 高亮 荧光笔 画框 框选 局部放大 文字 聊天记录 新闻 论文 文件 评论区 证据 长图", "tags": ["截图", "高亮", "放大"], "alsoIn": [], "media": ["截图", "照片"], "limits": [1, 1], "material": "1 张截图", "action": "框选原文", "cues": ["看这句话", "这一句", "这句话", "阅读原文", "放大原文", "圈出", "重点", "证据", "条款", "逐条解释", "截图", "评论", "聊天记录", "高亮"], "goal": "把注意力带到原始证据，保留上下文", "mood": "清晰、克制", "avoid": ["快速掠过", "无原文"], "keep": "保持原文与来源关系，压暗周边并按讲解顺序放大", "adapt": "选区、顺序、停留和备注", "risk": "先脱敏。虚化不能保护隐私，完整阅读时间要够", "steps": "在脱敏截图上按原文标框，按口播顺序展示，复核字号和阅读时长。", "canvas": "竖屏 1080×1920 · 30 fps", "editor": "focus.html", "preview": "previews/focus.mp4", "stage": "已验收", "evidence": "脱敏截图双区间放大、工程保存和无声导出实测", "approved": false, "render": "regions"}, {"id": "eyes", "name": "人脸快剪", "description": "锁住双眼，逐拍换人，从特写拉到半身。", "keywords": "人脸识别 批量 自动校准 双眼 眼睛 人像 正面 中心构图 同构 闪切 卡点 加速 推开 拉远 face", "group": "转场动效", "tags": ["眼位对齐", "拉远", "卡点"], "alsoIn": ["人物与物体"], "media": ["人像"], "limits": [2, 100], "material": "2–100 张人像", "action": "直接换图", "cues": ["眼神", "双眼", "眼睛", "眼位", "拉远", "从特写", "逐拍换人", "换脸", "人像组照", "成长变化", "多人肖像"], "goal": "把不同面孔串成连续的景别变化", "mood": "渐进、紧凑", "avoid": ["保持同一景别", "产品展示"], "keep": "眼位稳定，双眼间距逐镜缩小，保持拉远方向", "adapt": "镜头数量、间距、节奏", "risk": "侧脸、遮挡、多人会误判，检查黄色标记和重复频率", "steps": "导入正面照，核双眼。默认 68 镜，素材少会重复，确认景别变化。", "canvas": "横屏 1280×720 · 30000/1001 fps", "editor": "eyes.html", "preview": "previews/eyes.mp4", "stage": "已验收", "evidence": "人像批量定位、检查和导出流程已测", "approved": false, "render": "batch"}, {"id": "mix", "name": "自由图文动效", "description": "让图片翻入、弹起或聚拢，按节奏变换布局。", "keywords": "滑动 弹跳 磁吸 空间穿梭 动态拼贴 速度曲线 相册 图文 自由组合 转场 飞入 堆叠 翻页 拼贴 卡片 宫格 放大 聚焦 文字强调 悬浮 旅行 照片", "group": "图文动效", "tags": ["拼贴", "翻页", "弹跳"], "alsoIn": ["转场动效"], "media": ["照片", "商品", "人像", "截图"], "limits": [1, 9], "material": "1–9 张图片", "action": "分段编排", "cues": ["旅行相册", "相册", "回忆", "拼贴", "磁吸", "翻页", "卡片堆叠", "图片弹跳", "宫格", "照片墙", "多图展示", "旅行回顾", "照片弹跳"], "goal": "组织一组回忆或素材，突出主图", "mood": "轻松、灵活", "avoid": ["阅读长文", "固定主体"], "keep": "保留选定的动作路径、主图层次和进出顺序", "adapt": "布局、速度曲线、阶段时长、标题", "risk": "替换示例文案，检查主图和裁切", "steps": "换图后按段设置运动、布局与主图，清空示例文字再填本片文案。", "canvas": "竖屏 1080×1920 · 30 fps", "editor": "mix.html", "preview": "previews/mix.mp4", "stage": "已验收", "evidence": "多图换入及独立运动、布局调整已测", "approved": false, "render": "layout"}, {"id": "follow", "name": "人体轮廓跟踪", "description": "文字沿着人物轮廓排开，随人物一起移动。", "keywords": "人像 抠像 字幕 自动识别 贴边 环绕 人体追踪 区间 关键帧 精修 跟随 滚动 tracking", "sheet": "dj.png", "group": "人物与物体", "tags": ["轮廓", "跟随", "文字"], "alsoIn": ["花字动效"], "media": ["视频"], "limits": [1, 1], "material": "1 段人物视频", "action": "选人和区间", "cues": ["绕着人", "文字跟着", "沿着人物", "贴边字", "环绕文字", "轮廓", "贴着人", "人物介绍", "环绕", "人名", "身份介绍", "绕开人物"], "goal": "介绍人物或把短句贴在人物轮廓外", "mood": "醒目、活泼", "avoid": ["大段字幕", "无人物"], "keep": "文字贴合指定人物边界，随动作保持相对位置", "adapt": "文案、字距、滚动速度、区间", "risk": "多人交叉、伸臂或遮挡需校正，实时录制可能掉帧", "steps": "导入片段，选时间、点人物、设文字，检查轮廓并逐段校正，复查导出帧率。", "canvas": "横屏 1920×1080 · 实时录制 · 前 60 秒", "editor": "follow.html", "preview": "previews/follow.mp4", "stage": "已验收", "evidence": "多人素材点选、多区间和精修重开已测", "approved": false, "render": "guided"}];
-const $ = (s) => document.querySelector(s);
-const cards = $("#cards"),
-  empty = $("#empty"),
-  search = $("input"),
-  nav = $("nav");
-let category = "全部",
-  active,
-  hoverTimer;
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const groups = [
-    ...new Set(catalog.flatMap((e) => [e.group, ...(e.alsoIn || [])])),
-  ],
-  entries = new Map();
-const selected = new Set();
-const belongs = (entry, group) =>
-  group === "全部" || entry.group === group || entry.alsoIn?.includes(group);
-const tagsOf = (e) => [...e.media, ...e.tags];
-const allTags = [
-  ...new Set([
-    ...catalog.flatMap((e) => e.media),
-    ...catalog.flatMap((e) => e.tags),
-  ]),
-];
-function tagButton(label, clear = false) {
-  const button = document.createElement("button");
-  button.textContent = label;
-  button.setAttribute("aria-pressed", "false");
-  button.onclick = () => {
-    if (clear) selected.clear();
-    else if (!selected.delete(label)) selected.add(label);
-    filter();
-  };
-  return button;
+<section id="intro">
+<div class="rays"></div><div id="stars"></div><img id="corner" alt="动效库"><button id="skip">直接进库 ↗</button>
+<button id="catch" aria-label="抓住地球进入动效库"><canvas width="960" height="960"></canvas></button>
+<div id="hand" aria-hidden="true"><div class="pose"><img draggable="false" alt="" src="assets/reach.webp"></div></div><div id="talk">抓住我！</div>
+<div id="hint">点一下地球，进入动效库</div>
+</section>
+<script>const items=[{"id": "match-cut", "name": "人像大字与轮廓字幕", "description": "两侧贴纸大字随镜头切换，字幕沿人物或物品轮廓排开。", "keywords": "同构切换 人物对齐 物品对齐 主体识别 商品 产品 自动对齐 照片 人脸识别 批量 闪回 节奏 同位置 换物 match cut 人像旁边 绕字 花字 人体跟踪 文字 字幕", "sheet": "scenes.png", "group": "花字动效", "tags": ["两侧大字", "轮廓字幕", "自动对齐", "贴纸描边"], "alsoIn": ["人物与物体", "转场动效"], "media": ["照片", "视频", "人像", "商品"], "limits": [2, 40], "material": "照片或视频 · 可批量换图", "action": "换素材和文字", "cues": ["两侧大字", "人像旁边", "轮廓字幕", "贴纸描边", "绕字", "快速列举", "商品展示", "产品展示", "开箱", "多款", "好物", "快速展示", "快速切换", "同一位置", "位置不变", "位置固定", "对齐主体", "匹配剪辑", "闪切", "物品对齐", "快速交替", "换装"], "goal": "突出人物与关键词，让字幕贴着主体走", "mood": "利落、有冲击力", "avoid": ["逐字阅读", "细看参数", "舒缓长镜头"], "keep": "左右大字、贴纸描边、轮廓字幕和原片切点", "adapt": "人物与物品自动对齐、逐镜头文案、轮廓滚动", "risk": "手持物品可能带手，遮挡或多人可能定位错误", "steps": "批量选图或替换当前镜头，修改两侧大字与轮廓字幕，播放并导出。", "canvas": "横屏 1080p · 30 fps", "editor": "match-cut.html", "preview": "previews/match-cut.mp4", "stage": "已验收", "evidence": "人物、物品、混选换图及视频跟踪与文字导出复测", "approved": false, "render": "batch"}, {"id": "report", "name": "手机图文页切换", "description": "图片横滑叠入，再拆开排成上下分栏。", "keywords": "手机 图文 翻页 横滑 滑动 拆分 拆页 重排 排列 图片 转场 相册 照片 商品 测评 数据对比 表格 报告", "group": "图文动效", "tags": ["横滑", "拆分", "重排"], "alsoIn": ["转场动效", "信息可视化"], "media": ["照片", "商品", "截图", "人像"], "limits": [2, 6], "material": "2–6 张图片", "action": "直接换图", "cues": ["像杂志一样散开", "滑动", "拆页", "横滑", "拆开", "重新排列", "重排", "上下分栏", "并排对比", "前后对照", "页面切换", "图文对比", "同屏对比", "拆成", "拼起来"], "goal": "依次展示差异，最后同屏对照", "mood": "有序、轻快", "avoid": ["逐字阅读", "细读长文"], "keep": "横滑、错时拆分、重排成栏，保留动作顺序", "adapt": "图片顺序、取景和停留", "risk": "窄条会裁掉边缘的字或脸", "steps": "批量换图，检查重排终帧的每一栏，必要时修正取景。", "canvas": "竖屏 1080×1920 · 30 fps", "editor": "report.html", "preview": "previews/report.mp4", "stage": "已验收", "evidence": "无关风景与混合图片换图、导出复测", "approved": false, "render": "batch"}, {"id": "doodle", "name": "街头涂鸦", "group": "手绘与装饰", "description": "手绘线条持续跳动，各自跟着画面里的物体走。", "tags": ["手绘", "跟随", "多目标"], "keywords": "自由画笔 多目标 自动分组 笑脸 篮球 物体跟踪 沸腾线 手写 爱心 蝴蝶 翅膀 闪电 自动搭配 街拍 潮流 跟踪 追踪 速写 涂鸦 滑板 烟火 皇冠 耳机 星星 放射线 蛛网 电流 跟随 涂鸦 手绘 特效 抖动", "alsoIn": ["人物与物体"], "media": ["视频"], "limits": [1, 1], "material": "1 段视频", "action": "自动或手画", "cues": ["手绘", "马克笔", "涂鸦", "抖动", "线条", "画笔", "趣味动作", "搞笑动作", "跟着球", "多目标", "篮球", "笑脸", "皇冠"], "goal": "强调动作轨迹或人物反应", "mood": "俏皮、街头", "avoid": ["严肃声明", "阅读原文"], "keep": "笔触逐帧重绘，独立跟随指定目标或固定位置", "adapt": "图案、颜色、笔宽和出现时机", "risk": "遮挡、快速转身会漂移，自动搭配可能留白", "steps": "默认自动搭配人物。自画用 doodle.html?mode=pen，按目标位置落笔，检查起跳、遮挡与回落。", "canvas": "竖屏 720×1280 · 30 fps · 前 60 秒", "editor": "doodle.html", "preview": "previews/doodle.mp4", "stage": "已验收", "evidence": "投篮双目标分组跟踪和换片路径已测", "approved": false, "render": "auto-decoration"}, {"id": "focus", "name": "重点提取", "group": "信息可视化", "description": "背景压暗，把原文里的重点逐条放大。", "keywords": "重点提取 截图 高亮 荧光笔 画框 框选 局部放大 文字 聊天记录 新闻 论文 文件 评论区 证据 长图", "tags": ["截图", "高亮", "放大"], "alsoIn": [], "media": ["截图", "照片"], "limits": [1, 1], "material": "1 张截图", "action": "框选原文", "cues": ["看这句话", "这一句", "这句话", "阅读原文", "放大原文", "圈出", "重点", "证据", "条款", "逐条解释", "截图", "评论", "聊天记录", "高亮"], "goal": "把注意力带到原始证据，保留上下文", "mood": "清晰、克制", "avoid": ["快速掠过", "无原文"], "keep": "保持原文与来源关系，压暗周边并按讲解顺序放大", "adapt": "选区、顺序、停留和备注", "risk": "先脱敏。虚化不能保护隐私，完整阅读时间要够", "steps": "在脱敏截图上按原文标框，按口播顺序展示，复核字号和阅读时长。", "canvas": "竖屏 1080×1920 · 30 fps", "editor": "focus.html", "preview": "previews/focus.mp4", "stage": "已验收", "evidence": "脱敏截图双区间放大、工程保存和无声导出实测", "approved": false, "render": "regions"}, {"id": "eyes", "name": "人脸快剪", "description": "锁住双眼，逐拍换人，从特写拉到半身。", "keywords": "人脸识别 批量 自动校准 双眼 眼睛 人像 正面 中心构图 同构 闪切 卡点 加速 推开 拉远 face", "group": "转场动效", "tags": ["眼位对齐", "拉远", "卡点"], "alsoIn": ["人物与物体"], "media": ["人像"], "limits": [2, 100], "material": "2–100 张人像", "action": "直接换图", "cues": ["眼神", "双眼", "眼睛", "眼位", "拉远", "从特写", "逐拍换人", "换脸", "人像组照", "成长变化", "多人肖像"], "goal": "把不同面孔串成连续的景别变化", "mood": "渐进、紧凑", "avoid": ["保持同一景别", "产品展示"], "keep": "眼位稳定，双眼间距逐镜缩小，保持拉远方向", "adapt": "镜头数量、间距、节奏", "risk": "侧脸、遮挡、多人会误判，检查黄色标记和重复频率", "steps": "导入正面照，核双眼。默认 68 镜，素材少会重复，确认景别变化。", "canvas": "横屏 1280×720 · 30000/1001 fps", "editor": "eyes.html", "preview": "previews/eyes.mp4", "stage": "已验收", "evidence": "人像批量定位、检查和导出流程已测", "approved": false, "render": "batch"}, {"id": "mix", "name": "自由图文动效", "description": "让图片翻入、弹起或聚拢，按节奏变换布局。", "keywords": "滑动 弹跳 磁吸 空间穿梭 动态拼贴 速度曲线 相册 图文 自由组合 转场 飞入 堆叠 翻页 拼贴 卡片 宫格 放大 聚焦 文字强调 悬浮 旅行 照片", "group": "图文动效", "tags": ["拼贴", "翻页", "弹跳"], "alsoIn": ["转场动效"], "media": ["照片", "商品", "人像", "截图"], "limits": [1, 9], "material": "1–9 张图片", "action": "分段编排", "cues": ["旅行相册", "相册", "回忆", "拼贴", "磁吸", "翻页", "卡片堆叠", "图片弹跳", "宫格", "照片墙", "多图展示", "旅行回顾", "照片弹跳"], "goal": "组织一组回忆或素材，突出主图", "mood": "轻松、灵活", "avoid": ["阅读长文", "固定主体"], "keep": "保留选定的动作路径、主图层次和进出顺序", "adapt": "布局、速度曲线、阶段时长、标题", "risk": "替换示例文案，检查主图和裁切", "steps": "换图后按段设置运动、布局与主图，清空示例文字再填本片文案。", "canvas": "竖屏 1080×1920 · 30 fps", "editor": "mix.html", "preview": "previews/mix.mp4", "stage": "已验收", "evidence": "多图换入及独立运动、布局调整已测", "approved": false, "render": "layout"}, {"id": "follow", "name": "人体轮廓跟踪", "description": "文字沿着人物轮廓排开，随人物一起移动。", "keywords": "人像 抠像 字幕 自动识别 贴边 环绕 人体追踪 区间 关键帧 精修 跟随 滚动 tracking", "sheet": "dj.png", "group": "人物与物体", "tags": ["轮廓", "跟随", "文字"], "alsoIn": ["花字动效"], "media": ["视频"], "limits": [1, 1], "material": "1 段人物视频", "action": "选人和区间", "cues": ["绕着人", "文字跟着", "沿着人物", "贴边字", "环绕文字", "轮廓", "贴着人", "人物介绍", "环绕", "人名", "身份介绍", "绕开人物"], "goal": "介绍人物或把短句贴在人物轮廓外", "mood": "醒目、活泼", "avoid": ["大段字幕", "无人物"], "keep": "文字贴合指定人物边界，随动作保持相对位置", "adapt": "文案、字距、滚动速度、区间", "risk": "多人交叉、伸臂或遮挡需校正，实时录制可能掉帧", "steps": "导入片段，选时间、点人物、设文字，检查轮廓并逐段校正，复查导出帧率。", "canvas": "横屏 1920×1080 · 实时录制 · 前 60 秒", "editor": "follow.html", "preview": "previews/follow.mp4", "stage": "已验收", "evidence": "多人素材点选、多区间和精修重开已测", "approved": false, "render": "guided"}];const $=s=>document.querySelector(s),logo=$('#logo'),intro=$('#intro'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('#corner').src=logo.src;
+const hand = $("#hand"),
+  sprite = hand.querySelector("img");
+let lean = 0,
+  handX,
+  handY,
+  handReady = false;
+function positionHand(cx, cy) {
+  const mirrored = cx > innerWidth - hand.offsetWidth * 0.74;
+  hand.style.transform =
+    "translate(" +
+    cx +
+    "px," +
+    cy +
+    "px) scaleX(" +
+    (mirrored ? -1 : 1) +
+    ") rotate(" +
+    lean +
+    "deg) translate(-18%,-4%)";
 }
-$("#sub").append(
-  tagButton("不限", true),
-  ...allTags.map((label) => tagButton(label)),
-);
-for (const label of ["全部", ...groups]) {
-  const tab = document.createElement("button");
-  tab.textContent = label;
-  tab.onclick = () => {
-    category = label;
-    selected.clear();
-    filter();
-  };
-  nav.append(tab);
+function handHome() {
+  hand.hidden = false;
+  handX = innerWidth * 0.735;
+  handY = innerHeight * 0.635;
+  px = handX;
+  py = handY;
+  lean = -5;
+  positionHand(handX, handY);
 }
-function stop() {
-  clearTimeout(hoverTimer);
-  if (!active) return;
-  const { video, update } = active;
-  active = null;
-  video.pause();
-  video.currentTime = 0;
-  update(false);
+function readyHand() {
+  handReady = !!sprite.naturalWidth;
+  if (handReady) intro.classList.add("pointing");
 }
-for (const entry of catalog) {
-  const card = $("#item").content.firstElementChild.cloneNode(true);
-  const video = card.querySelector("video"),
-    cover = card.querySelector(".screen"),
-    button = card.querySelector(".preview"),
-    link = card.querySelector("a");
-  card.dataset.kind = entry.id;
-  card.querySelector("h2").textContent = entry.name;
-  card.querySelector("p").textContent = entry.description;
-  const tags = card.querySelector(".tags");
-  for (const text of [entry.material, entry.action]) {
-    const label = document.createElement("span");
-    label.textContent = text;
-    tags.append(label);
+sprite.onload = readyHand;
+readyHand();
+intro.addEventListener("pointerleave", () => {
+  if (!caught) hand.hidden = true;
+});
+const ball = $("#catch"),
+  talk = $("#talk"),
+  g = $("canvas").getContext("2d"),
+  pi = Math.PI,
+  TAU = 2 * pi;
+for (let [x, y, s] of [
+  [9, 33, 6],
+  [22, 20, 3],
+  [18, 65, 9],
+  [6, 80, 3],
+  [74, 10, 6],
+  [85, 47, 7],
+  [79, 78, 4],
+  [93, 66, 3],
+  [32, 86, 4],
+  [60, 6, 3],
+]) {
+  let el = document.createElement("span");
+  el.textContent = "✦";
+  el.style.cssText =
+    "left:" +
+    x +
+    "%;top:" +
+    y +
+    "%;font-size:" +
+    s +
+    "vw;animation-delay:-" +
+    x / 10 +
+    "s";
+  $("#stars").append(el);
+}
+function ring(x, y, r, col, edge, thick) {
+  g.beginPath();
+  g.arc(x, y, r, 0, TAU);
+  g.fillStyle = col;
+  g.fill();
+  if (edge) {
+    g.lineWidth = thick;
+    g.strokeStyle = edge;
+    g.stroke();
   }
-  link.href = entry.editor;
-  video.preload = "none";
-  link.setAttribute("aria-label", "使用模板：" + entry.name);
-  video.poster = "previews/" + entry.id + ".jpg";
-  video.muted = true;
-  function update(playing) {
-    button.innerHTML =
-      '<svg viewBox="0 0 24 24"><path d="' +
-      (playing ? "M6 4H9V20H6ZM15 4H18V20H15Z" : "M6 4L20 12L6 20Z") +
-      '"/></svg>';
-    button.setAttribute(
-      "aria-label",
-      (playing ? "停止预览" : "播放预览") + entry.name,
+}
+function sparkle(x, y, s) {
+  g.save();
+  g.translate(x, y);
+  g.scale(s, s);
+  g.beginPath();
+  g.moveTo(0, -1);
+  for (let i = 0; i < 4; i++) {
+    g.quadraticCurveTo(0.12, -0.12, 1, 0);
+    g.rotate(pi / 2);
+  }
+  g.lineJoin = "round";
+  g.lineWidth = 0.25;
+  g.strokeStyle = "#20152e";
+  g.stroke();
+  g.fillStyle = "#fff";
+  g.fill();
+  g.restore();
+}
+function drawBall(t, dx, dy, blink) {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, 960, 960);
+  g.translate(480, 470);
+  ring(10, 18, 426, "#22102b");
+  ring(0, 0, 425, "#ffe912", "#200e2a", 8);
+  ring(0, 0, 401, "white");
+  g.save();
+  g.rotate(-0.19);
+  ring(0, 0, 390, "#32123d");
+  g.clip();
+  let speed = t * 0.33;
+  for (let i = 0; i < 22; i++) {
+    const a = pi * (i / 22 - 0.5),
+      b = pi * ((i + 1) / 22 - 0.5);
+    for (let j = -1; j < 23; j++) {
+      let u = pi * ((j + (speed % 1)) / 22 - 0.5),
+        v = u + pi / 22;
+      const P = (lat, lon) => [
+        393 * Math.cos(lat) * Math.sin(lon),
+        393 * Math.sin(lat),
+      ];
+      let h =
+        (174 +
+          68 * Math.sin(j * 0.18 + i * 0.15) +
+          106 * Math.sin(j * 0.3 - i * 0.17 + 2) +
+          i * 7) %
+        360;
+      let noise = Math.sin((j - Math.floor(speed)) * 1234 + i * 571);
+      let l = 54 + noise * 13 + 9 * Math.cos(u * 4) - 13 * Math.sin(a);
+      g.fillStyle = "hsl(" + h + " 95% " + l + "%)";
+      g.beginPath();
+      g.moveTo(...P(a, u));
+      g.lineTo(...P(a, v));
+      g.lineTo(...P(b, v));
+      g.lineTo(...P(b, u));
+      g.closePath();
+      g.fill();
+      g.lineWidth = 2.9;
+      g.strokeStyle = "#2a1332";
+      g.stroke();
+    }
+  }
+  let grad = g.createRadialGradient(-130, -190, 8, 0, 0, 395);
+  for (const [k, c] of [
+    [0, "#fff9"],
+    [0.45, "#fff0"],
+    [0.85, "#18004133"],
+    [1, "#22053688"],
+  ])
+    grad.addColorStop(k, c);
+  g.fillStyle = grad;
+  g.fillRect(-410, -410, 820, 820);
+  g.restore();
+  // Sample the mascot’s features from the existing wordmark in its design coordinates.
+  g.save();
+  g.scale(2.72, 2.72);
+  g.translate(-169, -183);
+  function piece(path, x = 0, y = 0) {
+    g.save();
+    g.translate(x, y);
+    g.clip(new Path2D(path));
+    g.drawImage(logo, 0, 0, 990, 396.5);
+    g.restore();
+  }
+  g.save();
+  g.translate(0, 157);
+  g.scale(1, blink);
+  g.translate(0, -157);
+  piece(
+    "M33 163 Q59 79 131 105 Q158 108 179 132 Q192 85 248 76 Q290 70 318 99 Q304 126 280 129 L181 154 L81 169 Q55 174 33 163Z",
+  );
+  for (const [x, y] of [
+    [132, 180],
+    [230, 151],
+  ]) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(-0.22);
+    g.scale(1.06, 1);
+    g.shadowColor = "#260d3daa";
+    g.shadowBlur = 14;
+    g.shadowOffsetY = 9;
+    ring(0, 0, 51, "#fff", "#250d32", 1.6);
+    g.clip();
+    g.shadowBlur = 0;
+    g.shadowOffsetY = 0;
+    g.translate(dx * 10, dy * 10);
+    g.rotate(0.22);
+    g.drawImage(logo, -x, -y, 990, 396.5);
+    g.restore();
+  }
+  g.restore();
+  let y = 4 * Math.sin(t * 3);
+  piece(
+    "M124 264 C130 242 153 219 176 214 Q191 205 201 209 Q222 198 245 211 Q262 216 264 229 C259 268 226 291 188 295 Q145 302 124 264Z",
+    dx * 3,
+    y,
+  );
+  g.restore();
+  sparkle(-241, -269, 47 + 9 * Math.sin(4 * t));
+  sparkle(313, 191, 30 + 8 * Math.sin(t * 4));
+  sparkle(284, -274, 20);
+}
+let x, y, tx, ty, last, begin, dodges, caught, raf, introSize, escapeAt, px, py;
+function resetBall() {
+  intro.hidden = false;
+  $("#home").inert = true;
+  document.body.style.overflow = "hidden";
+  x = tx = innerWidth * 0.5;
+  y = ty = innerHeight * 0.477;
+  px = x;
+  py = y;
+  begin = last = performance.now();
+  dodges = 0;
+  caught = false;
+  escapeAt = 0;
+  handHome();
+  talk.textContent = "抓住我！";
+  cancelAnimationFrame(raf);
+  animateBall(last);
+}
+function animateBall(now) {
+  const dt = Math.min(0.05, (now - last) / 1000),
+    t = (now - begin) / 1000;
+  last = now;
+  if (intro.hidden || caught) return;
+  if (!caught && !reduce && !hand.hidden) {
+    lean *= Math.exp(-dt * 11);
+    positionHand(handX, handY);
+  }
+  const m = Math.min(innerWidth, innerHeight);
+  let z = reduce ? 1 : 1 + 0.54 * Math.exp(-4 * t) * Math.cos(t * 6);
+  introSize = Math.min(innerWidth * 0.63, m * (dodges ? 0.6 : 0.86)) * z;
+  x += (tx - x) * (1 - Math.exp(-dt * 8));
+  y += (ty - y) * (1 - Math.exp(-dt * 8));
+  const cy = y + (reduce ? 0 : m * 0.019 * Math.sin(t * 2.7)),
+    turn = reduce ? 0 : Math.sin(t * 1.75) * 6 + (x - tx) * 0.032;
+  ball.style.width = introSize + "px";
+  ball.style.transform =
+    "translate(" +
+    (x - introSize / 2) +
+    "px," +
+    (cy - introSize / 2) +
+    "px) rotate(" +
+    turn +
+    "deg) scale(" +
+    (caught ? 0.83 : 1) +
+    ")";
+  talk.style.left = Math.min(innerWidth * 0.75, x + introSize * 0.33) + "px";
+  talk.style.top = Math.max(130, cy - introSize * 0.28) + "px";
+  if (logo.naturalWidth)
+    drawBall(
+      reduce ? 0 : t,
+      Math.tanh((px - x) / 210),
+      Math.tanh((py - cy) / 210),
+      reduce
+        ? 1
+        : Math.max(0.038, Math.min(1, Math.abs(((t + 0.92) % 3) - 1.5) * 10)),
     );
+  raf = requestAnimationFrame(animateBall);
+}
+intro.addEventListener("pointermove", (e) => {
+  if (caught) return;
+  px = e.clientX;
+  py = e.clientY;
+  lean = reduce
+    ? 0
+    : Math.max(-13, Math.min(13, lean * 0.58 + (px - handX) * 0.2));
+  handX = px;
+  handY = py;
+  hand.hidden = false;
+  positionHand(px, py);
+  if (
+    caught ||
+    reduce ||
+    e.pointerType !== "mouse" ||
+    dodges >= 2 ||
+    performance.now() - begin < 600 ||
+    performance.now() - escapeAt < 540 ||
+    e.buttons
+  )
+    return;
+  if (Math.hypot(px - x, py - y) < introSize * 0.48) {
+    escapeAt = performance.now();
+    tx =
+      innerWidth *
+      (x < innerWidth * 0.49
+        ? 0.72
+        : x > innerWidth * 0.51
+          ? 0.28
+          : px > x
+            ? 0.28
+            : 0.72);
+    ty = innerHeight * (dodges ? 0.4 : 0.59);
+    talk.textContent = ["差一点！", "再试试？"][dodges++];
   }
-  update(false);
-  function start(hover) {
-    stop();
-    if (!video.src) video.src = entry.preview;
-    active = { video, update, hover };
-    update(true);
-    video.play().catch(() => {
-      if (active?.video === video) {
-        stop();
-        button.title = "无法播放，请打开模板查看";
-      }
+});
+function enter(skip = false) {
+  if (caught) return;
+  caught = true;
+  cancelAnimationFrame(raf);
+  const reveal = () => {
+    intro.hidden = true;
+    home.inert = false;
+    document.body.style.overflow = "";
+    intro.classList.remove("pulling");
+    for (const e of [talk, $("#hint"), intro]) e.style.opacity = "";
+    if (!gallery.children.length) render();
+  };
+  if (reduce || skip) {
+    reveal();
+    return;
+  }
+  intro.classList.add("pulling");
+  hand.hidden = false;
+  const bounds = ball.getBoundingClientRect();
+  const bx = bounds.left + bounds.width / 2,
+    by = bounds.top + bounds.height / 2;
+  const angle =
+    (Math.atan2(
+      new DOMMatrix(getComputedStyle(ball).transform).b,
+      new DOMMatrix(getComputedStyle(ball).transform).a,
+    ) *
+      180) /
+    pi;
+  const side = handX > innerWidth - hand.offsetWidth * 0.74 ? -1 : 1;
+  const size = hand.offsetWidth,
+    start = performance.now(),
+    tilt = lean;
+  const smooth = (v) => {
+    v = Math.max(0, Math.min(1, v));
+    return v * v * (3 - 2 * v);
+  };
+  // Keep the same fingertip as the pivot. Slide the globe under the palm while the wrist pulls back.
+  function pull(now) {
+    const t = now - start;
+    const reach = smooth(t / 185),
+      gather = smooth((t - 85) / 560),
+      tuck = smooth((t - 555) / 295);
+    const retreat = Math.pow(Math.max(0, (t - 580) / 450), 2.2);
+    const u =
+      handX +
+      (bx - handX - side * 0.26 * size) * reach +
+      side * size * (tuck * 0.25 + retreat * 0.85);
+    const v =
+      handY +
+      (by - handY - 0.34 * size) * reach +
+      size * (tuck * 0.22 + retreat * 3.9);
+    const rot = tilt * (1 - reach) - reach * 10 + 21 * tuck;
+    hand.style.transform =
+      "translate(" +
+      u +
+      "px," +
+      v +
+      "px) scaleX(" +
+      side +
+      ") rotate(" +
+      rot +
+      "deg) translate(-18%,-4%)";
+    const ax = bx + (u + side * 0.29 * size - bx) * gather,
+      ay = by + (v + size * 0.54 - by) * gather;
+    const width =
+      (introSize * (1 - gather) * (1 + 0.045 * Math.sin(pi * reach)) +
+        size * 0.91 * gather) *
+      (1 - 0.98 * tuck);
+    ball.style.transform =
+      "translate(" +
+      (ax - introSize / 2) +
+      "px," +
+      (ay - introSize / 2) +
+      "px) rotate(" +
+      (angle + side * (gather * 24 + tuck * 28)) +
+      "deg) scale(" +
+      width / introSize +
+      ")";
+    talk.style.opacity = $("#hint").style.opacity = 1 - smooth(t / 135);
+    if (t >= 790 && !gallery.children.length) render();
+    intro.style.opacity = 1 - smooth((t - 815) / 230);
+    if (t < 1050) raf = requestAnimationFrame(pull);
+    else reveal();
+  }
+  raf = requestAnimationFrame(pull);
+}
+ball.onpointerdown = (e) => {
+  if (e.button === 0 && !caught && !intro.hidden) {
+    handX = e.clientX;
+    handY = e.clientY;
+    enter();
+  }
+};
+ball.onclick = () => enter();
+$("#skip").onclick = () => enter(true);
+addEventListener("resize", () => {
+  if (!intro.hidden && !caught) resetBall();
+});
+
+const gallery = $("#gallery"),
+  filters = $("#filters"),
+  home = $("#home"),
+  search = $("input[type=search]");
+let page = "A",
+  group = "全部",
+  favorites = false,
+  selected = items[0],
+  results = [],
+  hovered,
+  likes = new Set();
+const picked = new Set();
+const tagsOf = (i) => [...i.media, ...i.tags];
+function tagMenu(base) {
+  const menu = html("details", "chooser"),
+    title = html("summary", "", picked.size ? "筛选 · " + picked.size : "筛选");
+  title.title = "按素材和动作筛选";
+  const panel = html("div", "choices");
+  const labels = [...new Set(base.flatMap(tagsOf).concat([...picked]))];
+  for (const tag of ["不限", ...labels]) {
+    const active = tag === "不限" ? !picked.size : picked.has(tag);
+    const b = button(active ? "chosen" : "", tag, () => {
+      if (tag === "不限") picked.clear();
+      else if (!picked.delete(tag)) picked.add(tag);
+      render();
+      const reopened = $(".chooser");
+      reopened.open = true;
+      Array.from(reopened.querySelectorAll("button"))
+        .find((x) => x.textContent === tag)
+        ?.focus({ preventScroll: true });
     });
+    b.setAttribute("aria-pressed", active);
+    b.disabled =
+      tag !== "不限" &&
+      !active &&
+      !results.some((i) => tagsOf(i).includes(tag));
+    panel.append(b);
   }
+  menu.append(title, panel);
+  return menu;
+}
+document.addEventListener("pointerdown", (e) => {
+  const menu = $(".chooser");
+  if (menu && !menu.contains(e.target)) menu.open = false;
+});
+const groups = [
+  "全部",
+  ...new Set(items.flatMap((i) => [i.group, ...(i.alsoIn || [])])),
+];
+try {
+  likes = new Set(JSON.parse(localStorage.motionLikes || "[]"));
+} catch {}
+const html = (tag, cls, text) => {
+  let el = document.createElement(tag);
+  el.className = cls;
+  if (text) el.textContent = text;
+  return el;
+};
+const button = (cls, text, fn) => {
+  const b = html("button", cls, text);
+  b.onclick = fn;
+  return b;
+};
+function save(i) {
+  const b = button("save", "", () => {
+    if (likes.has(i.id)) likes.delete(i.id);
+    else likes.add(i.id);
+    try {
+      localStorage.motionLikes = JSON.stringify([...likes]);
+    } catch {}
+    document.querySelectorAll(".save").forEach((s) => s.sync());
+    if (favorites) render();
+    syncFav();
+  });
+  b.sync = () => {
+    let active = likes.has(i.id);
+    b.classList.toggle("active", active);
+    b.textContent = active ? "♥" : "♡";
+    b.setAttribute("aria-label", (active ? "取消收藏" : "收藏") + i.name);
+  };
+  b.sync();
+  return b;
+}
+function go(i) {
+  let a = html("a", "go", "使用模板");
+  a.rel = "noopener";
+  a.target = "_blank";
+  a.href = i.editor;
+  return a;
+}
+function tags(i) {
+  let div = html("div", "labels");
+  div.append(html("span", "tag", i.material), html("span", "tag", i.action));
+  return div;
+}
+function stopHover() {
+  if (!hovered) return;
+  hovered.pause();
+  hovered.removeAttribute("src");
+  hovered.load();
+  hovered = null;
+}
+function video(i) {
+  let v = html("video", "");
+  v.muted = true;
+  v.loop = true;
+  v.playsInline = true;
+  v.poster = "previews/" + i.id + ".jpg";
+  return v;
+}
+function play(v, i) {
+  if (!v.hasAttribute("src")) v.src = i.preview;
+  v.play().catch(() => {});
+}
+let remembered = false,
+  offset = 0;
+try {
+  if (localStorage.dualMode === "C") page = "C";
+} catch {}
+function syncFav() {
+  const f = $("#favs");
+  f.classList.toggle("active", favorites);
+  f.setAttribute("aria-pressed", favorites);
+  f.textContent = favorites ? "♥" : "♡";
+  f.title = "我的收藏 · " + likes.size;
+  if (likes.size) f.append(html("small", "", likes.size));
+}
+function card(i, pos) {
+  const el = html("article", "card");
+  el.dataset.id = i.id;
+  el.style.setProperty("--tone", ["#ff74c4", "#97ff55", "#c5a0ff"][pos % 3]);
+  const v = video(i);
+  let cover = button("media", "", () => {
+    selected = i;
+    offset = v.currentTime;
+    switchTo("C");
+  });
+  cover.setAttribute("aria-label", "在工作台查看" + i.name);
+  cover.append(
+    v,
+    html("span", "play", "▶"),
+    html("span", "lift", "工作台看大图 ↗"),
+  );
   cover.onpointerenter = (e) => {
-    if (e.pointerType === "mouse" && !reduced.matches && !active)
-      hoverTimer = setTimeout(() => start(true), 250);
+    if (e.pointerType === "mouse" && !reduce) {
+      stopHover();
+      hovered = v;
+      play(v, i);
+    }
   };
   cover.onpointerleave = () => {
-    clearTimeout(hoverTimer);
-    if (active?.video === video && active.hover) stop();
+    if (v === hovered) stopHover();
   };
-  cover.onclick = () => (active?.video === video ? stop() : start(false));
-  entries.set(entry.id, card);
-}
-function filter() {
-  stop();
-  const words = search.value.trim().toLowerCase().split(/\s+/);
-  const inScope = catalog.filter((e) => belongs(e, category));
-  for (const tab of nav.children)
-    tab.setAttribute("aria-pressed", String(tab.textContent === category));
-  const matches = (e) =>
-    words.every((word) =>
-      [
-        e.name,
-        e.description,
-        e.keywords,
-        e.goal,
-        e.material,
-        e.action,
-        e.mood,
-        e.keep,
-        ...e.cues,
-        ...e.media,
-        e.group,
-        ...(e.alsoIn || []),
-        ...e.tags,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(word),
-    ) && [...selected].every((t) => tagsOf(e).includes(t));
-  const results = inScope.filter(matches);
-  for (const button of $("#sub").children) {
-    const tag = button.textContent;
-    const reset = button === button.parentNode.firstElementChild;
-    button.hidden = !reset && !inScope.some((e) => tagsOf(e).includes(tag));
-    button.disabled =
-      !reset &&
-      !selected.has(tag) &&
-      !results.some((e) => tagsOf(e).includes(tag));
-    button.setAttribute(
-      "aria-pressed",
-      String(reset ? !selected.size : selected.has(tag)),
-    );
+  el.append(cover, save(i));
+  let text = html("div", "copy"),
+    foot = html("div", "foot");
+  foot.append(tags(i), go(i));
+  text.append(html("h2", "", i.name), html("p", "", i.description), foot);
+  el.append(text);
+  if (remembered && selected === i) {
+    el.classList.add("recent");
+    cover.append(html("span", "recentLabel", "刚刚看过"));
   }
-  results.sort((a, b) =>
-    category === "全部"
-      ? 0
-      : Number(a.group !== category) - Number(b.group !== category),
-  );
-  cards.replaceChildren(...results.map((e) => entries.get(e.id)));
-  $("#filters summary").textContent = selected.size
-    ? "已筛选 · " + [...selected].join(" / ")
-    : "按素材和动作筛选";
-  empty.hidden = results.length > 0;
-  empty.querySelector("h2").textContent = "没有找到匹配的动效";
-  $("#count").textContent = "共 " + results.length + " 个动效模板";
+  return el;
 }
-empty.querySelector("button").onclick = () => {
-  search.value = "";
-  category = "全部";
-  selected.clear();
-  filter();
-  search.focus();
+function next(k) {
+  if (!results.length) return;
+  selected =
+    results[(results.indexOf(selected) + k + results.length) % results.length];
+  offset = 0;
+  render();
+}
+function stage(root) {
+  root.replaceChildren();
+  const i = selected,
+    box = html("div", "stage"),
+    info = html("div", "info"),
+    head = html("div", "row"),
+    movie = html("div", "player"),
+    v = video(i),
+    controls = html("div", "control");
+  const pp = button("", "▶", () => (v.paused ? play(v, i) : v.pause())),
+    range = html("input", ""),
+    time = html("time", "", "0.0s");
+  range.type = "range";
+  range.min = 0;
+  range.max = 1000;
+  range.value = 0;
+  range.setAttribute("aria-label", "预览进度");
+  range.oninput = () => {
+    v.pause();
+    if (v.duration) v.currentTime = (v.duration * range.value) / 1000;
+  };
+  v.ontimeupdate = () => {
+    range.value = (1000 * v.currentTime) / v.duration || 0;
+    time.textContent = v.currentTime.toFixed(1) + "s";
+  };
+  v.onplay = () => (pp.textContent = "Ⅱ");
+  v.onpause = () => (pp.textContent = "▶");
+  v.onclick = pp.onclick;
+  const prev = button("skip", "❮", () => next(-1)),
+    after = button("skip", "❯", () => next(1));
+  prev.title = "上一个 ←";
+  after.title = "下一个 →";
+  pp.title = "播放 / 暂停 · 空格";
+  prev.disabled = after.disabled = results.length < 2;
+  controls.append(pp, range, time, prev, after);
+  if (offset > 0) {
+    const start = offset;
+    v.onloadedmetadata = () => {
+      v.currentTime = Math.min(start, v.duration - 0.05);
+    };
+  }
+  movie.append(v, controls);
+  head.append(html("h2", "", i.name), save(i));
+  info.append(
+    head,
+    tags(i),
+    html("p", "", i.description),
+    html("h4", "", "适合用在"),
+    html("p", "", i.goal),
+    html("h4", "", "输出画幅"),
+    html("p", "", i.canvas),
+    html("div", "tip", i.risk),
+    go(i),
+  );
+  box.append(movie, info);
+  root.append(box);
+  play(v, i);
+}
+function render() {
+  stopHover();
+  document.body.dataset.mode = page;
+  document.querySelectorAll("nav button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.page === page);
+    b.setAttribute("aria-pressed", b.dataset.page === page);
+  });
+  syncFav();
+  const words = search.value.toLowerCase().trim().split(/\s+/);
+  let base = items.filter(
+    (i) =>
+      (!favorites || likes.has(i.id)) &&
+      words.every((w) =>
+        [
+          i.name,
+          i.description,
+          i.goal,
+          i.group,
+          i.material,
+          i.keywords,
+          ...i.tags,
+          ...i.cues,
+          ...i.media,
+          i.action,
+          i.mood,
+          i.keep,
+          ...(i.alsoIn || []),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(w),
+      ),
+  );
+  const inGroup = (i, s) =>
+    s === "全部" || i.group === s || i.alsoIn?.includes(s);
+  const scope = base.filter((i) => inGroup(i, group));
+  results = scope.filter((i) =>
+    [...picked].every((t) => tagsOf(i).includes(t)),
+  );
+  filters.replaceChildren();
+  for (const s of groups) {
+    let b = button(s === group ? "on" : "", s, () => {
+      group = s;
+      picked.clear();
+      render();
+    });
+    if (page === "C")
+      b.append(
+        html("small", "", String(base.filter((i) => inGroup(i, s)).length)),
+      );
+    filters.append(b);
+  }
+  filters.append(tagMenu(scope));
+  filters.append(
+    html("b", "", page === "C" ? "动效分类" : "共 " + results.length + " 个"),
+  );
+  gallery.querySelectorAll("video").forEach((v) => v.pause());
+  gallery.replaceChildren();
+  if (!results.length) {
+    const empty = html("div", "empty");
+    empty.append(
+      html(
+        "h2",
+        "",
+        favorites && !likes.size
+          ? "点一下爱心，把喜欢的动效放在这里"
+          : "没有找到匹配的动效",
+      ),
+      button("", "查看全部", () => {
+        favorites = false;
+        search.value = "";
+        group = "全部";
+        picked.clear();
+        render();
+      }),
+    );
+    gallery.append(empty);
+    return;
+  }
+  if (!results.includes(selected)) {
+    selected = results[0];
+    offset = 0;
+    remembered = false;
+  }
+  if (page === "C") {
+    const root = html("div", "viewer"),
+      thumbs = html("div", "thumbs");
+    gallery.append(root, thumbs);
+    stage(root);
+    const rail = html("div", "rail");
+    rail.append(
+      html(
+        "strong",
+        "",
+        "动效预览  ·  " +
+          (results.indexOf(selected) + 1) +
+          " / " +
+          results.length,
+      ),
+      html("span", "", "←  →  切换动效　　 空格  播放 / 暂停　　 Esc  回画廊"),
+    );
+    gallery.insertBefore(rail, thumbs);
+    results.forEach((i) => {
+      let t = button("thumb" + (selected === i ? " on" : ""), i.name, () => {
+        selected = i;
+        offset = 0;
+        render();
+      });
+      let img = new Image();
+      img.src = "previews/" + i.id + ".jpg";
+      t.prepend(img);
+      thumbs.append(t);
+    });
+    const active = thumbs.querySelector(".on");
+    if (active)
+      thumbs.scrollLeft =
+        active.offsetLeft - thumbs.clientWidth / 2 + active.clientWidth / 2;
+  } else gallery.append(...results.map(card));
+}
+search.oninput = () => {
+  offset = 0;
+  render();
 };
-search.oninput = filter;
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stop();
+$("#favs").onclick = () => {
+  favorites = !favorites;
+  render();
+};
+function switchTo(p) {
+  if (p === page) return;
+  if (page === "C") {
+    remembered = true;
+    offset = $(".player video")?.currentTime || 0;
+  }
+  page = p;
+  try {
+    localStorage.dualMode = p;
+  } catch {}
+  render();
+  scrollTo(0, 0);
+  if (p === "A") {
+    const recent = $(".recent");
+    if (recent && recent.getBoundingClientRect().bottom > innerHeight)
+      recent.scrollIntoView({ block: "center" });
+  }
+  if (!reduce)
+    gallery.animate(
+      [
+        { opacity: 0.45, transform: "translateY(12px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      280,
+    );
+}
+document
+  .querySelectorAll("nav button")
+  .forEach((b) => (b.onclick = () => switchTo(b.dataset.page)));
+$(".brand").onclick = () => {
+  stopHover();
+  gallery.querySelectorAll("video").forEach((v) => v.pause());
+  gallery.replaceChildren();
+  scrollTo(0, 0);
+  resetBall();
+};
+addEventListener("keydown", (e) => {
+  if (!intro.hidden) {
+    if (e.key === "Escape") enter(true);
+    return;
+  }
+  if (e.key === "Escape" && $(".chooser")?.open) {
+    $(".chooser").open = false;
+    return;
+  }
+  if (e.target.type === "search" || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "/") {
+    e.preventDefault();
+    search.focus();
+    return;
+  }
+  if (page === "C") {
+    if (e.key === "Escape") switchTo("A");
+    if (e.target.type === "range") return;
+    if (["ArrowRight", "ArrowLeft"].includes(e.key)) {
+      e.preventDefault();
+      next(e.key === "ArrowRight" ? 1 : -1);
+    }
+    if (
+      e.code === "Space" &&
+      results.length &&
+      !(
+        e.target.tagName === "BUTTON" &&
+        e.target.matches(":focus-visible") &&
+        !e.target.dataset.page
+      )
+    ) {
+      e.preventDefault();
+      $(".control button").click();
+    }
+  }
 });
-filter();
+resetBall();
 
 </script>
-</body></html>

@@ -1,0 +1,59 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --black: #20152e;
+  --yellow: #ffed27;
+  --pink: #ff68d9;
+  --paper: #fffdf7;
+  --green: #87ff55;
+  --border: 2.5px solid var(--black);
+  color: var(--black);
+  font:
+    16px -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(
+    172deg,
+    #8b74ff 5%,
+    #ad89f7 28%,
+    #ffc68e 62%,
+    #ff9917 81%,
+    #ff632c
+  );
+}
+body:before,
+body:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+body:before {
+  background: radial-gradient(circle, #ffec44 2.5px, transparent 3px) 0 0/20px
+    20px;
+  mask-image: radial-gradient(
+    ellipse 55% 39% at 85% 0,
+    #000 17%,
+    transparent 97%
+  );
+}
+body:after {
+  background: radial-gradient(circle, #64219588 3px, transparent 3.6px) 0 0/16px
+    16px;
+  mask-image: linear-gradient(155deg, transparent 65%, black 107%);
+}
+main {
+  width: min(91%, 1210px);
+  margin: auto;
+  padding: clamp(16px, 3vh, 36px) 0 48px;
+}

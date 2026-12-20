@@ -32,7 +32,7 @@ html = html.replace("__LOGO__", "data:image/png;base64," + logo)
 assert js.count("__SCENES__") == 1
 html = html.replace("<!-- STYLES -->", f"<style>\n{css}</style>")
 eyes = (src / "eyes.html").read_text()
-eyes = eyes.replace("/* THEME */", (src / "library.css").read_text().split("header,")[0])
+eyes = eyes.replace("/* THEME */", (src / "editor-theme.css").read_text())
 eyes = eyes.replace("/* MUX */", (root / "vendor/mediabunny.min.cjs").read_text())
 face_assets = packed[:3] + [b64encode(gzip.compress((root / "vendor/face.task").read_bytes(), mtime=0)).decode()]
 face_js = (src / "face.js").read_text().replace("__FACE_ASSETS__", json.dumps(face_assets))
@@ -41,7 +41,7 @@ eyes = eyes.replace("<html", "<!-- MediaPipe Tasks Vision and Face Landmarker, G
 (root / "eyes.html").write_text(eyes)
 for name in ("report.html", "report-data.html", "mix.html", "focus.html", "doodle.html"):
     editor = (src / name).read_text()
-    editor = editor.replace("/* THEME */", (src / "library.css").read_text().split("header,")[0])
+    editor = editor.replace("/* THEME */", (src / "editor-theme.css").read_text())
     editor = editor.replace("/* MUX */", (root / "vendor/mediabunny.min.cjs").read_text())
     if name == "report.html":
         runtime = (src / "tracker.js").read_text().split("async function loadSegmenter")[0]
@@ -71,7 +71,7 @@ for entry in catalog:
         original = page
 
         page = (src / "match-cut.html").read_text().replace("同构闪切", "纯照片对齐").replace("match-cut-classic.html", "match-cut.html").replace("使用旧版视频、轮廓和两侧大字","使用人像大字与轮廓字幕")
-        page = page.replace("/* THEME */", (src / "library.css").read_text().split("header,")[0])
+        page = page.replace("/* THEME */", (src / "editor-theme.css").read_text())
         page = page.replace("/* MUX */", (root / "vendor/mediabunny.min.cjs").read_text())
         page = page.replace("/* FACE */", face_js)
         objects = ["ort.wasm.min.js", "ort-wasm-simd.wasm", "u2netp.onnx"]
@@ -113,5 +113,6 @@ for entry in catalog:
         assert (root / "previews" / (entry["id"] + "." + ext)).is_file()
 library = library.replace("/* LIBRARY_CSS */", (src / "library.css").read_text(encoding="utf-8"))
 library = library.replace("__CATALOG__", json.dumps(catalog, ensure_ascii=False).replace("<", r"\u003c"))
+library = library.replace("/* GLOBE */", (src / "globe.js").read_text(encoding="utf-8"))
 library = library.replace("// LIBRARY_JS", (src / "library.js").read_text(encoding="utf-8"))
 (root / "index.html").write_text(library, encoding="utf-8")
