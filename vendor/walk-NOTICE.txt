@@ -1,0 +1,6 @@
+walk-multi.tflite — Google MediaPipe Selfie Multiclass, Apache License 2.0 (see LICENSE).
+Unmodified model from https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+
+Walk preview only: edited, cropped and captioned from Pexels video 13518524.
+https://www.pexels.com/video/a-man-walking-on-the-street-13518524/
+https://www.pexels.com/license/

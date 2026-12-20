@@ -39,7 +39,7 @@ face_js = (src / "face.js").read_text().replace("__FACE_ASSETS__", json.dumps(fa
 eyes = eyes.replace("/* FACE */", face_js)
 eyes = eyes.replace("<html", "<!-- MediaPipe Tasks Vision and Face Landmarker, Google.\n" + license_text + "\n-->\n<html", 1)
 (root / "eyes.html").write_text(eyes)
-for name in ("report.html", "report-data.html", "mix.html", "focus.html", "doodle.html"):
+for name in ("walk.html", "report.html", "report-data.html", "mix.html", "focus.html", "doodle.html"):
     editor = (src / name).read_text()
     editor = editor.replace("/* THEME */", (src / "editor-theme.css").read_text())
     editor = editor.replace("/* MUX */", (root / "vendor/mediabunny.min.cjs").read_text())

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <link rel="icon" href="assets/library.png" /><title>走过染色 · 动效库</title>
+  <style>
+    /* THEME */
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    header {
+      font-weight: 900;
+      margin: 8px 0 26px;
+    }
+    header a,
+    button,
+    .button,
+    .tag {
+      border: var(--border);
+      background: var(--paper);
+      border-radius: 40px;
+      padding: 10px 20px;
+      font: inherit;
+      font-weight: 900;
+      box-shadow: 3px 4px var(--black);
+    }
+    section {
+      display: grid;
+      grid-template-columns: 1fr 335px;
+      gap: 25px;
+    }
+    article,
+    aside {
+      background: var(--paper);
+      border: 3px solid;
+      border-radius: 25px;
+      padding: 24px;
+      box-shadow: 6px 7px var(--black);
+    }
+    article {
+      background: #21192c;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+      padding: 10px;
+      min-width: 0;
+      height: min(73vh, 710px);
+    }
+    video,
+    canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      position: absolute;
+      inset: 0;
+    }
+    aside {
+      align-self: start;
+      padding: 32px 23px;
+    }
+    h1 {
+      font-size: 44px;
+      margin: 16px 0 8px;
+      letter-spacing: -2px;
+    }
+    .tag {
+      font-size: 13px;
+      background: var(--pink);
+      display: inline-block;
+      transform: rotate(-4deg);
+      padding: 5px 13px;
+    }
+    p {
+      line-height: 1.65;
+      font-size: 14px;
+      margin: 0 0 24px;
+    }
+    button,
+    .button {
+      cursor: pointer;
+      background: var(--yellow);
+      display: block;
+      text-align: center;
+      width: 100%;
+      padding: 14px;
+      margin: 14px 0;
+    }
+    button:hover,
+    .button:hover,
+    header a:hover {
+      transform: translateY(-2px);
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+    label {
+      display: block;
+      font-weight: 850;
+      margin: 26px 0 4px;
+    }
+    input {
+      font: inherit;
+      font-size: 20px;
+      width: 100%;
+      padding: 12px;
+      border: var(--border);
+      border-radius: 12px;
+      background: white;
+    }
+    #save {
+      background: var(--green);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    small {
+      display: block;
+      line-height: 1.7;
+      color: #584962;
+    }
+    #status {
+      margin: 18px 0 8px;
+      font-size: 14px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 800px) {
+      section {
+        grid-template-columns: 1fr;
+      }
+      article {
+        height: 50vh;
+      }
+    }
+  </style>
+  <main>
+    <header><a href="./index.html">← 返回动效库</a>花字动效 / WALK</header>
+    <section>
+      <article>
+        <video
+          playsinline
+          autoplay
+          muted
+          loop
+          controls
+          src="previews/walk.mp4"
+        ></video
+        ><canvas hidden></canvas>
+      </article>
+      <aside>
+        <span class="tag">人物 × 花字</span>
+        <h1>走过染色</h1>
+        <p>人从字前走过，身后的字随脚步变黄。</p>
+        <input type="file" accept="video/*" hidden id="file" /><button
+          id="pick"
+        >
+          ＋ 选择走路视频
+        </button>
+        <label for="title">画面文字</label
+        ><input
+          id="title"
+          maxlength="12"
+          value="转个弯"
+          placeholder="输入短句"
+        />
+        <div id="status" role="status">示例播放中，可直接拖入视频</div>
+        <a hidden class="button" id="save" download="走过染色.mp4"
+          >下载无声 MP4 ↓</a
+        >
+        <small
+          >适合主角明确、横向走动的单镜头。最长 12 秒，建议 3–6 个字。使用桌面
+          Chrome，本机处理。</small
+        >
+      </aside>
+    </section>
+  </main>
+  <script>
+    /* MUX */
+  </script>
+  <script type="module" src="src/walk.js"></script>
+</html>
