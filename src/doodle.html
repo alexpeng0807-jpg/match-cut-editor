@@ -318,8 +318,13 @@
         <input type="file" accept="video/*" hidden id="file" />
         <small id="status" role="status">当前是示例视频</small>
         <div id="penTools">
+          <div class="row" id="steps">
+            <button id="prevInk">上一帧</button
+            ><button id="nextInk">下一帧</button>
+          </div>
           <div class="row" id="pinMode">
-            <button id="fixedInk">固定在画面</button
+            <button id="objectInk">跟物体</button
+            ><button id="fixedInk">固定画面</button
             ><button id="followInk">跟随人物</button>
           </div>
           <div class="row">
@@ -965,6 +970,7 @@
     }
     /* PERSON */
     /* INK */
+    /* OBJECT */
     function matcher(box, initial) {
       const w = Math.abs(box.w),
         h = Math.abs(box.h),
@@ -1008,7 +1014,11 @@
         return dot / (N * sd);
       }
       if (sample(initial, state, ref) < 0)
-        throw Error("请框选画面内有明暗细节的区域");
+        throw Error(
+          p.pen
+            ? "请在轮廓或纹理清楚的物体上画。"
+            : "请框选画面内有明暗细节的区域",
+        );
       return (data) => {
         let best = -1,
           win = state;
@@ -1174,7 +1184,7 @@
         paintInk(
           p.ink,
           f,
-          Math.floor(f / 3) +
+          (p.ink.object && p.ink.auto ? f : Math.floor(f / 3)) +
             (!raf && !document.querySelector("main").inert ? inkTick : 0),
         );
       else p.layers.forEach((l) => sticker(l, f));
@@ -1204,11 +1214,19 @@
       if (p.pen) {
         $("msg").textContent = !p.ink?.strokes.length
           ? "在画面上画第一笔"
-          : p.ink.auto
-            ? visibleAt(p.ink, p.f)
-              ? "手绘 · 跟随人物"
-              : "未识别到人物"
-            : "手绘 · 位置固定，线条在动";
+          : p.ink.object && p.ink.auto
+            ? p.ink.pending
+              ? "点播放，自动跟踪物体"
+              : visibleAt(p.ink, p.f)
+                ? "手绘 · 跟物体"
+                : p.f < p.ink.anchor[0]
+                  ? "还没到落笔帧"
+                  : "物体跟踪结束"
+            : p.ink.auto
+              ? visibleAt(p.ink, p.f)
+                ? "手绘 · 跟随人物"
+                : "未识别到人物"
+              : "手绘 · 位置固定，线条在动";
         return;
       }
       $("msg").textContent = selecting
@@ -1302,7 +1320,10 @@
       $("j").value = l.jitter;
       inkUI();
     }
+    let videoTick;
     function pause() {
+      if (videoTick != null) video?.cancelVideoFrameCallback?.(videoTick);
+      videoTick = null;
       cancelAnimationFrame(raf);
       raf = null;
       video?.pause();
@@ -1313,7 +1334,7 @@
       if (selecting) choose(false);
       pause();
       draw(f);
-      if (video) video.currentTime = p.f / 30;
+      if (video) video.currentTime = (p.f + 0.1) / 30;
     }
     $("play").onclick = async () => {
       if (selecting && $("run").disabled) choose(false);
@@ -1327,17 +1348,22 @@
           pause();
           $("msg").textContent = "浏览器暂停了播放，请再点一次播放";
         });
-      function tick() {
-        let f = video
-          ? Math.floor(video.currentTime * 30)
-          : from + Math.floor((performance.now() - start) * 0.03);
+      function tick(_, metadata) {
+        let f = metadata
+          ? Math.floor(metadata.mediaTime * 30 + 0.001)
+          : video
+            ? Math.floor(video.currentTime * 30)
+            : from + Math.floor((performance.now() - start) * 0.03);
         draw(f);
         if (f >= p.n - 1 || video?.ended) {
           pause();
           if (video) statusText("预览结束，可重播或导出");
           return;
         }
-        raf = requestAnimationFrame(tick);
+        if (video?.requestVideoFrameCallback && p.pen && p.ink.object) {
+          videoTick = video.requestVideoFrameCallback(tick);
+          raf = -1;
+        } else raf = requestAnimationFrame(tick);
       }
       $("play").textContent = "暂停";
       if (video) statusText("正在预览 · 满意后可直接导出");
@@ -1492,7 +1518,8 @@
           $("undoTrack").disabled = true;
           $("result").textContent = "";
           const n = Math.max(1, Math.round(Math.min(v.duration, 60) * 30));
-          const keep = p.pen && p.ink && !p.ink.example ? p.ink : null;
+          const keep =
+            p.pen && p.ink && !p.ink.object && !p.ink.example ? p.ink : null;
           p = {
             pen: !!p.pen,
             penColor: p.penColor,
@@ -1518,6 +1545,12 @@
             delete p.ink.ranges;
           }
         }
+        v.addEventListener("ended", () => {
+          if (video === v && raf === -1) {
+            pause();
+            draw(p.n - 1);
+          }
+        });
         v.addEventListener("seeked", () => {
           if (!document.querySelector("main").inert) draw();
         });

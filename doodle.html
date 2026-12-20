@@ -598,8 +598,13 @@ main {
         <input type="file" accept="video/*" hidden id="file" />
         <small id="status" role="status">当前是示例视频</small>
         <div id="penTools">
+          <div class="row" id="steps">
+            <button id="prevInk">上一帧</button
+            ><button id="nextInk">下一帧</button>
+          </div>
           <div class="row" id="pinMode">
-            <button id="fixedInk">固定在画面</button
+            <button id="objectInk">跟物体</button
+            ><button id="fixedInk">固定画面</button
             ><button id="followInk">跟随人物</button>
           </div>
           <div class="row">
@@ -1823,14 +1828,19 @@ async function prepareMotion() {
   main.inert = true;
   abort = false;
   $("cancelTrack").hidden = false;
-  $("msg").textContent = "正在识别人物…";
-  statusText("正在为人物添加涂鸦…");
+  if (todo[0].object) {
+    $("msg").textContent = "正在跟踪物体…";
+    statusText("正在跟踪物体…");
+  } else {
+    $("msg").textContent = "正在识别人物…";
+    statusText("正在为人物添加涂鸦…");
+  }
   let ok = false,
     report = "";
   try {
     const updates = [];
     for (const l of todo) {
-      const result = await solve(l);
+      const result = l.object ? await solveObject(l) : await solve(l);
       if (abort) {
         report = "已取消跟随计算";
         return false;
@@ -1844,13 +1854,19 @@ async function prepareMotion() {
         sum + l.b - l.a + 1 - l.ranges.reduce((s, [a, b]) => s + b - a + 1, 0),
       0,
     );
-    report = todo.every((l) => l.smart)
-      ? "涂鸦会在没有合适位置时自动退场。"
-      : missing
-        ? "人物跟随已生成。未匹配的 " +
-          missing +
-          " 个图层帧已隐藏，可框选校正。"
-        : "人物跟随已生成。";
+    report = todo[0].object
+      ? "已跟踪 " +
+        todo[0].keys.length +
+        " 帧，其中估算 " +
+        todo[0].estimated.length +
+        " 帧。"
+      : todo.every((l) => l.smart)
+        ? "涂鸦会在没有合适位置时自动退场。"
+        : missing
+          ? "人物跟随已生成。未匹配的 " +
+            missing +
+            " 个图层帧已隐藏，可框选校正。"
+          : "人物跟随已生成。";
     return true;
   } catch (e) {
     report = e.message;
@@ -1877,6 +1893,7 @@ let activePen = null,
 const inkCache = new WeakMap();
 const blankInk = () => ({
   strokes: [],
+  object: true,
   kind: 1,
   keys: [[0, 180, 320, 100, 0]],
   a: 0,
@@ -2017,14 +2034,24 @@ function inkUI() {
   $("advanced").hidden = pen;
   $("actions").hidden = pen || !video;
   $("actions").style.display = pen || !video ? "none" : "flex";
-  $("fixedInk").setAttribute("aria-pressed", String(!ink?.auto));
-  $("followInk").setAttribute("aria-pressed", String(!!ink?.auto));
+  $("steps").style.display = video ? "flex" : "none";
+  $("objectInk").setAttribute("aria-pressed", String(!!ink?.object));
+  $("fixedInk").setAttribute(
+    "aria-pressed",
+    String(!ink?.auto && !ink?.object),
+  );
+  $("followInk").setAttribute(
+    "aria-pressed",
+    String(!!ink?.auto && !ink?.object),
+  );
   $("followInk").disabled = !video || !ink?.strokes.length;
   $("undoInk").disabled = !ink?.strokes.length;
   $("penColor").value = p.penColor || "#f82554";
   $("penWidth").value = p.penWidth || 4;
   $("smartNote").textContent = pen
-    ? "在画面上直接画，松手就会动。默认整段保留。"
+    ? ink?.object
+      ? "停在物体清楚的一帧，在它上面画几笔，点播放。"
+      : "在画面上直接画，松手后线条持续变化。"
     : "自动搭配皇冠和闪星，也可以在画面上直接画。";
   $("load").textContent = video
     ? "更换视频"
@@ -2051,21 +2078,33 @@ $("penColor").oninput = (e) => (p.penColor = e.target.value);
 $("penWidth").oninput = (e) => (p.penWidth = +e.target.value);
 function fixInk() {
   const ink = p.ink;
+  ink.object = false;
   ink.auto = false;
   ink.pending = false;
   ink.keys = [[0, 180, 320, 100, 0]];
   delete ink.anchor;
   delete ink.ranges;
 }
-function anchorInk() {
+function anchorInk(frame = p.f) {
   const ink = p.ink;
   const [x, y, w, h] = bounds(ink.strokes.flatMap((s) => s.points));
   ink.margin = [Math.min(w / 2 + 5, 180), Math.min(h / 2 + 5, 320)];
-  ink.anchor = [p.f, x + w / 2, y + h / 2, 100, 0];
+  ink.anchor = [frame, x + w / 2, y + h / 2, 100, 0];
   ink.keys = [ink.anchor];
   ink.auto = ink.pending = ink.placed = ink.customSize = true;
   delete ink.ranges;
 }
+$("prevInk").onclick = () => jump(p.f - 1);
+$("nextInk").onclick = () => jump(p.f + 1);
+$("objectInk").onclick = () => {
+  pause();
+  if (p.ink.object) return;
+  fixInk();
+  p.ink.object = true;
+  if (video && p.ink.strokes.length) anchorInk();
+  inkUI();
+  draw();
+};
 $("fixedInk").onclick = () => {
   pause();
   fixInk();
@@ -2074,7 +2113,9 @@ $("fixedInk").onclick = () => {
 };
 $("followInk").onclick = async () => {
   pause();
-  if (!p.ink.strokes.length || (p.ink.auto && !p.ink.pending)) return;
+  if (!p.ink.strokes.length || (p.ink.auto && !p.ink.object && !p.ink.pending))
+    return;
+  p.ink.object = false;
   if (p.f === p.n - 1) jump(0);
   anchorInk();
   inkUI();
@@ -2083,7 +2124,11 @@ $("followInk").onclick = async () => {
 $("undoInk").onclick = () => {
   pause();
   p.ink.strokes.pop();
-  if (!p.ink.strokes.length) fixInk();
+  if (!p.ink.strokes.length) {
+    const object = p.ink.object;
+    fixInk();
+    p.ink.object = object;
+  } else if (p.ink.object && p.ink.pending) anchorInk(p.ink.anchor[0]);
   inkUI();
   draw();
 };
@@ -2091,9 +2136,14 @@ function penDown(e) {
   if (!e.isPrimary || e.button !== 0 || activePen) return;
   pause();
   if (!p.pen) setMode(true);
-  if (p.ink.example) p.ink = blankInk();
-  if (p.ink.auto && !p.ink.pending && p.ink.ranges && !visibleAt(p.ink, p.f))
-    fixInk();
+  if (p.ink.example) p.ink = { ...blankInk(), object: p.ink.object };
+  if (p.ink.auto && !p.ink.pending && p.ink.ranges && !visibleAt(p.ink, p.f)) {
+    if (p.ink.object) {
+      $("msg").textContent = "画稿在其他帧，回到落笔帧可继续画。";
+      jump(p.ink.anchor[0]);
+      return;
+    } else fixInk();
+  }
   activePen = {
     id: e.pointerId,
     stroke: {
@@ -2133,6 +2183,7 @@ function penEnd(e) {
   if (activePen?.id !== e.pointerId) return;
   if (e.type === "pointerup") penMove(e);
   activePen = null;
+  if (video && p.ink.object && (!p.ink.auto || p.ink.pending)) anchorInk();
   inkUI();
   draw();
 }
@@ -2324,6 +2375,216 @@ function motif(l, f) {
   c.restore();
 }
 
+    // Test for a compact, roughly circular boundary around the user's strokes.
+// Sample radial gradients with a consistent polarity. This preserves the
+// silhouette when the interior is uniform and template correlation is weak.
+function roundTarget(initial, x, y, guess) {
+  const cos = [],
+    sin = [],
+    n = 28;
+  for (let i = 0; i < n; i++) {
+    cos.push(Math.cos((i * 2 * Math.PI) / n));
+    sin.push(Math.sin((i * 2 * Math.PI) / n));
+  }
+  function fit(frame, px, py, r, polarity) {
+    if (px < r + 2 || py < r + 2 || px >= 357 - r || py >= 637 - r) return -1;
+    let score = 0,
+      spokes = 0;
+    for (let i = 0; i < n; i++) {
+      const u = cos[i],
+        v = sin[i];
+      const at = (t) =>
+        frame[Math.round(py + t * v) * 360 + Math.round(px + t * u)];
+      const core = at(r * 0.55),
+        near = at(r - 2),
+        edge = at(r + 1),
+        far = at(r + 3);
+      const grad =
+        polarity > 0 ? Math.max(edge, far) - near : near - Math.min(edge, far);
+      const contrast =
+        polarity > 0 ? Math.max(edge, far) - core : core - Math.min(edge, far);
+      if (grad > 17) spokes++;
+      score +=
+        clamp(grad / 50, -0.36, 1) * 0.69 +
+        clamp(contrast / 55, -0.3, 1) * 0.31;
+    }
+    return (score * 0.83 + spokes * 0.17) / n;
+  }
+  function search(
+    frame,
+    px,
+    py,
+    r,
+    sign,
+    extent,
+    first,
+    penalty = 0.24,
+    launch = false,
+  ) {
+    let best = -Infinity,
+      win;
+    const test = (cx, cy, s) => {
+      const quality = fit(frame, cx, cy, s, sign);
+      const score =
+        quality -
+        (first ? 0.16 : launch ? 0.13 : 0.42) * Math.abs(Math.log(s / r)) -
+        ((first ? 0.22 : penalty) * Math.hypot(cx - px, cy - py)) / extent;
+      if (score > best) {
+        best = score;
+        win = { x: cx, y: cy, radius: s, score: quality, sign };
+      }
+    };
+    const step = Math.max(2, Math.round(r * 0.14));
+    for (let j = -extent; j <= extent; j += step)
+      for (let i = -extent; i <= extent; i += step) {
+        for (
+          let k = first ? 0.6 : 0.8;
+          k <= (first ? 1.65 : launch ? 1.48 : 1.16);
+          k += 0.12
+        )
+          test(Math.round(px + i), Math.round(py + j), Math.round(r * k));
+      }
+    const m = win;
+    for (let i = -step; i <= step; i++)
+      for (let j = -step; j <= step; j++)
+        for (let k = -2; k <= 2; k++)
+          if (m.radius + k >= 5) test(m.x + i, m.y + j, m.radius + k);
+    return win;
+  }
+  const start = [1, -1]
+    .map((sign) =>
+      search(initial, x, y, guess, sign, Math.ceil(guess * 0.55), true),
+    )
+    .sort((a, b) => b.score - a.score)[0];
+  if (start.score < 0.58) return;
+  let prev = initial,
+    m = start,
+    vx = 0,
+    vy = 0,
+    count = 0,
+    miss = 0;
+  return {
+    seed: start,
+    next(frame) {
+      let diff = 0,
+        global = 0;
+      for (let k = 0; k < frame.length; k += 137)
+        global += Math.abs(prev[k] - frame[k]);
+      for (let j = -9; j <= 9; j += 2)
+        for (let i = -9; i <= 9; i += 2) {
+          const k = (m.y + j) * 360 + m.x + i;
+          diff += Math.abs(prev[k] - frame[k]);
+        }
+      prev = frame;
+      if ((global * 137) / frame.length > 38) return;
+      if (diff < 160 && (global * 137) / frame.length < 1.2) return m;
+      const r = m.radius;
+      let win = search(
+        frame,
+        m.x + vx,
+        m.y + vy,
+        r,
+        m.sign,
+        Math.ceil(count ? Math.max(11, r * 1.15) : Math.max(48, r * 2.7)),
+        false,
+        count > 2 ? 0.68 : count ? 0.22 : 0.12,
+        !count,
+      );
+      if (
+        win.score < 0.57 ||
+        (win.score < 0.76 &&
+          (win.x - m.x) * vx + (win.y - m.y) * vy < 0 &&
+          Math.hypot(vx, vy) > 2)
+      ) {
+        const x = m.x + vx,
+          y = m.y + vy;
+        if (
+          !count ||
+          ++miss > 2 ||
+          x < r ||
+          y < r ||
+          x >= 360 - r ||
+          y >= 640 - r
+        )
+          return;
+        let mean = 0;
+        for (let j = -3; j <= 3; j++)
+          for (let i = -3; i <= 3; i++) mean += frame[(y + j) * 360 + x + i];
+        if (Math.abs(mean / 49 - initial[start.y * 360 + start.x]) > 105) return;
+        win = { ...m, x, y, estimated: true };
+      } else miss = 0;
+      const damping = win.estimated
+        ? 1
+        : win.score < 0.68 && Math.hypot(vx, vy) >= r
+          ? 0.65
+          : 1;
+      vx = Math.round((win.x - m.x) * damping);
+      vy = Math.round((win.y - m.y) * damping);
+      m = win;
+      count++;
+      return m;
+    },
+  };
+}
+
+async function solveObject(l) {
+  const [start, x, y] = l.anchor;
+  const [, , w, h] = bounds(l.strokes.flatMap((s) => s.points));
+  const indices = Array.from({ length: l.b - start + 1 }, (_, i) => start + i);
+  const stream = await streamFrames(indices, 360, 640);
+  const keys = [l.anchor],
+    estimated = [];
+  let round, follow;
+  try {
+    for (const f of indices) {
+      if (abort) return;
+      const frame = await stream?.next();
+      if (!frame) await seekVideo(f);
+      const gray = pixels(f, frame);
+      if (f === start) {
+        round = roundTarget(gray, x, y, clamp(Math.max(w, h) * 0.78, 9, 60));
+        if (!round) {
+          const width = Math.max(22, w + 12),
+            height = Math.max(22, h + 12);
+          follow = matcher(
+            { x: x - width / 2, y: y - height / 2, w: width, h: height },
+            gray,
+          );
+        }
+        continue;
+      }
+      if (round) {
+        const m = round.next(gray);
+        if (!m) break;
+        const origin = round.seed,
+          z = m.radius / origin.radius;
+        if (m.estimated) estimated.push(f);
+        keys.push([
+          f,
+          m.x + (x - origin.x) * z,
+          m.y + (y - origin.y) * z,
+          z * 100,
+          0,
+        ]);
+      } else {
+        const m = follow(gray);
+        if (!m) break;
+        keys.push([f, m.x, m.y, m.z * 100, (m.a * 180) / Math.PI]);
+      }
+      if ((f - start) % 6 === 0) {
+        paintInk({ ...l, keys, pending: false, ranges: null }, f, f);
+        statusText("正在跟踪物体 · " + seconds(f));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    }
+  } finally {
+    stream?.close();
+  }
+  if (keys.length === 1 && start < l.b)
+    throw Error("没有跟上物体，请在轮廓清楚时重新画。");
+  return { keys, estimated, ranges: [[start, keys.at(-1)[0]]], pending: false };
+}
+
     function matcher(box, initial) {
       const w = Math.abs(box.w),
         h = Math.abs(box.h),
@@ -2367,7 +2628,11 @@ function motif(l, f) {
         return dot / (N * sd);
       }
       if (sample(initial, state, ref) < 0)
-        throw Error("请框选画面内有明暗细节的区域");
+        throw Error(
+          p.pen
+            ? "请在轮廓或纹理清楚的物体上画。"
+            : "请框选画面内有明暗细节的区域",
+        );
       return (data) => {
         let best = -1,
           win = state;
@@ -2533,7 +2798,7 @@ function motif(l, f) {
         paintInk(
           p.ink,
           f,
-          Math.floor(f / 3) +
+          (p.ink.object && p.ink.auto ? f : Math.floor(f / 3)) +
             (!raf && !document.querySelector("main").inert ? inkTick : 0),
         );
       else p.layers.forEach((l) => sticker(l, f));
@@ -2563,11 +2828,19 @@ function motif(l, f) {
       if (p.pen) {
         $("msg").textContent = !p.ink?.strokes.length
           ? "在画面上画第一笔"
-          : p.ink.auto
-            ? visibleAt(p.ink, p.f)
-              ? "手绘 · 跟随人物"
-              : "未识别到人物"
-            : "手绘 · 位置固定，线条在动";
+          : p.ink.object && p.ink.auto
+            ? p.ink.pending
+              ? "点播放，自动跟踪物体"
+              : visibleAt(p.ink, p.f)
+                ? "手绘 · 跟物体"
+                : p.f < p.ink.anchor[0]
+                  ? "还没到落笔帧"
+                  : "物体跟踪结束"
+            : p.ink.auto
+              ? visibleAt(p.ink, p.f)
+                ? "手绘 · 跟随人物"
+                : "未识别到人物"
+              : "手绘 · 位置固定，线条在动";
         return;
       }
       $("msg").textContent = selecting
@@ -2661,7 +2934,10 @@ function motif(l, f) {
       $("j").value = l.jitter;
       inkUI();
     }
+    let videoTick;
     function pause() {
+      if (videoTick != null) video?.cancelVideoFrameCallback?.(videoTick);
+      videoTick = null;
       cancelAnimationFrame(raf);
       raf = null;
       video?.pause();
@@ -2672,7 +2948,7 @@ function motif(l, f) {
       if (selecting) choose(false);
       pause();
       draw(f);
-      if (video) video.currentTime = p.f / 30;
+      if (video) video.currentTime = (p.f + 0.1) / 30;
     }
     $("play").onclick = async () => {
       if (selecting && $("run").disabled) choose(false);
@@ -2686,17 +2962,22 @@ function motif(l, f) {
           pause();
           $("msg").textContent = "浏览器暂停了播放，请再点一次播放";
         });
-      function tick() {
-        let f = video
-          ? Math.floor(video.currentTime * 30)
-          : from + Math.floor((performance.now() - start) * 0.03);
+      function tick(_, metadata) {
+        let f = metadata
+          ? Math.floor(metadata.mediaTime * 30 + 0.001)
+          : video
+            ? Math.floor(video.currentTime * 30)
+            : from + Math.floor((performance.now() - start) * 0.03);
         draw(f);
         if (f >= p.n - 1 || video?.ended) {
           pause();
           if (video) statusText("预览结束，可重播或导出");
           return;
         }
-        raf = requestAnimationFrame(tick);
+        if (video?.requestVideoFrameCallback && p.pen && p.ink.object) {
+          videoTick = video.requestVideoFrameCallback(tick);
+          raf = -1;
+        } else raf = requestAnimationFrame(tick);
       }
       $("play").textContent = "暂停";
       if (video) statusText("正在预览 · 满意后可直接导出");
@@ -2851,7 +3132,8 @@ function motif(l, f) {
           $("undoTrack").disabled = true;
           $("result").textContent = "";
           const n = Math.max(1, Math.round(Math.min(v.duration, 60) * 30));
-          const keep = p.pen && p.ink && !p.ink.example ? p.ink : null;
+          const keep =
+            p.pen && p.ink && !p.ink.object && !p.ink.example ? p.ink : null;
           p = {
             pen: !!p.pen,
             penColor: p.penColor,
@@ -2877,6 +3159,12 @@ function motif(l, f) {
             delete p.ink.ranges;
           }
         }
+        v.addEventListener("ended", () => {
+          if (video === v && raf === -1) {
+            pause();
+            draw(p.n - 1);
+          }
+        });
         v.addEventListener("seeked", () => {
           if (!document.querySelector("main").inert) draw();
         });

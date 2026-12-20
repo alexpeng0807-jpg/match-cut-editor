@@ -497,14 +497,19 @@ async function prepareMotion() {
   main.inert = true;
   abort = false;
   $("cancelTrack").hidden = false;
-  $("msg").textContent = "正在识别人物…";
-  statusText("正在为人物添加涂鸦…");
+  if (todo[0].object) {
+    $("msg").textContent = "正在跟踪物体…";
+    statusText("正在跟踪物体…");
+  } else {
+    $("msg").textContent = "正在识别人物…";
+    statusText("正在为人物添加涂鸦…");
+  }
   let ok = false,
     report = "";
   try {
     const updates = [];
     for (const l of todo) {
-      const result = await solve(l);
+      const result = l.object ? await solveObject(l) : await solve(l);
       if (abort) {
         report = "已取消跟随计算";
         return false;
@@ -518,13 +523,19 @@ async function prepareMotion() {
         sum + l.b - l.a + 1 - l.ranges.reduce((s, [a, b]) => s + b - a + 1, 0),
       0,
     );
-    report = todo.every((l) => l.smart)
-      ? "涂鸦会在没有合适位置时自动退场。"
-      : missing
-        ? "人物跟随已生成。未匹配的 " +
-          missing +
-          " 个图层帧已隐藏，可框选校正。"
-        : "人物跟随已生成。";
+    report = todo[0].object
+      ? "已跟踪 " +
+        todo[0].keys.length +
+        " 帧，其中估算 " +
+        todo[0].estimated.length +
+        " 帧。"
+      : todo.every((l) => l.smart)
+        ? "涂鸦会在没有合适位置时自动退场。"
+        : missing
+          ? "人物跟随已生成。未匹配的 " +
+            missing +
+            " 个图层帧已隐藏，可框选校正。"
+          : "人物跟随已生成。";
     return true;
   } catch (e) {
     report = e.message;

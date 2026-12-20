@@ -5,6 +5,7 @@ let activePen = null,
 const inkCache = new WeakMap();
 const blankInk = () => ({
   strokes: [],
+  object: true,
   kind: 1,
   keys: [[0, 180, 320, 100, 0]],
   a: 0,
@@ -145,14 +146,24 @@ function inkUI() {
   $("advanced").hidden = pen;
   $("actions").hidden = pen || !video;
   $("actions").style.display = pen || !video ? "none" : "flex";
-  $("fixedInk").setAttribute("aria-pressed", String(!ink?.auto));
-  $("followInk").setAttribute("aria-pressed", String(!!ink?.auto));
+  $("steps").style.display = video ? "flex" : "none";
+  $("objectInk").setAttribute("aria-pressed", String(!!ink?.object));
+  $("fixedInk").setAttribute(
+    "aria-pressed",
+    String(!ink?.auto && !ink?.object),
+  );
+  $("followInk").setAttribute(
+    "aria-pressed",
+    String(!!ink?.auto && !ink?.object),
+  );
   $("followInk").disabled = !video || !ink?.strokes.length;
   $("undoInk").disabled = !ink?.strokes.length;
   $("penColor").value = p.penColor || "#f82554";
   $("penWidth").value = p.penWidth || 4;
   $("smartNote").textContent = pen
-    ? "在画面上直接画，松手就会动。默认整段保留。"
+    ? ink?.object
+      ? "停在物体清楚的一帧，在它上面画几笔，点播放。"
+      : "在画面上直接画，松手后线条持续变化。"
     : "自动搭配皇冠和闪星，也可以在画面上直接画。";
   $("load").textContent = video
     ? "更换视频"
@@ -179,21 +190,33 @@ $("penColor").oninput = (e) => (p.penColor = e.target.value);
 $("penWidth").oninput = (e) => (p.penWidth = +e.target.value);
 function fixInk() {
   const ink = p.ink;
+  ink.object = false;
   ink.auto = false;
   ink.pending = false;
   ink.keys = [[0, 180, 320, 100, 0]];
   delete ink.anchor;
   delete ink.ranges;
 }
-function anchorInk() {
+function anchorInk(frame = p.f) {
   const ink = p.ink;
   const [x, y, w, h] = bounds(ink.strokes.flatMap((s) => s.points));
   ink.margin = [Math.min(w / 2 + 5, 180), Math.min(h / 2 + 5, 320)];
-  ink.anchor = [p.f, x + w / 2, y + h / 2, 100, 0];
+  ink.anchor = [frame, x + w / 2, y + h / 2, 100, 0];
   ink.keys = [ink.anchor];
   ink.auto = ink.pending = ink.placed = ink.customSize = true;
   delete ink.ranges;
 }
+$("prevInk").onclick = () => jump(p.f - 1);
+$("nextInk").onclick = () => jump(p.f + 1);
+$("objectInk").onclick = () => {
+  pause();
+  if (p.ink.object) return;
+  fixInk();
+  p.ink.object = true;
+  if (video && p.ink.strokes.length) anchorInk();
+  inkUI();
+  draw();
+};
 $("fixedInk").onclick = () => {
   pause();
   fixInk();
@@ -202,7 +225,9 @@ $("fixedInk").onclick = () => {
 };
 $("followInk").onclick = async () => {
   pause();
-  if (!p.ink.strokes.length || (p.ink.auto && !p.ink.pending)) return;
+  if (!p.ink.strokes.length || (p.ink.auto && !p.ink.object && !p.ink.pending))
+    return;
+  p.ink.object = false;
   if (p.f === p.n - 1) jump(0);
   anchorInk();
   inkUI();
@@ -211,7 +236,11 @@ $("followInk").onclick = async () => {
 $("undoInk").onclick = () => {
   pause();
   p.ink.strokes.pop();
-  if (!p.ink.strokes.length) fixInk();
+  if (!p.ink.strokes.length) {
+    const object = p.ink.object;
+    fixInk();
+    p.ink.object = object;
+  } else if (p.ink.object && p.ink.pending) anchorInk(p.ink.anchor[0]);
   inkUI();
   draw();
 };
@@ -219,9 +248,14 @@ function penDown(e) {
   if (!e.isPrimary || e.button !== 0 || activePen) return;
   pause();
   if (!p.pen) setMode(true);
-  if (p.ink.example) p.ink = blankInk();
-  if (p.ink.auto && !p.ink.pending && p.ink.ranges && !visibleAt(p.ink, p.f))
-    fixInk();
+  if (p.ink.example) p.ink = { ...blankInk(), object: p.ink.object };
+  if (p.ink.auto && !p.ink.pending && p.ink.ranges && !visibleAt(p.ink, p.f)) {
+    if (p.ink.object) {
+      $("msg").textContent = "画稿在其他帧，回到落笔帧可继续画。";
+      jump(p.ink.anchor[0]);
+      return;
+    } else fixInk();
+  }
   activePen = {
     id: e.pointerId,
     stroke: {
@@ -261,6 +295,7 @@ function penEnd(e) {
   if (activePen?.id !== e.pointerId) return;
   if (e.type === "pointerup") penMove(e);
   activePen = null;
+  if (video && p.ink.object && (!p.ink.auto || p.ink.pending)) anchorInk();
   inkUI();
   draw();
 }
