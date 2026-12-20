@@ -14,7 +14,7 @@
 | [手机图文页切换](https://alexpeng0807-jpg.github.io/match-cut-editor/report.html) | 选 2–6 张图片，自动横滑、拆页、上下重排。 |
 | [人脸快剪](https://alexpeng0807-jpg.github.io/match-cut-editor/eyes.html) | 批量导入照片，自动对齐双眼，从特写拉到半身。 |
 | [人体轮廓跟踪](https://alexpeng0807-jpg.github.io/match-cut-editor/follow.html) | 替换单个视频，让文字贴着人物移动。滚动速度可调为正、负或零。导入时默认取视频前 60 秒以内的内容。 |
-| [同构闪切](https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut.html) | 替换三组同构图素材，让两侧大字与镜头同步切换。支持原片闪切、三段等长和双镜交替。 |
+| [同构闪切](https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut.html) | 选择多张人物照，自动校正位置、大小与倾角，直接闪切。 |
 
 ## 分类维护
 
@@ -77,7 +77,13 @@
 源码在 `src/eyes.html` 和 `src/face.js`。使用本地 MediaPipe Tasks Vision 与 [Face Landmarker float16 v1](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task)，运行时和模型随页面打包。构建时嵌入 [Mediabunny 1.66.0](https://www.npmjs.com/package/mediabunny/v/1.66.0) 原版浏览器包，见 [MPL 2.0](vendor/mediabunny-LICENSE) 和[对应源码](https://github.com/Vanilagy/mediabunny/tree/v1.66.0/src)。
 
 
-同构闪切默认开启「贴纸描边」。在大字样式区关闭它即可恢复原版纯色字，已自定义的颜色会保留。标题和网页装饰不会进入视频。
+### 同构闪切
+
+选择或拖入 2–40 张照片，页面按双眼中心定位，用脸部高度和宽度校正缩放，旋转整张照片使眼线水平。默认按多数照片方向选画幅，可指定横竖屏。照片缺边时用边缘模糊延展，不改变人物姿势。用「原图」「对齐后」比较同一帧。示例沿用预先标定的原有插画。
+
+默认保留参考里 5、4、6 帧的短促交替，缩短开头停留。三图选「原片节奏」可还原原来的八段时长。点缩略图调整顺序。多人、眼镜、侧脸或遮挡可能误判，黄色编号建议检查，未定位时保留整张原图。需要时展开微调，依次点左、右瞳孔。保存工程内含照片。桌面 Chrome 导出对齐后的 1080p、30 fps 无声 MP4。源码在 `src/match-cut.html`、`src/match-motion.js` 与 `src/face.js`。
+
+[旧版视频与大字编辑器](https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut-classic.html) 保留三镜头换片、文字描边和跟踪功能。
 
 ## 分段跟踪和关键帧精修
 
@@ -99,7 +105,7 @@
 
 短暂漏检会插值，长时间未匹配会隐藏对应文字。跟踪覆盖率只表示存在路径，不保证每一帧准确。遮挡、同色服装、镜头突变或人物太小时需要回放检查。模型在本机运行，处理多人视频比默认的单人分析耗时更长。
 
-## 在同构闪切中让文字跟着人动
+## 在旧版同构闪切中让文字跟着人动
 
 1. 先选节奏、设置各段时长，再替换镜头素材。默认在导入图片时识别人体，导入视频时自动跟踪。浏览器本地运行模型，分析时可以取消。
 2. 在「轮廓文字」里填写内容，调节边距、字号和间距。播放或拖动时间轴检查效果。同一镜头多次出现时，视频从上次的位置接着播放。
@@ -112,7 +118,7 @@
 
 下载仓库后，用桌面 Chrome 打开 `index.html` 即可离线使用。离线浏览动效库需要保留同目录下的模板、assets 和 previews。也可仅复制 eyes.html、follow.html 或 match-cut.html，三个编辑器均可独立使用。
 
-1. 使用同构闪切时先选 A、B 或 C，再替换图片或视频，填写两侧大字。
+1. 使用旧版同构闪切（match-cut-classic.html）时先选 A、B 或 C，再替换图片或视频，填写两侧大字。
 2. 需要手动排字时，点击「编辑轮廓」并拖动白点。手动路径固定在画面上。
 3. 选节奏或拖动时间轴修改分段时长。空格播放，左右方向键逐帧查看。
 4. 「保存网页」会把所选素材和参数嵌入新 HTML。分享前请检查其中的素材。

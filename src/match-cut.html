@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><link rel="icon" href="data:," /><title>同构闪切 · 动效库</title>
+  <style>
+    /* THEME */
+    header,
+    .row,
+    section,
+    aside {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 42px);
+      transform: rotate(-3deg);
+      margin: 0;
+      text-shadow: 3px 3px var(--yellow);
+    }
+    button,
+    a,
+    .upload,
+    select,
+    section,
+    aside {
+      background: var(--paper);
+      border: var(--border);
+      border-radius: 14px;
+      box-shadow: 4px 4px var(--black);
+      padding: 10px 16px;
+      font: bold 15px inherit;
+      color: inherit;
+      text-decoration: none;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    button:hover,
+    a:hover,
+    .upload:hover {
+      transform: translateY(-2px);
+    }
+    section,
+    aside {
+      flex-direction: column;
+      align-items: stretch;
+      cursor: auto;
+      padding: 18px;
+      border-radius: 24px;
+      min-width: 0;
+    }
+    article {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      border-radius: 12px;
+      background: var(--black);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .stage {
+      position: relative;
+    }
+    .stage canvas {
+      vertical-align: middle;
+    }
+    #guides {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #strip .flag span,
+    #review {
+      background: #ffed27;
+      color: #20152e;
+    }
+    #result {
+      font-size: 14px;
+    }
+    #align {
+      height: 175px;
+      object-fit: contain;
+      cursor: crosshair;
+    }
+    .row {
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    input {
+      accent-color: #7329fa;
+      min-width: 0;
+      flex: 1;
+    }
+    #play,
+    .upload {
+      background: var(--yellow);
+    }
+    #out {
+      background: var(--green);
+    }
+    #save {
+      background: var(--pink);
+    }
+    small {
+      font-weight: 500;
+      color: #614b70;
+      line-height: 1.6;
+    }
+    #strip {
+      display: flex;
+      overflow: auto;
+      gap: 8px;
+      padding: 5px 3px 10px;
+    }
+    #strip button {
+      flex: none;
+      width: 65px;
+      height: 76px;
+      background-size: cover;
+      background-position: center;
+      box-shadow: none;
+      padding: 0;
+      display: flex;
+      align-items: end;
+    }
+    #strip span {
+      color: white;
+      background: #20152e;
+      padding: 3px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    #strip .active {
+      outline: 3px solid #ff39af;
+    }
+    #clock {
+      font: bold 13px monospace;
+    }
+    #status {
+      font-size: 13px;
+    }
+    @media (max-width: 850px) {
+      article {
+        grid-template-columns: 1fr;
+      }
+      header {
+        flex-wrap: wrap;
+      }
+      section,
+      aside {
+        padding: 12px;
+      }
+      button,
+      a,
+      .upload,
+      select {
+        padding: 9px;
+        font-size: 14px;
+      }
+    }
+    #view {
+      max-height: 55vh;
+      width: auto;
+      max-width: 100%;
+      margin: auto;
+    }
+    .stage {
+      background: var(--black);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    #guides {
+      width: auto;
+      max-width: 100%;
+      max-height: 55vh;
+      margin: auto;
+    }
+    #files {
+      display: none;
+    }
+    #load {
+      background: var(--yellow);
+      font-size: 19px;
+      width: 100%;
+      padding: 14px;
+    }
+    #strip button {
+      width: 74px;
+      height: 86px;
+    }
+    #strip .live:not(.flag) span {
+      background: #ff39af;
+      color: #20152e;
+    }
+    #status {
+      line-height: 1.65;
+      font-weight: 600;
+    }
+    summary {
+      cursor: pointer;
+    }
+    details .row {
+      margin: 10px 0;
+    }
+    #classic {
+      font-size: 13px;
+      padding: 4px;
+      background: none;
+      box-shadow: none;
+      border: none;
+      text-decoration: underline;
+    }
+    #preview {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+    #preview button {
+      box-shadow: none;
+      padding: 7px 14px;
+      font-size: 14px;
+    }
+    #preview [aria-pressed="true"] {
+      background: var(--yellow);
+    }
+    #align {
+      margin-bottom: 8px;
+    }
+    #seek {
+      min-width: 65px;
+    }
+    #strip {
+      max-width: 100%;
+    }
+    article {
+      grid-template-columns: minmax(0, 1.45fr) minmax(350px, 1fr);
+    }
+    @media (max-width: 850px) {
+      article {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+      #view,
+      #guides {
+        max-height: 42vh;
+      }
+      header {
+        margin-bottom: 10px;
+        gap: 8px;
+      }
+      article .row {
+        gap: 7px;
+      }
+      #strip button {
+        width: 58px;
+        height: 66px;
+      }
+      aside,
+      section {
+        padding: 12px;
+        gap: 8px;
+      }
+      #load {
+        font-size: 17px;
+        padding: 10px;
+      }
+      #clock {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <body>
+    <main>
+      <header>
+        <a href="./index.html">← 动效库</a>
+        <h1>同构闪切</h1>
+        <div class="row">
+          <button id="save">保存工程</button
+          ><button id="out">导出 MP4 ↓</button>
+        </div>
+      </header>
+      <article>
+        <section>
+          <button id="load">选择人物照片，自动闪切</button>
+          <input type="file" accept="image/*" multiple id="files" />
+          <div class="stage">
+            <canvas id="view" width="1920" height="1080"></canvas>
+            <canvas
+              id="guides"
+              width="1920"
+              height="1080"
+              hidden
+              style="background: transparent"
+            ></canvas>
+          </div>
+          <div class="row">
+            <button id="play">▶ 播放</button
+            ><input
+              type="range"
+              id="seek"
+              aria-label="播放位置"
+              min="0"
+              value="0"
+            /><span id="clock"></span>
+          </div>
+          <div id="preview">
+            <button id="raw" aria-pressed="false">原图</button
+            ><button id="aligned" aria-pressed="true">对齐后</button>
+          </div>
+          <div id="status" role="status" aria-live="polite">
+            一次选多张照片，自动对齐人物位置和大小。
+          </div>
+        </section>
+        <aside>
+          <div class="row">
+            <b id="count"></b><button id="review" hidden>待检查</button>
+          </div>
+          <div id="strip"></div>
+          <small
+            >默认快慢交替，点缩略图查看。黄色编号建议检查，未识别时保留原图。照片只在本机处理。</small
+          >
+          <div class="row">
+            <button id="prev">← 前移</button><button id="del">移除</button
+            ><button id="next">后移 →</button>
+          </div>
+          <details id="options">
+            <summary>调整画幅和节奏</summary>
+            <div class="row">
+              画幅<select id="ratio">
+                <option value="auto">自动</option>
+                <option value="wide">横屏 16:9</option>
+                <option value="tall">竖屏 9:16</option>
+              </select>
+            </div>
+            <div class="row">
+              节奏<select id="mode">
+                <option value="flash">快速闪切</option>
+                <option value="ref">原片节奏</option>
+                <option value="even">等长切换</option>
+              </select>
+            </div>
+            <div class="row">
+              人物大小<input
+                type="range"
+                id="size"
+                min="65"
+                max="160"
+                step="1"
+                value="100"
+              /><output>100%</output>
+            </div>
+            <label><input type="checkbox" id="show" /> 对齐辅助线</label>
+          </details>
+          <details id="fine">
+            <summary>微调人物位置</summary>
+            <div class="row">
+              <b id="num"></b><button id="reset">重置双眼</button>
+            </div>
+            <div class="row">
+              <span id="result"></span
+              ><button hidden id="accept">确认眼位</button
+              ><button id="retry">重新识别此张</button>
+            </div>
+            <canvas id="align" width="640" height="350"></canvas>
+            <small id="hint"
+              >需要微调时，在上图依次点画面左、右瞳孔。重置可恢复初始眼位。照片边缘不足时用模糊背景补齐。</small
+            >
+          </details>
+          <small
+            >保存的网页包含照片。导出为 1080p 无声
+            MP4，仅含对齐后的画面。</small
+          >
+          <a
+            id="classic"
+            href="https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut-classic.html"
+            >使用旧版视频、轮廓和两侧大字 ↗</a
+          >
+        </aside>
+      </article>
+    </main>
+    <script>
+      /* MUX */
+    </script>
+    <script type="application/json" id="project">
+      null
+    </script>
+    <script>
+      /* FACE */
+      const $ = (id) => document.getElementById(id),
+        view = $("view"),
+        ctx = view.getContext("2d"),
+        align = $("align"),
+        ac = align.getContext("2d"),
+        fps = 30;
+      const controls = ["mode", "ratio", "size"],
+        msg = (t) => ($("status").textContent = t);
+      let photos = [],
+        selected = 0,
+        pending = null,
+        frame = 0,
+        cuts = [],
+        raf = 0,
+        fit;
+      async function decode(p) {
+        const img = new Image();
+        img.src = p.url;
+        await img.decode();
+        return { ...p, img };
+      }
+
+      /* TIMING */
+      function stop() {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        $("play").textContent = "▶ 播放";
+      }
+      $("play").onclick = () => {
+        if (raf) return stop();
+        if (frame === cuts.at(-1) - 1) draw(0);
+        let zero = performance.now() - (frame * 1000) / fps;
+        $("play").textContent = "Ⅱ 暂停";
+        function run(now) {
+          let f = Math.max(0, Math.floor(((now - zero) * fps) / 1000));
+          if (f >= cuts.at(-1)) {
+            draw(cuts.at(-1) - 1);
+            return stop();
+          }
+          if (f !== frame) draw(f);
+          raf = requestAnimationFrame(run);
+        }
+        raf = requestAnimationFrame(run);
+      };
+      $("seek").oninput = (e) => {
+        stop();
+        draw(+e.target.value);
+      };
+      for (let id of controls)
+        $(id).oninput = () => {
+          stop();
+          timing();
+        };
+      $("show").onchange = () => {
+        live = -1;
+        draw(frame);
+      };
+      const needsReview = (p) => p.reason && !p.manual && !p.confirmed;
+      $("review").onclick = () => {
+        for (let k = 1; k <= photos.length; k++) {
+          let j = (selected + k) % photos.length;
+          if (needsReview(photos[j])) {
+            $("fine").open = true;
+            return choose(j);
+          }
+        }
+      };
+      $("accept").onclick = () => {
+        photos[selected].confirmed = true;
+        choose(selected);
+        if (!$("review").hidden) $("review").click();
+      };
+      $("retry").onclick = () =>
+        busy(async () => {
+          const p = photos[selected];
+          await analyze([p]);
+          calibrate(p);
+          choose(selected);
+          msg(p.reason || "已重新对齐");
+        });
+      function markers() {
+        let { img, eyes } = photos[selected],
+          s = Math.min(640 / img.width, 350 / img.height),
+          x = (640 - img.width * s) / 2,
+          y = (350 - img.height * s) / 2;
+        fit = { x, y, s };
+        ac.clearRect(0, 0, 640, 350);
+        ac.drawImage(img, x, y, img.width * s, img.height * s);
+        for (let [a, b] of pending
+          ? [pending]
+          : [eyes.slice(0, 2), eyes.slice(2)]) {
+          ac.beginPath();
+          ac.arc(x + a * s, y + b * s, 9, 0, 7);
+          ac.strokeStyle = "black";
+          ac.lineWidth = 6;
+          ac.stroke();
+          ac.strokeStyle = "#ffed27";
+          ac.lineWidth = 3;
+          ac.stroke();
+        }
+        $("num").textContent = pending
+          ? "再点右瞳孔"
+          : "双眼校准 · " + (selected + 1);
+      }
+      function choose(i) {
+        stop();
+        selected = i;
+        pending = null;
+        markers();
+        const p = photos[i],
+          n = photos.filter(needsReview).length;
+        $("review").hidden = !n;
+        $("review").textContent = "待检查 " + n + " 张 →";
+        $("accept").hidden = !needsReview(p);
+        $("result").textContent = p.confirmed
+          ? "已确认"
+          : p.manual
+            ? "已手动微调"
+            : p.reason || (p.auto ? "已自动对齐" : "初始眼位");
+        const strip = $("strip");
+        strip.replaceChildren();
+        photos.forEach(({ url }, j) => {
+          let el = document.createElement("button");
+          el.style.backgroundImage = 'url("' + url + '")';
+          el.innerHTML = "<span>" + (j + 1) + "</span>";
+          el.onclick = () => {
+            choose(j);
+            if (needsReview(photos[j])) $("fine").open = true;
+          };
+          if (j === i) el.classList.add("active");
+          if (needsReview(photos[j])) {
+            el.classList.add("flag");
+            el.title = photos[j].reason;
+          }
+          strip.append(el);
+        });
+        strip.scrollLeft = 72 * i - strip.clientWidth / 2 + 36;
+        $("count").textContent = photos.length + " 张照片";
+        $("del").disabled = photos.length <= 2;
+        $("prev").disabled = i === 0;
+        $("next").disabled = i === photos.length - 1;
+        draw(cuts[sequence.findIndex((v) => v === i)] || 0);
+      }
+      align.onclick = (e) => {
+        stop();
+        const r = align.getBoundingClientRect(),
+          z = Math.min(r.width / 640, r.height / 350),
+          { x, y, s } = fit;
+        let a = ((e.clientX - r.left - r.width / 2) / z + 320 - x) / s,
+          b = ((e.clientY - r.top - r.height / 2) / z + 175 - y) / s,
+          p = photos[selected];
+        if (a < 0 || b < 0 || a > p.img.width || b > p.img.height) return;
+        if (!pending) pending = [a, b];
+        else if (a > pending[0] + 2) {
+          p.eyes = [...pending, a, b];
+          p.confirmed = false;
+          p.manual = true;
+          original = false;
+          choose(selected);
+          return;
+        } else return msg("第二个点需在第一个点右侧。");
+        markers();
+      };
+      $("reset").onclick = () => {
+        let p = photos[selected];
+        p.confirmed = false;
+        p.manual = false;
+        p.eyes = p.base;
+        choose(selected);
+      };
+      for (const [id, d] of [
+        ["prev", -1],
+        ["next", 1],
+        ["del", 0],
+      ])
+        $(id).onclick = () => {
+          let j = selected + d;
+          if (j < 0 || j >= photos.length) return;
+          let [p] = photos.splice(selected, 1);
+          if (d) photos.splice(j, 0, p);
+          timing();
+          choose(Math.min(j, photos.length - 1));
+        };
+      async function busy(fn) {
+        stop();
+        document.querySelector("main").inert = true;
+        try {
+          await fn();
+        } catch (err) {
+          msg("操作失败 · " + err.message);
+        } finally {
+          document.querySelector("main").inert = false;
+        }
+      }
+      $("load").onclick = () => $("files").click();
+      $("files").onchange = (e) => importPhotos(Array.from(e.target.files));
+      window.ondragover = (e) => e.preventDefault();
+      window.ondrop = (e) => {
+        e.preventDefault();
+        if (!document.querySelector("main").inert)
+          importPhotos(Array.from(e.dataTransfer.files));
+      };
+      function importPhotos(list) {
+        return busy(async () => {
+          $("files").value = "";
+          if (!list.length) return;
+          if (list.length < 2 || list.length > 40)
+            return msg("请一次选择 2–40 张照片，原来的照片已保留。");
+          const limit = Math.min(
+            2400,
+            Math.floor(Math.sqrt(54000000 / list.length)),
+          );
+          let group = [];
+          for (let file of list) {
+            msg("正在读取 " + (group.length + 1) + " / " + list.length);
+            let img = await createImageBitmap(file),
+              s = Math.min(1, limit / Math.max(img.width, img.height)),
+              c = document.createElement("canvas");
+            c.width = img.width * s;
+            c.height = img.height * s;
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            img.close();
+            let eyes = [
+              0.5 * c.width - 0.05 * c.height,
+              0.4 * c.height,
+              0.5 * c.width + 0.05 * c.height,
+              0.4 * c.height,
+            ];
+            group.push(
+              await decode({
+                url: c.toDataURL("image/jpeg", 0.94),
+                eyes,
+                base: eyes,
+              }),
+            );
+          }
+          await analyze(group);
+          for (const p of group) calibrate(p);
+          photos = group;
+          original = false;
+          $("fine").open = false;
+          timing();
+          choose(0);
+          const warnings = photos.filter(needsReview).length,
+            found = photos.filter((p) => p.auto).length;
+          msg(
+            "已定位 " +
+              found +
+              " / " +
+              photos.length +
+              " 张" +
+              (warnings
+                ? " · " + warnings + " 张建议检查，点黄色编号可微调"
+                : " · 已统一位置和大小"),
+          );
+          if (matchMedia("(max-width:850px)").matches)
+            view.scrollIntoView({ block: "center" });
+          if (found) $("play").click();
+        });
+      }
+      function download(blob, name) {
+        let link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      }
+      $("save").onclick = () => {
+        stop();
+        let copy = document.documentElement.cloneNode(true);
+        copy.querySelector("#strip").replaceChildren();
+        copy
+          .querySelectorAll('script[src^="blob:"]')
+          .forEach((el) => el.remove());
+        copy.querySelector("#project").textContent = JSON.stringify({
+          photos: photos.map(({ img, ...p }) => p),
+          settings: controls.map((id) => $(id).value),
+          frame,
+          selected,
+        }).replaceAll("<", "\\u003c");
+        download(
+          new Blob(["<!doctype html>", copy.outerHTML], { type: "text/html" }),
+          "同构闪切.html",
+        );
+      };
+      $("out").onclick = () =>
+        busy(async () => {
+          const { Output, Mp4OutputFormat, BufferTarget, CanvasSource } =
+            Mediabunny;
+          if (!window.VideoEncoder)
+            return msg("请使用最新版桌面 Chrome 打开 HTTPS 页面");
+          const output = new Output({
+              format: new Mp4OutputFormat(),
+              target: new BufferTarget(),
+            }),
+            source = new CanvasSource(view, {
+              codec: "avc",
+              bitrate: 12000000,
+            });
+          output.addVideoTrack(source, { frameRate: fps });
+          let old = frame,
+            wasOriginal = original;
+          original = false;
+          try {
+            await output.start();
+            for (let f = 0; f < cuts.at(-1); f++) {
+              if (cuts.includes(f)) draw(f);
+              msg("编码中 " + (f + 1) + " / " + cuts.at(-1));
+              await source.add(f / fps, 1 / fps);
+            }
+            await output.finalize();
+            download(
+              new Blob([output.target.buffer], { type: "video/mp4" }),
+              "同构闪切.mp4",
+            );
+          } finally {
+            original = wasOriginal;
+            draw(old);
+            msg("已导出无声 MP4 · " + view.width + " × " + view.height);
+          }
+        });
+      busy(async () => {
+        const data = JSON.parse($("project").textContent);
+        photos = await Promise.all(
+          (data?.photos || (await examples())).map(decode),
+        );
+        photos.forEach((p) => (p.base ??= p.eyes));
+        if (data) controls.forEach((id, i) => ($(id).value = data.settings[i]));
+        timing();
+        choose(data?.selected ?? 0);
+        draw(data?.frame ?? 0);
+        msg(
+          data
+            ? "已载入本地工程"
+            : "示例照片 · 一次选择 2–40 张人物照，自动对齐并播放。",
+        );
+        if (!data && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+          $("play").click();
+      });
+    </script>
+  </body>
+</html>

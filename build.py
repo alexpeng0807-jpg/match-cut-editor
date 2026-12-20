@@ -63,6 +63,15 @@ for entry in catalog:
     code = js.replace("__SCENES__", "data:image/png;base64," + sheet)
     page = html.replace("__ID__",entry["id"]).replace("__NAME__",entry["name"])
     page = page.replace("<!-- APP -->", f"<script>\n{code}</script>")
+    if entry["id"] == "match-cut":
+        (root / "match-cut-classic.html").write_text(page, encoding="utf-8")
+        page = (src / "match-cut.html").read_text()
+        page = page.replace("/* THEME */", (src / "library.css").read_text().split("header,")[0])
+        page = page.replace("/* MUX */", (root / "vendor/mediabunny.min.cjs").read_text())
+        page = page.replace("/* FACE */", face_js)
+        motion = (src / "match-motion.js").read_text().replace("__SCENES__", "data:image/png;base64," + sheet)
+        page = page.replace("/* TIMING */", motion)
+        page = page.replace("<html", "<!-- MediaPipe Tasks Vision and Face Landmarker, Google.\n" + license_text + "\n-->\n<html", 1)
     (root / (entry["id"] + ".html")).write_text(page, encoding="utf-8")
 
 library = (src / "library.html").read_text(encoding="utf-8")
