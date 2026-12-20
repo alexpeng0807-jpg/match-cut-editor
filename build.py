@@ -40,6 +40,11 @@ for name in ("report.html", "mix.html", "focus.html", "doodle.html"):
     editor = (src / name).read_text()
     editor = editor.replace("/* THEME */", (src / "library.css").read_text().split("header,")[0])
     editor = editor.replace("/* MUX */", (root / "vendor/mediabunny.min.cjs").read_text())
+    if name == "doodle.html":
+        runtime = (src / "tracker.js").read_text().split("async function loadSegmenter")[0]
+        runtime = runtime.replace("__VISION_ASSETS__", json.dumps(packed[:3]+[packed[4]]))
+        editor = editor.replace("/* PERSON */", runtime + (src / "doodle-person.js").read_text())
+        editor = editor.replace("<html", "<!-- MediaPipe Tasks Vision and Pose Landmarker, Google.\n" + license_text + "\n-->\n<html", 1)
     (root / name).write_text(editor)
 for entry in catalog:
     if "sheet" not in entry:

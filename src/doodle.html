@@ -180,11 +180,15 @@
       </section>
       <aside>
         <div class="row">
-          <button id="load">替换视频</button
+          <button id="load" disabled>加载中…</button
           ><input type="file" accept="video/*" hidden id="file" /><small
             >居中裁切 9:16 · 前 60 秒 · 无声</small
           >
         </div>
+        <label class="row" id="automatic" hidden
+          ><input type="checkbox" id="person" />人物跟随 ·
+          首次播放或导出时自动识别</label
+        >
         <h2>涂鸦图层</h2>
         <div class="row" id="layers"></div>
         <div class="row">
@@ -203,9 +207,9 @@
           ></output
         ></label>
         <hr />
-        <h2>自动跟踪</h2>
+        <h2>指定目标跟踪</h2>
         <p>
-          先定出点，回到起始帧摆好图案。框住帽檐、脸或鞋等有纹理的区域，可与涂鸦错开。跟踪会替换当前帧到出点间成功匹配的关键帧。
+          多人或物体可单独框选。先定出点，回到起始帧摆好图案。框住帽檐、脸或鞋等有纹理的区域，可与涂鸦错开。跟踪会替换当前帧到出点间成功匹配的关键帧。
         </p>
         <label><input type="checkbox" checked id="scaleTrack" />跟随缩放</label>
         <label><input type="checkbox" checked id="rotTrack" />跟随旋转</label>
@@ -417,7 +421,7 @@
       c.restore();
     }
     function sticker(l, f) {
-      if (f < l.a || f > l.b) return;
+      if (!visibleAt(l, f)) return;
       const [, x, y, z, r] = pose(l.keys, f),
         k = l.color,
         h = l.jitter / 3,
@@ -779,6 +783,7 @@
         gray[i] = (rgba[4 * i] + 2 * rgba[4 * i + 1] + rgba[4 * i + 2]) >> 2;
       return gray;
     }
+    /* PERSON */
     function matcher(box, initial) {
       const w = Math.abs(box.w),
         h = Math.abs(box.h),
@@ -868,7 +873,7 @@
       if (previous) {
         $("resume").hidden = true;
         $("result").textContent = "已撤销跟踪";
-        previous.l.keys = previous.keys;
+        Object.assign(previous.l, previous.before);
         previous = null;
         $("undoTrack").disabled = true;
         sync();
@@ -917,16 +922,30 @@
             clamp(z * scale, 10, 600),
             clamp(r + (a * 180) / Math.PI, -180, 180),
           ]);
-          sticker({ ...l, keys }, f);
+          sticker({ ...l, keys, ranges: null }, f);
           $("msg").textContent =
             "正在跟踪 " + seconds(f) + " / " + seconds(end);
           if (f % 4 === 0)
             await new Promise((resolve) => setTimeout(resolve, 5));
         }
         if (keys.length > 1 && !abort) {
-          previous = { l, keys: l.keys };
+          previous = {
+            l,
+            before: {
+              keys: l.keys,
+              ranges: l.ranges,
+              auto: l.auto,
+              pending: l.pending,
+            },
+          };
+          l.auto = false;
+          l.pending = false;
           $("undoTrack").disabled = false;
           const last = keys.at(-1)[0];
+          l.ranges = (l.ranges || [])
+            .filter(([a, b]) => a < start)
+            .map(([a, b]) => [a, Math.min(start - 1, b)])
+            .concat([[start, last]]);
           l.keys = l.keys
             .filter((k) => k[0] < start || k[0] > last)
             .concat(keys)
@@ -994,7 +1013,13 @@
         ? "拖框选有细节的目标，最小 12 × 12。"
         : p.f < l.a || p.f > l.b
           ? "当前层在区间外，点击图层回到入点"
-          : "拖动画面定位 · " + names[l.kind];
+          : l.auto && l.pending
+            ? "点击播放，自动跟随人物"
+            : !visibleAt(l, p.f)
+              ? "此帧未匹配，已隐藏涂鸦"
+              : l.auto
+                ? "跟随人物 · " + names[l.kind]
+                : "拖动画面定位 · " + names[l.kind];
     }
     function button(id, label, fn, on = false) {
       let b = document.createElement("button");
@@ -1005,6 +1030,9 @@
     }
     function sync() {
       let l = layer();
+      $("automatic").hidden = !video;
+      $("automatic").style.display = video ? "flex" : "none";
+      $("person").checked = !!l.auto;
       $("seek").max = p.n - 1;
       $("layers").replaceChildren();
       $("keys").replaceChildren();
@@ -1042,12 +1070,17 @@
       if (video) video.currentTime = p.f / 30;
     }
     $("play").onclick = async () => {
-      if (selecting) choose(false);
+      if (selecting && $("run").disabled) choose(false);
       if (raf) return pause();
       if (p.f === p.n - 1) jump(0);
+      if (!(await prepareMotion())) return;
       const from = p.f,
         start = performance.now();
-      if (video) video.play().catch(() => {});
+      if (video)
+        video.play().catch(() => {
+          pause();
+          $("msg").textContent = "浏览器暂停了播放，请再点一次播放";
+        });
       function tick() {
         let f = video
           ? Math.floor(video.currentTime * 30)
@@ -1072,6 +1105,22 @@
       sync();
       draw();
     }
+    $("person").onchange = () =>
+      change((l) => {
+        if ($("person").checked) automaticLayer(l);
+        else {
+          l.auto = false;
+          l.pending = false;
+          delete l.ranges;
+        }
+      });
+    for (const id of ["scaleTrack", "rotTrack"])
+      $(id).onchange = () => {
+        if (layer().auto) {
+          layer().pending = true;
+          draw();
+        }
+      };
     $("add").onclick = () =>
       change((l) => {
         p.i = p.layers.length;
@@ -1080,6 +1129,7 @@
             [p.f, 180, 240, 85, 0],
           ]),
         );
+        if (video) automaticLayer(layer());
       });
     $("remove").onclick = () =>
       change(() => {
@@ -1087,22 +1137,34 @@
         p.i = Math.max(0, p.i - 1);
       });
     $("kind").onchange = (e) =>
-      change((l) => (l.kind = e.target.selectedIndex));
+      change((l) => {
+        l.kind = e.target.selectedIndex;
+        if (l.auto) automaticLayer(l);
+      });
     $("color").oninput = (e) => change((l) => (l.color = e.target.value));
     $("jitter").oninput = (e) => change((l) => (l.jitter = +e.target.value));
     $("start").onclick = () =>
       change((l) => {
         l.a = p.f;
+        if (l.auto) l.pending = true;
         l.b = Math.max(l.b, p.f);
       });
     $("end").onclick = () =>
       change((l) => {
         l.b = p.f;
+        if (l.auto) l.pending = true;
         l.a = Math.min(l.a, p.f);
       });
     function pin(values = {}) {
       change((l) => {
         let k = Object.assign(pose(l.keys, p.f), values, { 0: p.f });
+        if (l.auto) {
+          if (1 in values) l.placed = true;
+          if (3 in values || !l.pending) l.customSize = true;
+          l.pending = true;
+          l.anchor = k;
+          delete l.ranges;
+        } else if (l.ranges && !visibleAt(l, p.f)) l.ranges.push([p.f, p.f]);
         l.keys = l.keys
           .filter((k) => k[0] !== p.f)
           .concat([k])
@@ -1113,7 +1175,11 @@
     }
     $("size").oninput = (e) => pin({ 3: +e.target.value });
     $("angle").oninput = (e) => pin({ 4: +e.target.value });
-    $("pin").onclick = () => pin();
+    $("pin").onclick = () => {
+      layer().auto = false;
+      delete layer().ranges;
+      pin();
+    };
     $("erase").onclick = () =>
       change((l) => (l.keys = l.keys.filter((k) => k[0] !== p.f)));
     function move(e) {
@@ -1156,6 +1222,7 @@
         const v = await read(src);
         if (!v.videoWidth || !Number.isFinite(v.duration)) throw Error();
         video = v;
+        detections.clear();
         if (fresh) {
           previous = null;
           $("resume").hidden = true;
@@ -1167,7 +1234,11 @@
             n,
             i: 0,
             f: 0,
-            layers: [make(0, "#ffdf19", 0, n - 1, [[0, 180, 160, 105, 0]])],
+            layers: [
+              automaticLayer(
+                make(0, "#ffdf19", 0, n - 1, [[0, 180, 160, 105, 0]]),
+              ),
+            ],
           };
         }
         v.addEventListener("seeked", () => {
@@ -1203,6 +1274,8 @@
       );
     };
     function init() {
+      $("load").disabled = false;
+      $("load").textContent = "替换视频";
       $("resume").hidden = true;
       $("undoTrack").disabled = true;
       $("run").disabled = true;
@@ -1240,6 +1313,7 @@
     }
     $("out").onclick = async () => {
       pause();
+      if (!(await prepareMotion())) return;
       const { Output, Mp4OutputFormat, BufferTarget, CanvasSource } =
         Mediabunny;
       if (!window.VideoEncoder) {
