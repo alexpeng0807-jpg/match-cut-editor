@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>街头涂鸦 · 动效库</title
+  ><link rel="icon" href="data:," />
+  <style>
+    /* THEME */
+    header,
+    .row,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: clamp(24px, 3.2vw, 42px);
+      margin: 0;
+      transform: rotate(-3deg);
+      text-shadow: 3px 3px var(--yellow);
+    }
+    button,
+    a,
+    section,
+    aside,
+    input,
+    select {
+      background: var(--paper);
+      border: var(--border);
+      border-radius: 12px;
+      color: inherit;
+      font: inherit;
+      padding: 8px 12px;
+      min-width: 0;
+    }
+    button,
+    a,
+    section,
+    aside {
+      box-shadow: 4px 4px var(--black);
+    }
+    button,
+    a {
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:hover,
+    a:hover,
+    .active,
+    #save {
+      background: var(--yellow);
+    }
+    #out,
+    #play {
+      background: var(--green);
+    }
+    article {
+      display: grid;
+      grid-template-columns: 44% 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    section,
+    aside {
+      padding: 20px;
+      min-width: 0;
+      border-radius: 20px;
+    }
+    section {
+      position: sticky;
+      top: 10px;
+    }
+    canvas {
+      display: block;
+      width: min(100%, 36vh);
+      margin: auto;
+      touch-action: none;
+      cursor: crosshair;
+      border-radius: 8px;
+    }
+    .row {
+      margin: 14px 0;
+    }
+    input[type="range"] {
+      flex: 1;
+      width: 100%;
+      padding: 0;
+      accent-color: var(--black);
+    }
+    input[type="color"] {
+      height: 40px;
+      padding: 4px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+    small,
+    p {
+      line-height: 1.6;
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    #layers button.active {
+      background: var(--pink);
+    }
+    #keys {
+      max-height: 100px;
+      overflow: auto;
+      padding: 4px;
+    }
+    section {
+      background: #251934;
+      color: white;
+    }
+    section button {
+      color: var(--black);
+    }
+    section input {
+      accent-color: var(--yellow) !important;
+    }
+    output {
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 780px) {
+      article {
+        display: block;
+      }
+      section {
+        position: static;
+        margin-bottom: 18px;
+      }
+      canvas {
+        width: 24vh;
+        max-width: 100%;
+      }
+      aside,
+      section {
+        padding: 12px;
+      }
+      header {
+        margin-bottom: 12px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div class="row">
+        <a href="https://alexpeng0807-jpg.github.io/match-cut-editor/"
+          >← 动效库</a
+        >
+        <h1>街头涂鸦</h1>
+      </div>
+      <div class="row">
+        <button id="save">保存网页</button><button id="out">导出 MP4</button>
+      </div>
+    </header>
+    <article>
+      <section>
+        <canvas id="view" width="720" height="1280"></canvas>
+        <div class="row">
+          <button id="play">▶ 播放</button
+          ><input id="seek" type="range" min="0" aria-label="时间" /><output
+            id="time"
+          ></output>
+        </div>
+        <div class="row">
+          <button id="back">− 1 帧</button><button id="next">＋ 1 帧</button
+          ><label><input type="checkbox" id="safe" />安全参考框</label>
+        </div>
+        <small id="msg" role="status">拖动画面定位当前涂鸦</small>
+      </section>
+      <aside>
+        <div class="row">
+          <button id="load">替换视频</button
+          ><input type="file" accept="video/*" hidden id="file" /><small
+            >居中裁切 9:16 · 前 60 秒 · 无声</small
+          >
+        </div>
+        <h2>涂鸦图层</h2>
+        <div class="row" id="layers"></div>
+        <div class="row">
+          <select aria-label="图案" id="kind"></select
+          ><input type="color" id="color" aria-label="颜色" /><button id="add">
+            ＋ 新层</button
+          ><button id="remove">删除层</button>
+        </div>
+        <div class="row">
+          <button id="start">设为入点</button><output id="span"></output
+          ><button id="end">设为出点</button>
+        </div>
+        <label class="row"
+          >手绘抖动<input type="range" min="0" max="8" id="jitter" /><output
+            id="j"
+          ></output
+        ></label>
+        <hr />
+        <h2>跟随关键帧</h2>
+        <p>
+          停在动作转折处，把涂鸦拖到目标上。调整大小和角度也会记录这一帧，帧间自动过渡。
+        </p>
+        <label class="row"
+          >大小<input type="range" min="10" max="600" id="size" /><output
+            id="s"
+          ></output
+        ></label>
+        <label class="row"
+          >角度<input type="range" min="-180" max="180" id="angle" /><output
+            id="a"
+          ></output
+        ></label>
+        <div class="row">
+          <button id="pin">记录此帧</button><button id="erase">删除此帧</button>
+        </div>
+        <div id="keys" class="row"></div>
+        <small
+          >点击时间跳转。换片会重置图层。保存的网页含完整原视频，请妥善保管。建议使用桌面
+          Chrome。</small
+        >
+      </aside>
+    </article>
+  </main>
+  <script>
+    /* MUX */
+  </script>
+  <script id="project" type="application/json">
+    null
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      view = $("view"),
+      c = view.getContext("2d"),
+      names = ["皇冠", "耳机", "闪星", "彩色放射线", "蛛网", "电流"],
+      clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+    $("kind").replaceChildren();
+    names.forEach((n) => $("kind").add(new Option(n)));
+    const make = (kind, color, a, b, keys) => ({
+      kind,
+      color,
+      a,
+      b,
+      keys,
+      jitter: 2,
+    });
+    const motion = [
+      [0, 132, 260, 95, -7],
+      [24, 190, 241, 107, 4],
+      [49, 164, 252, 114, -5],
+      [75, 195, 248, 128, 4],
+      [100, 161, 265, 148, -4],
+      [119, 180, 268, 155, 0],
+    ];
+    const demo = [
+      make(
+        0,
+        "#ffdf19",
+        0,
+        48,
+        motion
+          .slice(0, 3)
+          .map(([f, x, y, z, r]) => [
+            f,
+            x + Math.round((r * z) / 52),
+            y - Math.round(z * 1.08),
+            z,
+            r - 6,
+          ]),
+      ),
+      make(
+        1,
+        "#ff2456",
+        49,
+        119,
+        motion
+          .slice(2)
+          .map(([f, x, y, z, r]) => [f, x, y, Math.round(z * 1.6), r]),
+      ),
+      make(2, "#ffed27", 0, 90, [
+        [0, 250, 176, 60, 0],
+        [35, 279, 140, 88, 10],
+        [90, 278, 125, 45, -6],
+      ]),
+      make(3, "#7effe4", 76, 119, [
+        [76, 180, 295, 328, 0],
+        [119, 180, 295, 390, 0],
+      ]),
+    ];
+    let p = JSON.parse($("project").textContent) || {
+        layers: demo,
+        i: 0,
+        f: 14,
+        n: 120,
+      },
+      video,
+      raf,
+      drag = false;
+    const layer = () => p.layers[p.i],
+      count = () => p.n,
+      seconds = (f) => (f / 30).toFixed(2) + "s";
+    function pose(keys, f) {
+      if(f>=keys.at(-1)[0])return [...keys.at(-1)];
+      const b = keys.find((k) => k[0] >= f) || keys.at(-1),
+        a = keys[keys.indexOf(b) - 1] || b;
+      return b.map(
+        (v, i) => a[i] + ((v - a[i]) * (f - a[0])) / (b[0] - a[0] || 1),
+      );
+    }
+    function path(d, fill, stroke, w = 2) {
+      let q = new Path2D(d);
+      if (fill) {
+        c.fillStyle = fill;
+        c.fill(q);
+      }
+      if (stroke) {
+        c.strokeStyle = stroke;
+        c.lineWidth = w;
+        c.stroke(q);
+      }
+    }
+    function street(f) {
+      const ink = "#1a162c",
+        cream = "#ffefd4";
+      c.fillStyle = "#7db5ff";
+      c.fillRect(0, 0, 360, 640);
+      for (let i = -1; i < 7; i++) {
+        let x = i * 80 - f * 0.45,
+          y = 55 + 70 * Math.sin(i * 4);
+        c.fillStyle = i % 2 ? "#5949ae" : "#342f60";
+        c.fillRect(x, y, 80, 540);
+        c.fillStyle = "#ffa178";
+        for (let j = 0; j < 9; j++) c.fillRect(x + 9, y + 14 + j * 50, 48, 22);
+      }
+      c.fillStyle = "#ed5645";
+      c.fillRect(0, 395, 360, 245);
+      for (let i = -4; i <= 4; i++)
+        path(
+          "M" + (170 + i * 52) + " 416h28l" + (i * 45 + 18) + " 224h-70Z",
+          cream,
+        );
+      const [, x, y, z, r] = pose(motion, f);
+      c.save();
+      c.translate(x, y);
+      c.rotate((r * Math.PI) / 180);
+      c.scale(z / 100, z / 100);
+      path(
+        "M-52 105Q-154 100 -174 308L-95 320L-86 475H98L94 298L177 277Q145 112 54 104Z",
+        "#a8f546",
+        ink,
+        6,
+      );
+      path(
+        "M-13 112Q-138 60 -108 146L0 198L103 121Q117 47 8 105Z",
+        "#6acc45",
+        ink,
+        5,
+      );
+      path("M-22 41L-28 112L0 136L28 105L23 43", "#ea8255", ink, 5);
+      path("M-56 -39Q-65 51 -8 82Q49 75 53 -35Z", "#ffaf75", ink, 5);
+      path(
+        "M-60 10Q-85 -86 -6 -87Q66 -92 60 16L38 -34L13 -12L13 -33L-41 -13Z",
+        ink,
+      );
+      path(
+        "M-61 -24Q-63 -93 -2 -90Q60 -94 60 -32L90 -17L-62 -7Z",
+        "#f64325",
+        ink,
+        5,
+      );
+      path(
+        "M-60 -23L62 -32M-53 0H51M-21 105L-32 213M28 106L34 195",
+        null,
+        ink,
+        4,
+      );
+      path("M-50 -2H-3Q-13 43 -46 20ZM3 -2H48Q42 44 10 20Z", ink);
+      path("M-17 44Q-1 53 15 39", null, ink, 4);
+      c.fillStyle = ink;
+      c.font = "italic 900 45px sans-serif";
+      c.fillText("RIDE", -59, 262);
+      c.restore();
+    }
+    function sticker(l, f) {
+      if (f < l.a || f > l.b) return;
+      const [, x, y, z, r] = pose(l.keys, f),
+        t = Math.floor(f / 3),
+        h = l.jitter,
+        k = l.color;
+      c.save();
+      c.translate(x + h * Math.sin(t * 17), y + h * Math.cos(t * 7));
+      c.rotate(((r + h * Math.sin(t * 6.7)) * Math.PI) / 180);
+      c.scale(z / 100, z / 100);
+      const line = (d, w = 2, col = k) => path(d, null, col, w);
+      switch (l.kind) {
+        case 0:
+          path("M-40 29L-51 -27L-23 0L-7 -37L15 -1L48 -31L37 26Z", k, k);
+          line(
+            "M-44 -11L-34 21L-28 0L-21 24L-12 -9L-6 21L0 -13L10 23L20 3L25 20L38 -12M-40 17L38 14",
+            1.6,
+            "#30213e88",
+          );
+          line("M-43 34L35 31M-55 -37L-63 -49M-7 -45L-5 -56M49 -39L57 -52", 3);
+          break;
+        case 1:
+          for (let side of [-1, 1]) {
+            c.save();
+            c.scale(side, 1);
+            for (let [w, col] of [
+              [6, "white"],
+              [3, k],
+            ])
+              line("M-1 -51Q44 -51 43 3", w, col);
+            path("M33 0Q55 -9 51 16Q50 33 34 27Z", k, "white", 1.4);
+            line("M39 4L38 23M45 3L43 22", 1.3, "#37154466");
+            c.restore();
+          }
+          break;
+        case 2:
+          c.scale(1 + 0.1 * Math.sin(f * 0.4), 1 + 0.1 * Math.sin(f * 0.4));
+          path("M0 -55Q4 -6 49 0Q4 6 0 55Q-7 4 -49 0Q-5 -7 0 -55Z", k, k);
+          line("M30 -24L41 -36M-30 26L-39 36", 3);
+          break;
+        case 3:
+          c.scale(1, 1.78);
+          for (let i = 0; i < 36; i++) {
+            c.rotate(Math.PI / 18);
+            let a = 27 + 7 * Math.sin(i * 43 + t);
+            line(
+              "M0 " + a + "L1 78",
+              0.65 + (i % 3) * 0.22,
+              [k, "#ff589a", "#ffdd37", "#fff", "#70adff"][i % 5],
+            );
+          }
+          break;
+        case 4:
+          for (let i = 0; i < 10; i++) {
+            c.rotate(Math.PI / 5);
+            line("M0 0L0 -79", 0.65);
+            for (let j = 9; j < 60; j += 12)
+              line(
+                "M0 " +
+                  -j +
+                  "Q" +
+                  j * 0.2 +
+                  " " +
+                  -j * 0.7 +
+                  " " +
+                  j * 0.588 +
+                  " " +
+                  -j * 0.809,
+                0.6,
+              );
+          }
+          break;
+        case 5:
+          let d = "M-50 0";
+          for (let i = 1; i <= 16; i++)
+            d +=
+              "L" +
+              (i * 6.25 - 50) +
+              " " +
+              (Math.sin((i * Math.PI) / 16) * (i % 2 ? 12 : -12) +
+                h * Math.sin(i + t));
+          line(d, 2.5);
+      }
+      c.restore();
+    }
+    function render(f) {
+      c.setTransform(2, 0, 0, 2, 0, 0);
+      c.lineCap = c.lineJoin = "round";
+      if (video) {
+        let w = video.videoWidth,
+          h = video.videoHeight,
+          z = Math.max(360 / w, 640 / h);
+        c.drawImage(video, (360 - w * z) / 2, (640 - h * z) / 2, w * z, h * z);
+      } else street(f);
+      p.layers.forEach((l) => sticker(l, f));
+    }
+    function draw(f = p.f) {
+      p.f = clamp(f, 0, p.n - 1);
+      render(p.f);
+      if ($("safe").checked) {
+        c.save();
+        c.setLineDash([4, 4]);
+        c.strokeStyle = "white";
+        c.lineWidth = 1;
+        c.strokeRect(18, 76, 278, 397);
+        c.restore();
+      }
+      $("seek").value = p.f;
+      $("time").value = seconds(p.f) + " / " + seconds(p.n);
+      let l = layer(),
+        [, , , z, r] = pose(l.keys, p.f);
+      $("size").value = Math.round(z);
+      $("angle").value = Math.round(r);
+      $("s").value = Math.round(z) + " px";
+      $("a").value = Math.round(r) + "°";
+      $("erase").disabled =
+        l.keys.length < 2 || !l.keys.some((k) => k[0] === p.f);
+      $("msg").textContent =
+        p.f < l.a || p.f > l.b
+          ? "当前层在区间外，点击图层回到入点"
+          : "拖动画面定位 · " + names[l.kind];
+    }
+    function button(id, label, fn, on = false) {
+      let b = document.createElement("button");
+      b.textContent = label;
+      b.classList.toggle("active", on);
+      b.onclick = fn;
+      $(id).append(b);
+    }
+    function sync() {
+      let l = layer();
+      $("seek").max = p.n - 1;
+      $("layers").replaceChildren();
+      $("keys").replaceChildren();
+      p.layers.forEach((v, i) =>
+        button(
+          "layers",
+          i + 1 + " " + names[v.kind],
+          () => {
+            p.i = i;
+            sync();
+            jump(v.a);
+          },
+          i === p.i,
+        ),
+      );
+      l.keys.forEach(([f]) => button("keys", seconds(f), () => jump(f)));
+      $("remove").disabled = p.layers.length === 1;
+      $("span").value = seconds(l.a) + " – " + seconds(l.b);
+      $("kind").selectedIndex = l.kind;
+      $("color").value = l.color;
+      $("jitter").value = l.jitter;
+      $("j").value = l.jitter;
+    }
+    function pause() {
+      cancelAnimationFrame(raf);
+      raf = null;
+      video?.pause();
+      $("play").textContent = "▶ 播放";
+    }
+    function jump(f) {
+      pause();
+      draw(f);
+      if (video) video.currentTime = p.f / 30;
+    }
+    $("play").onclick = async () => {
+      if (raf) return pause();
+      if (p.f === p.n - 1) jump(0);
+      const from = p.f,
+        start = performance.now();
+      if (video) video.play().catch(() => {});
+      function tick() {
+        let f = video
+          ? Math.floor(video.currentTime * 30)
+          : from + Math.floor((performance.now() - start) * 0.03);
+        draw(f);
+        if (f >= p.n - 1 || video?.ended) return pause();
+        raf = requestAnimationFrame(tick);
+      }
+      $("play").textContent = "暂停";
+      tick();
+    };
+    $("seek").oninput = (e) => jump(+e.target.value);
+    $("back").onclick = () => jump(p.f - 1);
+    $("next").onclick = () => jump(p.f + 1);
+    $("safe").onchange = () => draw();
+    function change(fn) {
+      pause();
+      let l = layer();
+      fn(l);
+      sync();
+      draw();
+    }
+    $("add").onclick = () =>
+      change((l) => {
+        p.i = p.layers.length;
+        p.layers.push(
+          make(2, "#ffeb34", p.f, Math.min(p.f + 44, p.n - 1), [
+            [p.f, 180, 240, 85, 0],
+          ]),
+        );
+      });
+    $("remove").onclick = () =>
+      change(() => {
+        p.layers.splice(p.i, 1);
+        p.i = Math.max(0, p.i - 1);
+      });
+    $("kind").onchange = (e) =>
+      change((l) => (l.kind = e.target.selectedIndex));
+    $("color").oninput = (e) => change((l) => (l.color = e.target.value));
+    $("jitter").oninput = (e) => change((l) => (l.jitter = +e.target.value));
+    $("start").onclick = () =>
+      change((l) => {
+        l.a = p.f;
+        l.b = Math.max(l.b, p.f);
+      });
+    $("end").onclick = () =>
+      change((l) => {
+        l.b = p.f;
+        l.a = Math.min(l.a, p.f);
+      });
+    function pin(values = {}) {
+      change((l) => {
+        let k = Object.assign(pose(l.keys, p.f), values, { 0: p.f });
+        l.keys = l.keys
+          .filter((k) => k[0] !== p.f)
+          .concat([k])
+          .sort((a, b) => a[0] - b[0]);
+        l.a = Math.min(l.a, p.f);
+        l.b = Math.max(l.b, p.f);
+      });
+    }
+    $("size").oninput = (e) => pin({ 3: +e.target.value });
+    $("angle").oninput = (e) => pin({ 4: +e.target.value });
+    $("pin").onclick = () => pin();
+    $("erase").onclick = () =>
+      change((l) => (l.keys = l.keys.filter((k) => k[0] !== p.f)));
+    function move(e) {
+      if (!drag) return;
+      let b = view.getBoundingClientRect();
+      pin({
+        1: clamp(((e.clientX - b.left) * 360) / b.width, 0, 360),
+        2: clamp(((e.clientY - b.top) * 640) / b.height, 0, 640),
+      });
+    }
+    view.onpointerdown = (e) => {
+      view.setPointerCapture(e.pointerId);
+      drag = true;
+      move(e);
+    };
+    view.onpointermove = move;
+    view.onlostpointercapture = () => (drag = false);
+    $("load").onclick = () => {
+      pause();
+      $("file").click();
+    };
+    function read(src) {
+      return new Promise((resolve, reject) => {
+        let v = document.createElement("video");
+        v.muted = true;
+        v.playsInline = true;
+        v.onloadeddata = () => resolve(v);
+        v.onerror = reject;
+        v.src = src;
+      });
+    }
+    async function openClip(src, fresh) {
+      document.querySelector("main").inert = true;
+      try {
+        const v = await read(src);
+        if (!v.videoWidth || !Number.isFinite(v.duration)) throw Error();
+        video = v;
+        if (fresh) {
+          const n = Math.max(1, Math.round(Math.min(v.duration, 60) * 30));
+          p = {
+            src,
+            n,
+            i: 0,
+            f: 0,
+            layers: [make(0, "#ffdf19", 0, n - 1, [[0, 180, 160, 105, 0]])],
+          };
+        }
+        v.addEventListener("seeked", () => {
+          if (!document.querySelector("main").inert) draw();
+        });
+        sync();
+        jump(p.f);
+      } catch {
+        $("msg").textContent = "无法读取，请换用 H.264 MP4";
+      } finally {
+        document.querySelector("main").inert = false;
+      }
+    }
+    $("file").onchange = (e) => {
+      let file = e.target.files[0];
+      if (!file) return;
+      let reader = new FileReader();
+      reader.onload = () => openClip(reader.result, true);
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    };
+    $("save").onclick = () => {
+      pause();
+      const copy = document.documentElement.cloneNode(true);
+      copy.querySelector("#project").textContent = JSON.stringify(p).replaceAll(
+        "<",
+        "\\u003c",
+      );
+      download(
+        new Blob(["<!doctype html>", copy.outerHTML], { type: "text/html" }),
+        "html",
+      );
+    };
+    function init() {
+      if (p.src) openClip(p.src, false);
+      else {
+        sync();
+        draw();
+      }
+    }
+    async function seekVideo(f) {
+      if (!video) return;
+      if (!video.seeking && Math.abs(video.currentTime - f / 30) < 0.00001)
+        return;
+      await new Promise((resolve, reject) => {
+        const done = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(() => {
+          video.removeEventListener("seeked", done);
+          reject(Error("视频定位超时"));
+        }, 8000);
+        video.addEventListener("seeked", done, { once: true });
+        video.currentTime = f / 30;
+      });
+    }
+    function download(blob, ext) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "街头涂鸦." + ext;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }
+    $("out").onclick = async () => {
+      pause();
+      const { Output, Mp4OutputFormat, BufferTarget, CanvasSource } =
+        Mediabunny;
+      if (!window.VideoEncoder) {
+        $("msg").textContent = "请用桌面 Chrome 打开网页导出";
+        return;
+      }
+      document.querySelector("main").inert = true;
+      try {
+        const out = new Output({
+            format: new Mp4OutputFormat(),
+            target: new BufferTarget(),
+          }),
+          source = new CanvasSource(view, { codec: "avc", bitrate: 9000000 });
+        out.addVideoTrack(source, { frameRate: 30 });
+        await out.start();
+        for (let f = 0; f < count(); f++) {
+          await seekVideo(f);
+          render(f);
+          $("msg").textContent = "编码中 " + (f + 1) + " / " + count();
+          await source.add(f / 30, 1 / 30);
+        }
+        await out.finalize();
+        download(new Blob([out.target.buffer], { type: "video/mp4" }), "mp4");
+        $("msg").textContent = "已导出无声 MP4";
+      } catch (e) {
+        $("msg").textContent = "导出失败 " + e.message;
+      } finally {
+        document.querySelector("main").inert = false;
+        await seekVideo(p.f);
+        draw();
+      }
+    };
+    init();
+  </script>
+</html>
