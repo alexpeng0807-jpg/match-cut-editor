@@ -19,9 +19,12 @@ license_text = (root / "vendor/LICENSE").read_text(encoding="utf-8")
 html = html.replace("<!-- STYLES -->", "<!-- MediaPipe Tasks Vision 0.10.32 and Selfie Segmenter, Google.\n"+license_text+"\n-->\n<!-- STYLES -->")
 catalog = json.loads((src / "catalog.json").read_text(encoding="utf-8"))
 assert len({entry["id"] for entry in catalog}) == len(catalog)
-groups = {"视觉动效", "信息可视化"}
+groups = {"转场动效","图文动效","信息可视化","花字动效","人物与物体","手绘与装饰","镜头动效","画面特效","片头与片尾"}
 for entry in catalog:
     primary, secondary, tags = entry["group"], entry.get("alsoIn", []), entry["tags"]
+    assert entry["editor"] == entry["id"] + ".html" and entry["preview"] == "previews/" + entry["id"] + ".mp4"
+    assert all(entry[k] for k in "goal material cues keep adapt risk avoid evidence action media steps canvas render".split())
+    assert entry["limits"][0] <= entry["limits"][1]
     assert primary in groups and set(secondary) <= groups - {primary}
     assert len(tags) == len(set(tags)) >= 2 and all(tag.strip() for tag in tags)
 logo = b64encode((root / "assets/library.png").read_bytes()).decode("ascii")

@@ -7,12 +7,20 @@ let category = "全部",
   active,
   hoverTimer;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const groups = [...cards.querySelectorAll("section")],
+const groups = [
+    ...new Set(catalog.flatMap((e) => [e.group, ...(e.alsoIn || [])])),
+  ],
   entries = new Map();
 const selected = new Set();
 const belongs = (entry, group) =>
   group === "全部" || entry.group === group || entry.alsoIn?.includes(group);
-const allTags = [...new Set(catalog.flatMap((e) => e.tags))];
+const tagsOf = (e) => [...e.media, ...e.tags];
+const allTags = [
+  ...new Set([
+    ...catalog.flatMap((e) => e.media),
+    ...catalog.flatMap((e) => e.tags),
+  ]),
+];
 function tagButton(label, clear = false) {
   const button = document.createElement("button");
   button.textContent = label;
@@ -28,7 +36,7 @@ $("#sub").append(
   tagButton("不限", true),
   ...allTags.map((label) => tagButton(label)),
 );
-for (const label of ["全部", ...groups.map((g) => g.dataset.group)]) {
+for (const label of ["全部", ...groups]) {
   const tab = document.createElement("button");
   tab.textContent = label;
   tab.onclick = () => {
@@ -57,13 +65,13 @@ for (const entry of catalog) {
   card.querySelector("h2").textContent = entry.name;
   card.querySelector("p").textContent = entry.description;
   const tags = card.querySelector(".tags");
-  if (entry.alsoIn?.length) {
-    const primary = document.createElement("span");
-    primary.textContent = "主分类 · " + entry.group;
-    tags.append(primary);
+  for (const text of [entry.material, entry.action]) {
+    const label = document.createElement("span");
+    label.textContent = text;
+    tags.append(label);
   }
-  tags.append(...entry.tags.map((label) => tagButton(label)));
-  link.href = entry.id + ".html";
+  link.href = entry.editor;
+  video.preload = "none";
   link.setAttribute("aria-label", "使用模板：" + entry.name);
   video.poster = "previews/" + entry.id + ".jpg";
   video.muted = true;
@@ -80,7 +88,7 @@ for (const entry of catalog) {
   update(false);
   function start(hover) {
     stop();
-    if (!video.src) video.src = "previews/" + entry.id + ".mp4";
+    if (!video.src) video.src = entry.preview;
     active = { video, update, hover };
     update(true);
     video.play().catch(() => {
@@ -113,6 +121,13 @@ function filter() {
         e.name,
         e.description,
         e.keywords,
+        e.goal,
+        e.material,
+        e.action,
+        e.mood,
+        e.keep,
+        ...e.cues,
+        ...e.media,
         e.group,
         ...(e.alsoIn || []),
         ...e.tags,
@@ -120,37 +135,30 @@ function filter() {
         .join(" ")
         .toLowerCase()
         .includes(word),
-    ) && [...selected].every((t) => e.tags.includes(t));
+    ) && [...selected].every((t) => tagsOf(e).includes(t));
   const results = inScope.filter(matches);
   for (const button of $("#sub").children) {
     const tag = button.textContent;
     const reset = button === button.parentNode.firstElementChild;
-    button.hidden = !reset && !inScope.some((e) => e.tags.includes(tag));
+    button.hidden = !reset && !inScope.some((e) => tagsOf(e).includes(tag));
     button.disabled =
       !reset &&
       !selected.has(tag) &&
-      !results.some((e) => e.tags.includes(tag));
+      !results.some((e) => tagsOf(e).includes(tag));
     button.setAttribute(
       "aria-pressed",
       String(reset ? !selected.size : selected.has(tag)),
     );
   }
-  // Each card has one instance. Only a single-group view moves a cross-listed card.
-  for (const g of groups) {
-    const group = g.dataset.group;
-    const list = g.querySelector(".collection");
-    const items = results.filter(
-      (e) => (category === "全部" ? e.group : category) === group,
-    );
-    items.sort((a, b) => Number(a.group !== group) - Number(b.group !== group));
-    list.replaceChildren(...items.map((e) => entries.get(e.id)));
-    g.hidden = !items.length;
-  }
-  for (const button of cards.querySelectorAll(".tags button"))
-    button.setAttribute(
-      "aria-pressed",
-      String(selected.has(button.textContent)),
-    );
+  results.sort((a, b) =>
+    category === "全部"
+      ? 0
+      : Number(a.group !== category) - Number(b.group !== category),
+  );
+  cards.replaceChildren(...results.map((e) => entries.get(e.id)));
+  $("#filters summary").textContent = selected.size
+    ? "已筛选 · " + [...selected].join(" / ")
+    : "按素材和动作筛选";
   empty.hidden = results.length > 0;
   empty.querySelector("h2").textContent = "没有找到匹配的动效";
   $("#count").textContent = "共 " + results.length + " 个动效模板";
