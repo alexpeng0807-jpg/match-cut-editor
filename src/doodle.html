@@ -971,7 +971,7 @@
     /* PERSON */
     /* INK */
     /* OBJECT */
-    function matcher(box, initial) {
+    function matcher(box, initial, optional = false) {
       const w = Math.abs(box.w),
         h = Math.abs(box.h),
         n = 17,
@@ -1013,12 +1013,14 @@
           for (let i = 0; i < N; i++) target[i] = (target[i] - sum / N) / sd;
         return dot / (N * sd);
       }
-      if (sample(initial, state, ref) < 0)
+      if (sample(initial, state, ref) < 0) {
+        if (optional) return;
         throw Error(
           p.pen
             ? "请在轮廓或纹理清楚的物体上画。"
             : "请框选画面内有明暗细节的区域",
         );
+      }
       return (data) => {
         let best = -1,
           win = state;
@@ -1181,7 +1183,7 @@
       if (frame) c.drawImage(frame, 0, 0, 360, 640);
       else background(f);
       if (p.pen)
-        paintInk(
+        paintTracks(
           p.ink,
           f,
           (p.ink.object && p.ink.auto ? f : Math.floor(f / 3)) +
@@ -1214,19 +1216,21 @@
       if (p.pen) {
         $("msg").textContent = !p.ink?.strokes.length
           ? "在画面上画第一笔"
-          : p.ink.object && p.ink.auto
-            ? p.ink.pending
-              ? "点播放，自动跟踪物体"
-              : visibleAt(p.ink, p.f)
-                ? "手绘 · 跟物体"
-                : p.f < p.ink.anchor[0]
-                  ? "还没到落笔帧"
-                  : "物体跟踪结束"
-            : p.ink.auto
-              ? visibleAt(p.ink, p.f)
-                ? "手绘 · 跟随人物"
-                : "未识别到人物"
-              : "手绘 · 位置固定，线条在动";
+          : p.ink.object && p.ink.tracks
+            ? trackMessage(p.ink, p.f)
+            : p.ink.object && p.ink.auto
+              ? p.ink.pending
+                ? "点播放，自动跟踪物体"
+                : visibleAt(p.ink, p.f)
+                  ? "手绘 · 跟物体"
+                  : p.f < p.ink.anchor[0]
+                    ? "还没到落笔帧"
+                    : "物体跟踪结束"
+              : p.ink.auto
+                ? visibleAt(p.ink, p.f)
+                  ? "手绘 · 跟随人物"
+                  : "未识别到人物"
+                : "手绘 · 位置固定，线条在动";
         return;
       }
       $("msg").textContent = selecting
@@ -1634,7 +1638,10 @@
     }
     async function seekVideo(f) {
       if (!video) return;
-      if (!video.seeking && Math.abs(video.currentTime - f / 30) < 0.00001)
+      if (
+        !video.seeking &&
+        Math.abs(video.currentTime - (f + 0.1) / 30) < 0.00001
+      )
         return;
       await new Promise((resolve, reject) => {
         const done = () => {
@@ -1646,7 +1653,7 @@
           reject(Error("视频定位超时"));
         }, 8000);
         video.addEventListener("seeked", done, { once: true });
-        video.currentTime = f / 30;
+        video.currentTime = (f + 0.1) / 30;
       });
     }
     function download(blob, ext) {

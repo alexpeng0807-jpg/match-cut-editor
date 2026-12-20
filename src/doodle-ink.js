@@ -137,6 +137,95 @@ function paintInk(ink, f, tick) {
   }
   c.restore();
 }
+// Group marks in source-frame coordinates. Start with the largest outlines,
+// then assign details to their nearest outline, independent of pen colour.
+function groupInk(ink) {
+  const groups = [];
+  const marks = ink.strokes
+    .map(({ points, frame }, i) => {
+      const [x, y, w, h] = bounds(points);
+      return {
+        i,
+        frame: clamp(frame ?? ink.anchor?.[0] ?? p.f, 0, ink.b),
+        x: x + w / 2,
+        y: y + h / 2,
+        w,
+        h,
+        size: Math.max(w, h),
+      };
+    })
+    .sort((a, b) => b.size - a.size || a.x - b.x || a.y - b.y);
+  for (const m of marks) {
+    let nearest,
+      score = Infinity;
+    for (const g of groups) {
+      if (g.frame !== m.frame) continue;
+      const dx = Math.abs(m.x - g.x),
+        dy = Math.abs(m.y - g.y);
+      const gap = Math.hypot(
+        Math.max(0, dx - (m.w + g.w) / 2),
+        Math.max(0, dy - (m.h + g.h) / 2),
+      );
+      const d = Math.hypot(dx, dy);
+      const reach = Math.max(
+        16,
+        g.size * 0.56 + (m.size < g.size * 0.4 ? 10 : 2),
+      );
+      if (d > reach || gap > clamp(g.size * 0.38, 12, 27)) continue;
+      const cost = d + gap;
+      if (cost < score) {
+        nearest = g;
+        score = cost;
+      }
+    }
+    if (nearest) nearest.ids.push(m.i);
+    else groups.push({ ...m, ids: [m.i] });
+  }
+  const prior = new Map((ink.tracks || []).map((t) => [t.ids.join(), t]));
+  ink.tracks = groups.map(({ ids, frame }) => {
+    ids.sort((a, b) => a - b);
+    const old = prior.get(ids.join());
+    if (old) return old;
+    const [x, y, w, h] = bounds(ids.flatMap((i) => ink.strokes[i].points));
+    const anchor = [frame, x + w / 2, y + h / 2, 100, 0];
+    return {
+      ids,
+      anchor,
+      w,
+      h,
+      auto: true,
+      pending: true,
+      a: frame,
+      b: ink.b,
+      keys: [anchor],
+      ranges: [[frame, frame]],
+      estimated: [],
+    };
+  });
+  ink.auto = true;
+  ink.pending = ink.tracks.some((t) => t.pending);
+}
+function paintTracks(ink, f, tick) {
+  const tracks = ink.tracks;
+  if (!ink.object || !tracks) return paintInk(ink, f, tick);
+  const owners = [];
+  for (const t of tracks) for (const i of t.ids) owners[i] = t;
+  ink.strokes.forEach((stroke, i) => {
+    const t = owners[i];
+    if (t) paintInk({ ...t, strokes: [stroke] }, f, tick);
+    else if (stroke.frame === f)
+      paintInk({ a: f, b: f, strokes: [stroke] }, f, tick);
+  });
+}
+function trackMessage(ink, f) {
+  if (ink.pending) return "点播放，自动跟踪不同物体";
+  const count = ink.tracks.filter((t) => visibleAt(t, f)).length;
+  if (count) return "跟随中 · " + count + " / " + ink.tracks.length + " 个目标";
+  return ink.tracks.every((t) => f < t.a)
+    ? "还没到落笔帧"
+    : "当前没有匹配的目标";
+}
+
 function inkUI() {
   const pen = !!p.pen,
     ink = p.ink;
@@ -162,7 +251,7 @@ function inkUI() {
   $("penWidth").value = p.penWidth || 4;
   $("smartNote").textContent = pen
     ? ink?.object
-      ? "停在物体清楚的一帧，在它上面画几笔，点播放。"
+      ? "在不同物体上画，点播放。图案会各自跟随。"
       : "在画面上直接画，松手后线条持续变化。"
     : "自动搭配皇冠和闪星，也可以在画面上直接画。";
   $("load").textContent = video
@@ -190,6 +279,7 @@ $("penColor").oninput = (e) => (p.penColor = e.target.value);
 $("penWidth").oninput = (e) => (p.penWidth = +e.target.value);
 function fixInk() {
   const ink = p.ink;
+  delete ink.tracks;
   ink.object = false;
   ink.auto = false;
   ink.pending = false;
@@ -213,7 +303,7 @@ $("objectInk").onclick = () => {
   if (p.ink.object) return;
   fixInk();
   p.ink.object = true;
-  if (video && p.ink.strokes.length) anchorInk();
+  if (video && p.ink.strokes.length) groupInk(p.ink);
   inkUI();
   draw();
 };
@@ -227,6 +317,7 @@ $("followInk").onclick = async () => {
   pause();
   if (!p.ink.strokes.length || (p.ink.auto && !p.ink.object && !p.ink.pending))
     return;
+  delete p.ink.tracks;
   p.ink.object = false;
   if (p.f === p.n - 1) jump(0);
   anchorInk();
@@ -240,7 +331,7 @@ $("undoInk").onclick = () => {
     const object = p.ink.object;
     fixInk();
     p.ink.object = object;
-  } else if (p.ink.object && p.ink.pending) anchorInk(p.ink.anchor[0]);
+  } else if (p.ink.object && video) groupInk(p.ink);
   inkUI();
   draw();
 };
@@ -249,16 +340,18 @@ function penDown(e) {
   pause();
   if (!p.pen) setMode(true);
   if (p.ink.example) p.ink = { ...blankInk(), object: p.ink.object };
-  if (p.ink.auto && !p.ink.pending && p.ink.ranges && !visibleAt(p.ink, p.f)) {
-    if (p.ink.object) {
-      $("msg").textContent = "画稿在其他帧，回到落笔帧可继续画。";
-      jump(p.ink.anchor[0]);
-      return;
-    } else fixInk();
-  }
+  if (
+    !p.ink.object &&
+    p.ink.auto &&
+    !p.ink.pending &&
+    p.ink.ranges &&
+    !visibleAt(p.ink, p.f)
+  )
+    fixInk();
   activePen = {
     id: e.pointerId,
     stroke: {
+      frame: p.f,
       points: [],
       color: $("penColor").value,
       width: +$("penWidth").value,
@@ -277,7 +370,7 @@ function penMove(e) {
     ? e.getCoalescedEvents()
     : [e]) {
     let [x, y] = pointer(sample);
-    if (ink.auto && ink.anchor && !ink.pending) {
+    if (!ink.object && ink.auto && ink.anchor && !ink.pending) {
       const [, a, b, z, r] = pose(ink.keys, p.f),
         theta = (r * Math.PI) / 180;
       const u = ((x - a) * 100) / z,
@@ -295,7 +388,7 @@ function penEnd(e) {
   if (activePen?.id !== e.pointerId) return;
   if (e.type === "pointerup") penMove(e);
   activePen = null;
-  if (video && p.ink.object && (!p.ink.auto || p.ink.pending)) anchorInk();
+  if (video && p.ink.object) groupInk(p.ink);
   inkUI();
   draw();
 }

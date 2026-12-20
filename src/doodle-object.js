@@ -133,7 +133,8 @@ function roundTarget(initial, x, y, guess) {
         let mean = 0;
         for (let j = -3; j <= 3; j++)
           for (let i = -3; i <= 3; i++) mean += frame[(y + j) * 360 + x + i];
-        if (Math.abs(mean / 49 - initial[start.y * 360 + start.x]) > 105) return;
+        if (Math.abs(mean / 49 - initial[start.y * 360 + start.x]) > 105)
+          return;
         win = { ...m, x, y, estimated: true };
       } else miss = 0;
       const damping = win.estimated
@@ -150,60 +151,122 @@ function roundTarget(initial, x, y, guess) {
   };
 }
 
-async function solveObject(l) {
-  const [start, x, y] = l.anchor;
-  const [, , w, h] = bounds(l.strokes.flatMap((s) => s.points));
-  const indices = Array.from({ length: l.b - start + 1 }, (_, i) => start + i);
+// Track a round silhouette first. For marks just above a head, sample the
+// moving head below the drawing instead of the background at its centre.
+async function startTarget(t, gray) {
+  const {
+    w,
+    h,
+    anchor: [f, x, y],
+  } = t;
+  const round = roundTarget(gray, x, y, clamp(Math.max(w, h) * 0.78, 9, 60));
+  if (round) {
+    t.method = "round";
+    const origin = round.seed;
+    return (data, frame) => {
+      const m = round.next(data);
+      if (!m) return;
+      const z = m.radius / origin.radius;
+      if (m.estimated) t.estimated.push(frame);
+      return [
+        frame,
+        m.x + (x - origin.x) * z,
+        m.y + (y - origin.y) * z,
+        z * 100,
+        0,
+      ];
+    };
+  }
+  const persons = await detectPeople(f).catch(() => []);
+  const near = persons
+    .filter(
+      ({ head, span }) =>
+        head[2] > 0.4 &&
+        span > 24 &&
+        Math.abs(head[0] - x) < span * 0.52 &&
+        head[1] - y > span * 0.12 &&
+        head[1] - y < span * 0.95,
+    )
+    .sort((a, b) => distance(a.head, [x, y]) - distance(b.head, [x, y]))[0];
+  if (near) {
+    const { head, span } = near;
+    const size = clamp(span * 0.84, 36, 110);
+    const u = clamp(x * 0.65 + head[0] * 0.35, size / 2 + 1, 359 - size / 2);
+    const v = clamp(head[1], size / 2 + 1, 639 - size / 2);
+    const follow = matcher(
+      { x: u - size / 2, y: v - size / 2, w: size, h: size },
+      gray,
+      true,
+    );
+    if (follow) {
+      t.method = "head";
+      return (data, frame) => {
+        const m = follow(data);
+        if (m) return [frame, x + m.x - u, y + m.y - v, 100, 0];
+      };
+    }
+  }
+  t.method = "texture";
+  const width = Math.max(22, w + 12),
+    height = Math.max(22, h + 12);
+  const follow = matcher(
+    { x: x - width / 2, y: y - height / 2, w: width, h: height },
+    gray,
+    true,
+  );
+  if (!follow) return;
+  return (data, frame) => {
+    const m = follow(data);
+    if (m) return [frame, m.x, m.y, m.z * 100, (m.a * 180) / Math.PI];
+  };
+}
+
+// Decode each frame once. Keep each tracker independent so a single miss
+// cannot stop the rest. Commit only after the entire pass succeeds.
+async function solveObject(ink) {
+  if (!ink.tracks) groupInk(ink);
+  const tracks = ink.tracks.map((t) =>
+    t.pending ? { ...t, keys: [t.anchor], estimated: [] } : t,
+  );
+  const waiting = tracks.filter((t) => t.pending).sort((a, b) => a.a - b.a);
+  const active = new Map();
+  const start = waiting[0].a;
+  const indices = Array.from(
+    { length: ink.b - start + 1 },
+    (_, i) => start + i,
+  );
   const stream = await streamFrames(indices, 360, 640);
-  const keys = [l.anchor],
-    estimated = [];
-  let round, follow;
   try {
     for (const f of indices) {
       if (abort) return;
       const frame = await stream?.next();
       if (!frame) await seekVideo(f);
       const gray = pixels(f, frame);
-      if (f === start) {
-        round = roundTarget(gray, x, y, clamp(Math.max(w, h) * 0.78, 9, 60));
-        if (!round) {
-          const width = Math.max(22, w + 12),
-            height = Math.max(22, h + 12);
-          follow = matcher(
-            { x: x - width / 2, y: y - height / 2, w: width, h: height },
-            gray,
-          );
-        }
-        continue;
+      for (const [t, next] of active) {
+        const k = next(gray, f);
+        if (k) t.keys.push(k);
+        else active.delete(t);
       }
-      if (round) {
-        const m = round.next(gray);
-        if (!m) break;
-        const origin = round.seed,
-          z = m.radius / origin.radius;
-        if (m.estimated) estimated.push(f);
-        keys.push([
-          f,
-          m.x + (x - origin.x) * z,
-          m.y + (y - origin.y) * z,
-          z * 100,
-          0,
-        ]);
-      } else {
-        const m = follow(gray);
-        if (!m) break;
-        keys.push([f, m.x, m.y, m.z * 100, (m.a * 180) / Math.PI]);
+      while (waiting[0]?.a === f) {
+        const t = waiting.shift();
+        const next = await startTarget(t, gray);
+        if (next) active.set(t, next);
       }
+      if (!active.size && !waiting.length) break;
       if ((f - start) % 6 === 0) {
-        paintInk({ ...l, keys, pending: false, ranges: null }, f, f);
-        statusText("正在跟踪物体 · " + seconds(f));
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        statusText("正在跟踪 " + active.size + " 处目标 · " + seconds(f));
+        await new Promise((r) => setTimeout(r, 0));
       }
     }
   } finally {
     stream?.close();
   }
-  if (keys.length === 1 && start < l.b)
+  for (const t of tracks)
+    if (t.pending) {
+      t.pending = false;
+      t.ranges = [[t.a, t.keys.at(-1)[0]]];
+    }
+  if (tracks.every((t) => t.keys.length === 1 && t.a < t.b))
     throw Error("没有跟上物体，请在轮廓清楚时重新画。");
-  return { keys, estimated, ranges: [[start, keys.at(-1)[0]]], pending: false };
+  return { tracks, pending: false };
 }

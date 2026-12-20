@@ -1510,7 +1510,10 @@ async function people(f, stream) {
   const frame = await stream?.next();
   if (!frame) await seekVideo(f);
   const gray = pixels(f, frame);
-  if (detections.has(f)) return { list: detections.get(f), gray };
+  return { list: await detectPeople(f), gray };
+}
+async function detectPeople(f) {
+  if (detections.has(f)) return detections.get(f);
   if (!detector) {
     const [url, wasmLoaderPath, wasmBinaryPath, modelAssetBuffer] =
       await runtime();
@@ -1539,7 +1542,7 @@ async function people(f, stream) {
   });
   result.close();
   detections.set(f, people);
-  return { list: people, gray };
+  return people;
 }
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function bodyPoint(person, kind) {
@@ -1849,24 +1852,22 @@ async function prepareMotion() {
     }
     todo.forEach((l, i) => Object.assign(l, updates[i]));
     ok = true;
+    if (todo[0].object) {
+      report = todo[0].tracks.map((t) => t.keys.length + " 帧").join(" / ");
+      return true;
+    }
     const missing = todo.reduce(
       (sum, l) =>
         sum + l.b - l.a + 1 - l.ranges.reduce((s, [a, b]) => s + b - a + 1, 0),
       0,
     );
-    report = todo[0].object
-      ? "已跟踪 " +
-        todo[0].keys.length +
-        " 帧，其中估算 " +
-        todo[0].estimated.length +
-        " 帧。"
-      : todo.every((l) => l.smart)
-        ? "涂鸦会在没有合适位置时自动退场。"
-        : missing
-          ? "人物跟随已生成。未匹配的 " +
-            missing +
-            " 个图层帧已隐藏，可框选校正。"
-          : "人物跟随已生成。";
+    report = todo.every((l) => l.smart)
+      ? "涂鸦会在没有合适位置时自动退场。"
+      : missing
+        ? "人物跟随已生成。未匹配的 " +
+          missing +
+          " 个图层帧已隐藏，可框选校正。"
+        : "人物跟随已生成。";
     return true;
   } catch (e) {
     report = e.message;
@@ -2025,6 +2026,95 @@ function paintInk(ink, f, tick) {
   }
   c.restore();
 }
+// Group marks in source-frame coordinates. Start with the largest outlines,
+// then assign details to their nearest outline, independent of pen colour.
+function groupInk(ink) {
+  const groups = [];
+  const marks = ink.strokes
+    .map(({ points, frame }, i) => {
+      const [x, y, w, h] = bounds(points);
+      return {
+        i,
+        frame: clamp(frame ?? ink.anchor?.[0] ?? p.f, 0, ink.b),
+        x: x + w / 2,
+        y: y + h / 2,
+        w,
+        h,
+        size: Math.max(w, h),
+      };
+    })
+    .sort((a, b) => b.size - a.size || a.x - b.x || a.y - b.y);
+  for (const m of marks) {
+    let nearest,
+      score = Infinity;
+    for (const g of groups) {
+      if (g.frame !== m.frame) continue;
+      const dx = Math.abs(m.x - g.x),
+        dy = Math.abs(m.y - g.y);
+      const gap = Math.hypot(
+        Math.max(0, dx - (m.w + g.w) / 2),
+        Math.max(0, dy - (m.h + g.h) / 2),
+      );
+      const d = Math.hypot(dx, dy);
+      const reach = Math.max(
+        16,
+        g.size * 0.56 + (m.size < g.size * 0.4 ? 10 : 2),
+      );
+      if (d > reach || gap > clamp(g.size * 0.38, 12, 27)) continue;
+      const cost = d + gap;
+      if (cost < score) {
+        nearest = g;
+        score = cost;
+      }
+    }
+    if (nearest) nearest.ids.push(m.i);
+    else groups.push({ ...m, ids: [m.i] });
+  }
+  const prior = new Map((ink.tracks || []).map((t) => [t.ids.join(), t]));
+  ink.tracks = groups.map(({ ids, frame }) => {
+    ids.sort((a, b) => a - b);
+    const old = prior.get(ids.join());
+    if (old) return old;
+    const [x, y, w, h] = bounds(ids.flatMap((i) => ink.strokes[i].points));
+    const anchor = [frame, x + w / 2, y + h / 2, 100, 0];
+    return {
+      ids,
+      anchor,
+      w,
+      h,
+      auto: true,
+      pending: true,
+      a: frame,
+      b: ink.b,
+      keys: [anchor],
+      ranges: [[frame, frame]],
+      estimated: [],
+    };
+  });
+  ink.auto = true;
+  ink.pending = ink.tracks.some((t) => t.pending);
+}
+function paintTracks(ink, f, tick) {
+  const tracks = ink.tracks;
+  if (!ink.object || !tracks) return paintInk(ink, f, tick);
+  const owners = [];
+  for (const t of tracks) for (const i of t.ids) owners[i] = t;
+  ink.strokes.forEach((stroke, i) => {
+    const t = owners[i];
+    if (t) paintInk({ ...t, strokes: [stroke] }, f, tick);
+    else if (stroke.frame === f)
+      paintInk({ a: f, b: f, strokes: [stroke] }, f, tick);
+  });
+}
+function trackMessage(ink, f) {
+  if (ink.pending) return "点播放，自动跟踪不同物体";
+  const count = ink.tracks.filter((t) => visibleAt(t, f)).length;
+  if (count) return "跟随中 · " + count + " / " + ink.tracks.length + " 个目标";
+  return ink.tracks.every((t) => f < t.a)
+    ? "还没到落笔帧"
+    : "当前没有匹配的目标";
+}
+
 function inkUI() {
   const pen = !!p.pen,
     ink = p.ink;
@@ -2050,7 +2140,7 @@ function inkUI() {
   $("penWidth").value = p.penWidth || 4;
   $("smartNote").textContent = pen
     ? ink?.object
-      ? "停在物体清楚的一帧，在它上面画几笔，点播放。"
+      ? "在不同物体上画，点播放。图案会各自跟随。"
       : "在画面上直接画，松手后线条持续变化。"
     : "自动搭配皇冠和闪星，也可以在画面上直接画。";
   $("load").textContent = video
@@ -2078,6 +2168,7 @@ $("penColor").oninput = (e) => (p.penColor = e.target.value);
 $("penWidth").oninput = (e) => (p.penWidth = +e.target.value);
 function fixInk() {
   const ink = p.ink;
+  delete ink.tracks;
   ink.object = false;
   ink.auto = false;
   ink.pending = false;
@@ -2101,7 +2192,7 @@ $("objectInk").onclick = () => {
   if (p.ink.object) return;
   fixInk();
   p.ink.object = true;
-  if (video && p.ink.strokes.length) anchorInk();
+  if (video && p.ink.strokes.length) groupInk(p.ink);
   inkUI();
   draw();
 };
@@ -2115,6 +2206,7 @@ $("followInk").onclick = async () => {
   pause();
   if (!p.ink.strokes.length || (p.ink.auto && !p.ink.object && !p.ink.pending))
     return;
+  delete p.ink.tracks;
   p.ink.object = false;
   if (p.f === p.n - 1) jump(0);
   anchorInk();
@@ -2128,7 +2220,7 @@ $("undoInk").onclick = () => {
     const object = p.ink.object;
     fixInk();
     p.ink.object = object;
-  } else if (p.ink.object && p.ink.pending) anchorInk(p.ink.anchor[0]);
+  } else if (p.ink.object && video) groupInk(p.ink);
   inkUI();
   draw();
 };
@@ -2137,16 +2229,18 @@ function penDown(e) {
   pause();
   if (!p.pen) setMode(true);
   if (p.ink.example) p.ink = { ...blankInk(), object: p.ink.object };
-  if (p.ink.auto && !p.ink.pending && p.ink.ranges && !visibleAt(p.ink, p.f)) {
-    if (p.ink.object) {
-      $("msg").textContent = "画稿在其他帧，回到落笔帧可继续画。";
-      jump(p.ink.anchor[0]);
-      return;
-    } else fixInk();
-  }
+  if (
+    !p.ink.object &&
+    p.ink.auto &&
+    !p.ink.pending &&
+    p.ink.ranges &&
+    !visibleAt(p.ink, p.f)
+  )
+    fixInk();
   activePen = {
     id: e.pointerId,
     stroke: {
+      frame: p.f,
       points: [],
       color: $("penColor").value,
       width: +$("penWidth").value,
@@ -2165,7 +2259,7 @@ function penMove(e) {
     ? e.getCoalescedEvents()
     : [e]) {
     let [x, y] = pointer(sample);
-    if (ink.auto && ink.anchor && !ink.pending) {
+    if (!ink.object && ink.auto && ink.anchor && !ink.pending) {
       const [, a, b, z, r] = pose(ink.keys, p.f),
         theta = (r * Math.PI) / 180;
       const u = ((x - a) * 100) / z,
@@ -2183,7 +2277,7 @@ function penEnd(e) {
   if (activePen?.id !== e.pointerId) return;
   if (e.type === "pointerup") penMove(e);
   activePen = null;
-  if (video && p.ink.object && (!p.ink.auto || p.ink.pending)) anchorInk();
+  if (video && p.ink.object) groupInk(p.ink);
   inkUI();
   draw();
 }
@@ -2510,7 +2604,8 @@ function roundTarget(initial, x, y, guess) {
         let mean = 0;
         for (let j = -3; j <= 3; j++)
           for (let i = -3; i <= 3; i++) mean += frame[(y + j) * 360 + x + i];
-        if (Math.abs(mean / 49 - initial[start.y * 360 + start.x]) > 105) return;
+        if (Math.abs(mean / 49 - initial[start.y * 360 + start.x]) > 105)
+          return;
         win = { ...m, x, y, estimated: true };
       } else miss = 0;
       const damping = win.estimated
@@ -2527,65 +2622,127 @@ function roundTarget(initial, x, y, guess) {
   };
 }
 
-async function solveObject(l) {
-  const [start, x, y] = l.anchor;
-  const [, , w, h] = bounds(l.strokes.flatMap((s) => s.points));
-  const indices = Array.from({ length: l.b - start + 1 }, (_, i) => start + i);
+// Track a round silhouette first. For marks just above a head, sample the
+// moving head below the drawing instead of the background at its centre.
+async function startTarget(t, gray) {
+  const {
+    w,
+    h,
+    anchor: [f, x, y],
+  } = t;
+  const round = roundTarget(gray, x, y, clamp(Math.max(w, h) * 0.78, 9, 60));
+  if (round) {
+    t.method = "round";
+    const origin = round.seed;
+    return (data, frame) => {
+      const m = round.next(data);
+      if (!m) return;
+      const z = m.radius / origin.radius;
+      if (m.estimated) t.estimated.push(frame);
+      return [
+        frame,
+        m.x + (x - origin.x) * z,
+        m.y + (y - origin.y) * z,
+        z * 100,
+        0,
+      ];
+    };
+  }
+  const persons = await detectPeople(f).catch(() => []);
+  const near = persons
+    .filter(
+      ({ head, span }) =>
+        head[2] > 0.4 &&
+        span > 24 &&
+        Math.abs(head[0] - x) < span * 0.52 &&
+        head[1] - y > span * 0.12 &&
+        head[1] - y < span * 0.95,
+    )
+    .sort((a, b) => distance(a.head, [x, y]) - distance(b.head, [x, y]))[0];
+  if (near) {
+    const { head, span } = near;
+    const size = clamp(span * 0.84, 36, 110);
+    const u = clamp(x * 0.65 + head[0] * 0.35, size / 2 + 1, 359 - size / 2);
+    const v = clamp(head[1], size / 2 + 1, 639 - size / 2);
+    const follow = matcher(
+      { x: u - size / 2, y: v - size / 2, w: size, h: size },
+      gray,
+      true,
+    );
+    if (follow) {
+      t.method = "head";
+      return (data, frame) => {
+        const m = follow(data);
+        if (m) return [frame, x + m.x - u, y + m.y - v, 100, 0];
+      };
+    }
+  }
+  t.method = "texture";
+  const width = Math.max(22, w + 12),
+    height = Math.max(22, h + 12);
+  const follow = matcher(
+    { x: x - width / 2, y: y - height / 2, w: width, h: height },
+    gray,
+    true,
+  );
+  if (!follow) return;
+  return (data, frame) => {
+    const m = follow(data);
+    if (m) return [frame, m.x, m.y, m.z * 100, (m.a * 180) / Math.PI];
+  };
+}
+
+// Decode each frame once. Keep each tracker independent so a single miss
+// cannot stop the rest. Commit only after the entire pass succeeds.
+async function solveObject(ink) {
+  if (!ink.tracks) groupInk(ink);
+  const tracks = ink.tracks.map((t) =>
+    t.pending ? { ...t, keys: [t.anchor], estimated: [] } : t,
+  );
+  const waiting = tracks.filter((t) => t.pending).sort((a, b) => a.a - b.a);
+  const active = new Map();
+  const start = waiting[0].a;
+  const indices = Array.from(
+    { length: ink.b - start + 1 },
+    (_, i) => start + i,
+  );
   const stream = await streamFrames(indices, 360, 640);
-  const keys = [l.anchor],
-    estimated = [];
-  let round, follow;
   try {
     for (const f of indices) {
       if (abort) return;
       const frame = await stream?.next();
       if (!frame) await seekVideo(f);
       const gray = pixels(f, frame);
-      if (f === start) {
-        round = roundTarget(gray, x, y, clamp(Math.max(w, h) * 0.78, 9, 60));
-        if (!round) {
-          const width = Math.max(22, w + 12),
-            height = Math.max(22, h + 12);
-          follow = matcher(
-            { x: x - width / 2, y: y - height / 2, w: width, h: height },
-            gray,
-          );
-        }
-        continue;
+      for (const [t, next] of active) {
+        const k = next(gray, f);
+        if (k) t.keys.push(k);
+        else active.delete(t);
       }
-      if (round) {
-        const m = round.next(gray);
-        if (!m) break;
-        const origin = round.seed,
-          z = m.radius / origin.radius;
-        if (m.estimated) estimated.push(f);
-        keys.push([
-          f,
-          m.x + (x - origin.x) * z,
-          m.y + (y - origin.y) * z,
-          z * 100,
-          0,
-        ]);
-      } else {
-        const m = follow(gray);
-        if (!m) break;
-        keys.push([f, m.x, m.y, m.z * 100, (m.a * 180) / Math.PI]);
+      while (waiting[0]?.a === f) {
+        const t = waiting.shift();
+        const next = await startTarget(t, gray);
+        if (next) active.set(t, next);
       }
+      if (!active.size && !waiting.length) break;
       if ((f - start) % 6 === 0) {
-        paintInk({ ...l, keys, pending: false, ranges: null }, f, f);
-        statusText("正在跟踪物体 · " + seconds(f));
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        statusText("正在跟踪 " + active.size + " 处目标 · " + seconds(f));
+        await new Promise((r) => setTimeout(r, 0));
       }
     }
   } finally {
     stream?.close();
   }
-  if (keys.length === 1 && start < l.b)
+  for (const t of tracks)
+    if (t.pending) {
+      t.pending = false;
+      t.ranges = [[t.a, t.keys.at(-1)[0]]];
+    }
+  if (tracks.every((t) => t.keys.length === 1 && t.a < t.b))
     throw Error("没有跟上物体，请在轮廓清楚时重新画。");
-  return { keys, estimated, ranges: [[start, keys.at(-1)[0]]], pending: false };
+  return { tracks, pending: false };
 }
 
-    function matcher(box, initial) {
+    function matcher(box, initial, optional = false) {
       const w = Math.abs(box.w),
         h = Math.abs(box.h),
         n = 17,
@@ -2627,12 +2784,14 @@ async function solveObject(l) {
           for (let i = 0; i < N; i++) target[i] = (target[i] - sum / N) / sd;
         return dot / (N * sd);
       }
-      if (sample(initial, state, ref) < 0)
+      if (sample(initial, state, ref) < 0) {
+        if (optional) return;
         throw Error(
           p.pen
             ? "请在轮廓或纹理清楚的物体上画。"
             : "请框选画面内有明暗细节的区域",
         );
+      }
       return (data) => {
         let best = -1,
           win = state;
@@ -2795,7 +2954,7 @@ async function solveObject(l) {
       if (frame) c.drawImage(frame, 0, 0, 360, 640);
       else background(f);
       if (p.pen)
-        paintInk(
+        paintTracks(
           p.ink,
           f,
           (p.ink.object && p.ink.auto ? f : Math.floor(f / 3)) +
@@ -2828,19 +2987,21 @@ async function solveObject(l) {
       if (p.pen) {
         $("msg").textContent = !p.ink?.strokes.length
           ? "在画面上画第一笔"
-          : p.ink.object && p.ink.auto
-            ? p.ink.pending
-              ? "点播放，自动跟踪物体"
-              : visibleAt(p.ink, p.f)
-                ? "手绘 · 跟物体"
-                : p.f < p.ink.anchor[0]
-                  ? "还没到落笔帧"
-                  : "物体跟踪结束"
-            : p.ink.auto
-              ? visibleAt(p.ink, p.f)
-                ? "手绘 · 跟随人物"
-                : "未识别到人物"
-              : "手绘 · 位置固定，线条在动";
+          : p.ink.object && p.ink.tracks
+            ? trackMessage(p.ink, p.f)
+            : p.ink.object && p.ink.auto
+              ? p.ink.pending
+                ? "点播放，自动跟踪物体"
+                : visibleAt(p.ink, p.f)
+                  ? "手绘 · 跟物体"
+                  : p.f < p.ink.anchor[0]
+                    ? "还没到落笔帧"
+                    : "物体跟踪结束"
+              : p.ink.auto
+                ? visibleAt(p.ink, p.f)
+                  ? "手绘 · 跟随人物"
+                  : "未识别到人物"
+                : "手绘 · 位置固定，线条在动";
         return;
       }
       $("msg").textContent = selecting
@@ -3248,7 +3409,10 @@ async function solveObject(l) {
     }
     async function seekVideo(f) {
       if (!video) return;
-      if (!video.seeking && Math.abs(video.currentTime - f / 30) < 0.00001)
+      if (
+        !video.seeking &&
+        Math.abs(video.currentTime - (f + 0.1) / 30) < 0.00001
+      )
         return;
       await new Promise((resolve, reject) => {
         const done = () => {
@@ -3260,7 +3424,7 @@ async function solveObject(l) {
           reject(Error("视频定位超时"));
         }, 8000);
         video.addEventListener("seeked", done, { once: true });
-        video.currentTime = f / 30;
+        video.currentTime = (f + 0.1) / 30;
       });
     }
     function download(blob, ext) {

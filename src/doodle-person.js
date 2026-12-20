@@ -179,7 +179,10 @@ async function people(f, stream) {
   const frame = await stream?.next();
   if (!frame) await seekVideo(f);
   const gray = pixels(f, frame);
-  if (detections.has(f)) return { list: detections.get(f), gray };
+  return { list: await detectPeople(f), gray };
+}
+async function detectPeople(f) {
+  if (detections.has(f)) return detections.get(f);
   if (!detector) {
     const [url, wasmLoaderPath, wasmBinaryPath, modelAssetBuffer] =
       await runtime();
@@ -208,7 +211,7 @@ async function people(f, stream) {
   });
   result.close();
   detections.set(f, people);
-  return { list: people, gray };
+  return people;
 }
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function bodyPoint(person, kind) {
@@ -518,24 +521,22 @@ async function prepareMotion() {
     }
     todo.forEach((l, i) => Object.assign(l, updates[i]));
     ok = true;
+    if (todo[0].object) {
+      report = todo[0].tracks.map((t) => t.keys.length + " 帧").join(" / ");
+      return true;
+    }
     const missing = todo.reduce(
       (sum, l) =>
         sum + l.b - l.a + 1 - l.ranges.reduce((s, [a, b]) => s + b - a + 1, 0),
       0,
     );
-    report = todo[0].object
-      ? "已跟踪 " +
-        todo[0].keys.length +
-        " 帧，其中估算 " +
-        todo[0].estimated.length +
-        " 帧。"
-      : todo.every((l) => l.smart)
-        ? "涂鸦会在没有合适位置时自动退场。"
-        : missing
-          ? "人物跟随已生成。未匹配的 " +
-            missing +
-            " 个图层帧已隐藏，可框选校正。"
-          : "人物跟随已生成。";
+    report = todo.every((l) => l.smart)
+      ? "涂鸦会在没有合适位置时自动退场。"
+      : missing
+        ? "人物跟随已生成。未匹配的 " +
+          missing +
+          " 个图层帧已隐藏，可框选校正。"
+        : "人物跟随已生成。";
     return true;
   } catch (e) {
     report = e.message;
