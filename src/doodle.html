@@ -228,6 +228,63 @@
         margin: 10px 0;
       }
     }
+    #modes button,
+    #pinMode button {
+      flex: 1;
+    }
+    #modes button[aria-pressed="true"] {
+      background: var(--pink);
+    }
+    #pinMode button[aria-pressed="true"] {
+      background: var(--yellow);
+    }
+    #penColor {
+      padding: 2px;
+      width: 46px;
+      height: 36px;
+    }
+    #penTools label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #penWidth {
+      width: 84px;
+    }
+    #penTools .row {
+      margin: 10px 0;
+    }
+    #save {
+      background: transparent;
+      box-shadow: none;
+      border: 0;
+      text-decoration: underline;
+      padding: 8px 0;
+    }
+    #status {
+      margin: 10px 0;
+    }
+    @media (max-width: 780px) {
+      #penTools .row {
+        gap: 6px;
+      }
+      #penWidth {
+        width: 55px;
+      }
+      #penTools button {
+        padding: 7px;
+      }
+      #smartNote {
+        font-size: 14px;
+        margin-bottom: 8px;
+      }
+      #modes {
+        margin: 10px 0;
+      }
+      #status {
+        font-size: 13px;
+      }
+    }
   </style>
   <main>
     <header>
@@ -250,13 +307,35 @@
         <small id="msg" role="status">拖动画面定位当前涂鸦</small>
       </section>
       <aside>
-        <h2>让涂鸦跟着人走</h2>
+        <div class="row" id="modes">
+          <button id="penMode">自由画笔</button
+          ><button id="templateMode">自动涂鸦</button>
+        </div>
         <p id="smartNote">
           选一段人物视频，自动添加手绘皇冠和闪星。完成后直接播放。
         </p>
         <button id="load" disabled>加载中…</button>
         <input type="file" accept="video/*" hidden id="file" />
         <small id="status" role="status">当前是示例视频</small>
+        <div id="penTools">
+          <div class="row" id="pinMode">
+            <button id="fixedInk">固定在画面</button
+            ><button id="followInk">跟随人物</button>
+          </div>
+          <div class="row">
+            <label
+              >颜色<input id="penColor" type="color" value="#f82554" /></label
+            ><label
+              >粗细<input
+                id="penWidth"
+                type="range"
+                min="1"
+                max="14"
+                step=".5"
+                value="4" /></label
+            ><button id="undoInk">撤销一笔</button>
+          </div>
+        </div>
         <button id="out">导出 MP4</button>
         <small style="display: block; margin-top: 12px"
           >仅在本机处理 · 竖屏居中裁切 · 前 60 秒 · 无声</small
@@ -334,8 +413,8 @@
             >点击时间跳转。换片会重置图层。保存的网页含完整原视频，请妥善保管。建议使用桌面
             Chrome。</small
           >
-          <div class="row"><button id="save">保存可编辑网页</button></div>
         </details>
+        <button id="save">保存可编辑网页</button>
       </aside>
     </article>
   </main>
@@ -364,6 +443,10 @@
         "蛛网",
         "电流",
         "滑板烟火",
+        "爱心",
+        "蝴蝶",
+        "翅膀",
+        "闪电",
       ],
       clamp = (x, a, b) => Math.min(b, Math.max(a, x));
     $("kind").replaceChildren();
@@ -409,7 +492,7 @@
           .slice(2)
           .map(([f, x, y, z, r]) => [f, x, y, Math.round(z * 1.6), r]),
       ),
-      make(2, "#ffed27", 0, 90, [
+      make(7, "#fff7dd", 0, 90, [
         [0, 250, 176, 60, 0],
         [35, 279, 140, 88, 10],
         [90, 278, 125, 45, -6],
@@ -420,6 +503,7 @@
       ]),
     ];
     let p = JSON.parse($("project").textContent) || {
+        pen: new URLSearchParams(location.search).get("mode") === "pen",
         layers: demo,
         i: 0,
         f: 14,
@@ -515,6 +599,7 @@
     }
     function sticker(l, f) {
       if (!visibleAt(l, f)) return;
+      if (l.kind >= 7) return motif(l, f);
       if (l.smart && l.styles && !l.pending) return smartDraw(l, f);
       const [, x, y, z, r] = pose(l.keys, f),
         k = l.color,
@@ -879,6 +964,7 @@
       return gray;
     }
     /* PERSON */
+    /* INK */
     function matcher(box, initial) {
       const w = Math.abs(box.w),
         h = Math.abs(box.h),
@@ -1084,7 +1170,14 @@
       c.lineCap = c.lineJoin = "round";
       if (frame) c.drawImage(frame, 0, 0, 360, 640);
       else background(f);
-      p.layers.forEach((l) => sticker(l, f));
+      if (p.pen)
+        paintInk(
+          p.ink,
+          f,
+          Math.floor(f / 3) +
+            (!raf && !document.querySelector("main").inert ? inkTick : 0),
+        );
+      else p.layers.forEach((l) => sticker(l, f));
     }
     function draw(f = p.f) {
       p.f = clamp(f, 0, p.n - 1);
@@ -1108,6 +1201,16 @@
       $("a").value = Math.round(r) + "°";
       $("erase").disabled =
         l.keys.length < 2 || !l.keys.some((k) => k[0] === p.f);
+      if (p.pen) {
+        $("msg").textContent = !p.ink?.strokes.length
+          ? "在画面上画第一笔"
+          : p.ink.auto
+            ? visibleAt(p.ink, p.f)
+              ? "手绘 · 跟随人物"
+              : "未识别到人物"
+            : "手绘 · 位置固定，线条在动";
+        return;
+      }
       $("msg").textContent = selecting
         ? "拖框选有细节的目标，最小 12 × 12。"
         : p.f < l.a || p.f > l.b
@@ -1197,6 +1300,7 @@
       $("color").value = l.color;
       $("jitter").value = l.jitter;
       $("j").value = l.jitter;
+      inkUI();
     }
     function pause() {
       cancelAnimationFrame(raf);
@@ -1337,6 +1441,7 @@
     $("erase").onclick = () =>
       change((l) => (l.keys = l.keys.filter((k) => k[0] !== p.f)));
     function move(e) {
+      if (activePen) return penMove(e);
       if (!drag) return;
       if (selecting) return region(e);
       let b = view.getBoundingClientRect();
@@ -1346,6 +1451,7 @@
       });
     }
     view.onpointerdown = (e) => {
+      if (!selecting && (p.pen || !$("advanced").open)) return penDown(e);
       view.setPointerCapture(e.pointerId);
       drag = true;
       if (selecting) {
@@ -1386,7 +1492,11 @@
           $("undoTrack").disabled = true;
           $("result").textContent = "";
           const n = Math.max(1, Math.round(Math.min(v.duration, 60) * 30));
+          const keep = p.pen && p.ink && !p.ink.example ? p.ink : null;
           p = {
+            pen: !!p.pen,
+            penColor: p.penColor,
+            penWidth: p.penWidth,
             src,
             n,
             i: 0,
@@ -1400,6 +1510,13 @@
               },
             ],
           };
+          p.ink = keep || blankInk();
+          p.ink.b = n - 1;
+          if (p.ink.auto) {
+            p.ink.pending = true;
+            p.ink.anchor[0] = 0;
+            delete p.ink.ranges;
+          }
         }
         v.addEventListener("seeked", () => {
           if (!document.querySelector("main").inert) draw();
@@ -1419,7 +1536,8 @@
         $("advanced").open = false;
         if (matchMedia("(max-width:780px)").matches)
           view.scrollIntoView({ block: "center" });
-        await $("play").onclick();
+        if (!p.pen || p.ink.strokes.length) await $("play").onclick();
+        else statusText("视频已就绪，直接在画面上画");
       }
     }
     $("file").onchange = (e) => {
@@ -1460,6 +1578,21 @@
       $("run").disabled = true;
       $("pick").textContent = "框选跟踪区域";
       $("result").textContent = "";
+      if (!p.ink) p.ink = blankInk();
+      if (
+        p.pen &&
+        !p.src &&
+        !p.ink.strokes.length &&
+        $("project").textContent.trim() === "null"
+      ) {
+        p.ink.example = true;
+        p.ink.strokes = motifs[0].map(({ points, seed, width }) => ({
+          seed,
+          width: width * 1.45,
+          color: "#fff2c4",
+          points: points.map(([x, y]) => [x * 1.15 + 275, y * 1.15 + 133]),
+        }));
+      }
       if (p.src) openClip(p.src, false);
       else {
         sync();

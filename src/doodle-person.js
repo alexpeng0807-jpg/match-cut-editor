@@ -213,6 +213,7 @@ async function people(f, stream) {
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function bodyPoint(person, kind) {
   const { head, chest, span, feet } = person;
+  if (kind === 9) return chest;
   if (kind === 6) return feet;
   if (kind === 0) return [head[0], head[1] - span * 0.76];
   if (kind === 1) return head;
@@ -283,7 +284,7 @@ async function solve(l) {
       previousFrame = start,
       prior,
       patch;
-    const stride = l.smart ? 3 : 2,
+    const stride = l.smart || l.strokes ? 3 : 2,
       edge = direction > 0 ? l.b : l.a;
     const indices = [];
     for (let i = start; i !== edge; i = clamp(i + direction * stride, l.a, l.b))
@@ -389,9 +390,22 @@ async function solve(l) {
     if (start === l.a) break;
   }
   const frames = [...samples.keys()].sort((a, b) => a - b);
+  if (!frames.length && l.strokes)
+    throw Error("未识别到人物，可以切回固定在画面。");
   if (!frames.length)
     throw Error("没有识别到人物。可框选有纹理的目标跟踪，或切换到手动模式。");
   if (l.smart) return compose(l, samples, frames);
+  if (l.strokes && frames.length > 12) {
+    // Drop momentary pose detections on detail shots.
+    const good = frames.filter((f, i) => {
+      const v = samples.get(f);
+      const neighbors = frames
+        .slice(Math.max(0, i - 4), i + 5)
+        .filter((j) => Math.abs(j - f) <= 12 && !different(v, samples.get(j)));
+      return neighbors.length >= (v.span < 92 ? 5 : 3) && v.head[1] > 12;
+    });
+    if (good.length) frames.splice(0, frames.length, ...good);
+  }
   const base =
     samples.get(start) ||
     samples.get(
@@ -401,11 +415,21 @@ async function solve(l) {
     );
   const origin = bodyPoint(base, l.kind);
   const relative =
-    seed && l.placed && distance(seed.slice(1, 3), origin) < base.span * 1.8;
+    seed &&
+    l.placed &&
+    (l.strokes || distance(seed.slice(1, 3), origin) < base.span * 1.8);
   const dx = relative ? (seed[1] - origin[0]) / base.span : 0,
     dy = relative ? (seed[2] - origin[1]) / base.span : 0;
   const factor =
-    l.kind === 0 ? 0.68 : l.kind === 1 ? 0.77 : l.kind === 6 ? 1.2 : 0.6;
+    l.kind === 9
+      ? 2.3
+      : l.kind === 0
+        ? 0.68
+        : l.kind === 1
+          ? 0.77
+          : l.kind === 6
+            ? 1.2
+            : 0.6;
   const size =
     l.customSize && seed ? seed[3] : clamp(factor * base.span, 26, 260);
   const keys = [],
@@ -426,8 +450,17 @@ async function solve(l) {
         ? (1 - 2 * weight) * fn(person) + weight * (fn(prev) + fn(after))
         : fn(person);
     const span = smooth((v) => v.span, 0.3);
-    const x = smooth((v) => bodyPoint(v, l.kind)[0], 0.17) + dx * span;
-    const y = smooth((v) => bodyPoint(v, l.kind)[1], 0.17) + dy * span;
+    // A stroke at the frame edge should not stay pinned to that edge in follow mode.
+    const reach = l.strokes
+      ? Math.min(
+          base.span,
+          Math.max(74, 0.95 * span) / Math.max(0.01, Math.hypot(dx, dy)),
+        )
+      : span;
+    const x = smooth((v) => bodyPoint(v, l.kind)[0], 0.17) + dx * reach;
+    const vertical =
+      l.strokes && Math.abs(dx) > 1.45 ? clamp(dy, -0.22, 0.22) : dy;
+    const y = smooth((v) => bodyPoint(v, l.kind)[1], 0.17) + vertical * reach;
     const scale = $("scaleTrack").checked ? span / base.span : 1;
     const angle = (v) =>
       Math.atan2(v.head[0] - v.chest[0], v.chest[1] - v.head[1]);
@@ -436,13 +469,19 @@ async function solve(l) {
       : 0;
     keys.push([
       f,
-      x,
-      y,
-      clamp(size * scale, 10, 600),
-      clamp((seed?.[4] || 0) + (tilt * 180) / Math.PI, -180, 180),
+      l.strokes ? clamp(x, l.margin[0], 360 - l.margin[0]) : x,
+      l.strokes ? clamp(y, l.margin[1], 640 - l.margin[1]) : y,
+      l.strokes ? 100 : clamp(size * scale, 10, 600),
+      l.strokes
+        ? 0
+        : clamp((seed?.[4] || 0) + (tilt * 180) / Math.PI, -180, 180),
     ]);
     prev = person;
     prevFrame = f;
+  }
+  if (l.strokes && l.b - l.a > 30) {
+    const long = ranges.filter(([a, b]) => b - a >= 9);
+    if (long.length) return { keys, ranges: long, pending: false };
   }
   return { keys, ranges, pending: false };
 }
@@ -451,7 +490,7 @@ async function prepareMotion() {
     await $("run").onclick();
     if (abort || !layer().ranges) return false;
   }
-  const todo = p.layers.filter((l) => l.auto && l.pending);
+  const todo = (p.pen ? [p.ink] : p.layers).filter((l) => l.auto && l.pending);
   if (!video || !todo.length) return true;
   const main = document.querySelector("main"),
     from = p.f;
