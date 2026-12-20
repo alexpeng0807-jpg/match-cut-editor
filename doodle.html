@@ -430,6 +430,84 @@ main {
         margin-bottom: 12px;
       }
     }
+    #load,
+    #out {
+      font-size: 19px;
+      padding: 14px 20px;
+      width: 100%;
+      background: var(--yellow);
+    }
+    #out {
+      background: var(--green);
+    }
+    #status {
+      display: block;
+      margin: 16px 0;
+      font-weight: 700;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 800;
+      padding: 14px 0;
+    }
+    details {
+      margin-top: 18px;
+      border-top: 2px solid var(--black);
+    }
+    #autoStyle {
+      background: var(--pink);
+    }
+    #smartNote {
+      line-height: 1.6;
+      margin: 8px 0 18px;
+    }
+    #actions {
+      margin: 18px 0 0;
+    }
+    #actions button {
+      flex: 1;
+    }
+    #actions button[aria-pressed="true"] {
+      background: var(--pink);
+    }
+    #actions button[aria-pressed="false"] {
+      background: var(--paper);
+    }
+    section .row {
+      margin-bottom: 6px;
+    }
+    #msg {
+      display: block;
+      margin-top: 10px;
+    }
+    @media (max-width: 780px) {
+      article {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      section,
+      aside {
+        width: 100%;
+        margin: 0;
+      }
+      canvas {
+        width: min(25vh, 85%);
+      }
+      header .row {
+        margin: 0;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      #load,
+      #out {
+        padding: 10px;
+      }
+      #actions {
+        margin: 10px 0;
+      }
+    }
   </style>
   <main>
     <header>
@@ -438,9 +516,6 @@ main {
           >← 动效库</a
         >
         <h1>街头涂鸦</h1>
-      </div>
-      <div class="row">
-        <button id="save">保存网页</button><button id="out">导出 MP4</button>
       </div>
     </header>
     <article>
@@ -452,77 +527,95 @@ main {
             id="time"
           ></output>
         </div>
-        <div class="row">
-          <button id="back">− 1 帧</button><button id="next">＋ 1 帧</button
-          ><label><input type="checkbox" id="safe" />安全参考框</label>
-        </div>
         <small id="msg" role="status">拖动画面定位当前涂鸦</small>
       </section>
       <aside>
-        <div class="row">
-          <button id="load" disabled>加载中…</button
-          ><input type="file" accept="video/*" hidden id="file" /><small
-            >居中裁切 9:16 · 前 60 秒 · 无声</small
+        <h2>让涂鸦跟着人走</h2>
+        <p id="smartNote">
+          选一段人物视频，自动添加手绘皇冠和闪星。完成后直接播放。
+        </p>
+        <button id="load" disabled>加载中…</button>
+        <input type="file" accept="video/*" hidden id="file" />
+        <small id="status" role="status">当前是示例视频</small>
+        <button id="out">导出 MP4</button>
+        <small style="display: block; margin-top: 12px"
+          >仅在本机处理 · 竖屏居中裁切 · 前 60 秒 · 无声</small
+        >
+        <div id="actions" class="row" hidden style="display: none">
+          <button id="autoStyle">自动搭配</button
+          ><button id="onlyCrown">皇冠</button
+          ><button id="onlyStar">闪星</button>
+        </div>
+        <details id="advanced">
+          <summary>高级调整</summary>
+          <div class="row">
+            <button id="back">− 1 帧</button><button id="next">＋ 1 帧</button
+            ><label><input type="checkbox" id="safe" />安全参考框</label>
+          </div>
+          <label class="row" id="automatic" hidden
+            ><input type="checkbox" id="person" />人物跟随 · 自动识别</label
           >
-        </div>
-        <label class="row" id="automatic" hidden
-          ><input type="checkbox" id="person" />人物跟随 ·
-          首次播放或导出时自动识别</label
-        >
-        <h2>涂鸦图层</h2>
-        <div class="row" id="layers"></div>
-        <div class="row">
-          <select aria-label="图案" id="kind"></select
-          ><input type="color" id="color" aria-label="颜色" /><button id="add">
-            ＋ 新层</button
-          ><button id="remove">删除层</button>
-        </div>
-        <div class="row">
-          <button id="start">设为入点</button><output id="span"></output
-          ><button id="end">设为出点</button>
-        </div>
-        <label class="row"
-          >笔触变化<input type="range" min="0" max="8" id="jitter" /><output
-            id="j"
-          ></output
-        ></label>
-        <hr />
-        <h2>指定目标跟踪</h2>
-        <p>
-          多人或物体可单独框选。先定出点，回到起始帧摆好图案。框住帽檐、脸或鞋等有纹理的区域，可与涂鸦错开。跟踪会替换当前帧到出点间成功匹配的关键帧。
-        </p>
-        <label><input type="checkbox" checked id="scaleTrack" />跟随缩放</label>
-        <label><input type="checkbox" checked id="rotTrack" />跟随旋转</label>
-        <div class="row">
-          <button id="pick">框选跟踪区域</button
-          ><button id="run" disabled style="background: var(--green)">
-            开始跟踪</button
-          ><button disabled id="undoTrack">撤销跟踪</button>
-        </div>
-        <button id="resume" hidden>跳至匹配末帧</button
-        ><small id="result" role="status"></small>
-        <h2>手动校正</h2>
-        <p>
-          停在动作转折处，把涂鸦拖到目标上。调整大小和角度也会记录这一帧，帧间自动过渡。
-        </p>
-        <label class="row"
-          >大小<input type="range" min="10" max="600" id="size" /><output
-            id="s"
-          ></output
-        ></label>
-        <label class="row"
-          >角度<input type="range" min="-180" max="180" id="angle" /><output
-            id="a"
-          ></output
-        ></label>
-        <div class="row">
-          <button id="pin">记录此帧</button><button id="erase">删除此帧</button>
-        </div>
-        <div id="keys" class="row"></div>
-        <small
-          >点击时间跳转。换片会重置图层。保存的网页含完整原视频，请妥善保管。建议使用桌面
-          Chrome。</small
-        >
+          <h2>涂鸦图层</h2>
+          <div class="row" id="layers"></div>
+          <div class="row">
+            <select aria-label="图案" id="kind"></select
+            ><input type="color" id="color" aria-label="颜色" /><button
+              id="add"
+            >
+              ＋ 新层</button
+            ><button id="remove">删除层</button>
+          </div>
+          <div class="row">
+            <button id="start">设为入点</button><output id="span"></output
+            ><button id="end">设为出点</button>
+          </div>
+          <label class="row"
+            >笔触变化<input type="range" min="0" max="8" id="jitter" /><output
+              id="j"
+            ></output
+          ></label>
+          <hr />
+          <h2>指定目标跟踪</h2>
+          <p>
+            多人或物体可单独框选。先定出点，回到起始帧摆好图案。框住帽檐、脸或鞋等有纹理的区域，可与涂鸦错开。跟踪会替换当前帧到出点间成功匹配的关键帧。
+          </p>
+          <label
+            ><input type="checkbox" checked id="scaleTrack" />跟随缩放</label
+          >
+          <label><input type="checkbox" checked id="rotTrack" />跟随旋转</label>
+          <div class="row">
+            <button id="pick">框选跟踪区域</button
+            ><button id="run" disabled style="background: var(--green)">
+              开始跟踪</button
+            ><button disabled id="undoTrack">撤销跟踪</button>
+          </div>
+          <button id="resume" hidden>跳至匹配末帧</button
+          ><small id="result" role="status"></small>
+          <h2>手动校正</h2>
+          <p>
+            停在动作转折处，把涂鸦拖到目标上。调整大小和角度也会记录这一帧，帧间自动过渡。
+          </p>
+          <label class="row"
+            >大小<input type="range" min="10" max="600" id="size" /><output
+              id="s"
+            ></output
+          ></label>
+          <label class="row"
+            >角度<input type="range" min="-180" max="180" id="angle" /><output
+              id="a"
+            ></output
+          ></label>
+          <div class="row">
+            <button id="pin">记录此帧</button
+            ><button id="erase">删除此帧</button>
+          </div>
+          <div id="keys" class="row"></div>
+          <small
+            >点击时间跳转。换片会重置图层。保存的网页含完整原视频，请妥善保管。建议使用桌面
+            Chrome。</small
+          >
+          <div class="row"><button id="save">保存可编辑网页</button></div>
+        </details>
       </aside>
     </article>
   </main>
@@ -759,6 +852,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     }
     function sticker(l, f) {
       if (!visibleAt(l, f)) return;
+      if (l.smart && l.styles && !l.pending) return smartDraw(l, f);
       const [, x, y, z, r] = pose(l.keys, f),
         k = l.color,
         h = l.jitter / 3,
@@ -1108,10 +1202,11 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
     buffer.width = 360;
     buffer.height = 640;
     const ctx = buffer.getContext("2d", { willReadFrequently: true });
-    function pixels(f) {
+    function pixels(f, frame) {
       c.save();
       c.setTransform(2, 0, 0, 2, 0, 0);
-      background(f);
+      if (frame) c.drawImage(frame, 0, 0, 360, 640);
+      else background(f);
       c.restore();
       ctx.drawImage(view, 0, 0, 360, 640);
       const rgba = ctx.getImageData(0, 0, 360, 640).data,
@@ -1144,11 +1239,187 @@ async function runtime() {
   );
   return (resources = assets);
 }
+// Stream forward once instead of seeking back to the previous 4K keyframe at every sample.
+let sourceFile;
+async function streamFrames(frames, width, height) {
+  if (!sourceFile || !window.VideoDecoder) return;
+  let input;
+  try {
+    const { Input, ALL_FORMATS, BlobSource, CanvasSink } = Mediabunny;
+    input = new Input({
+      formats: ALL_FORMATS,
+      source: new BlobSource(sourceFile),
+    });
+    const track = await input.getPrimaryVideoTrack();
+    if (!track || !(await track.canDecode())) throw Error();
+    const sink = new CanvasSink(track, {
+      width,
+      height,
+      fit: "cover",
+      poolSize: 2,
+    });
+    const iterator = sink.canvasesAtTimestamps(
+      frames.map((f) => (f + 0.1) / 30),
+    );
+    return {
+      async next() {
+        try {
+          return (await iterator.next()).value?.canvas;
+        } catch {
+          return null;
+        }
+      },
+      close() {
+        iterator.return().catch(() => {});
+        input.dispose();
+      },
+    };
+  } catch {
+    input?.dispose();
+  }
+}
+function smartPose(v) {
+  const { head, span } = v;
+  const z = clamp(span * 0.58, 30, 96);
+  return [head[0], head[1] - 0.75 * span, z];
+}
+// Find high-contrast fine edges where a crown might cover existing titles.
+function crowded(v, gray) {
+  const [x, y, z] = smartPose(v);
+  if (y < z * 0.5 + 11 || x < z * 0.56 || x > 360 - z * 0.56) return true;
+  let edges = 0,
+    total = 0;
+  for (let j = Math.floor(y - z * 0.41); j < y + z * 0.28; j += 2)
+    for (let i = Math.floor(x - z * 0.5); i < x + z * 0.5; i += 2) {
+      const n = j * 360 + i;
+      if (
+        Math.abs(gray[n] - gray[n + 2]) > 45 ||
+        Math.abs(gray[n] - gray[n + 720]) > 45
+      )
+        edges++;
+      total++;
+    }
+  // A solid dark mass directly above the ears is usually hair in a close-up.
+  let dark = 0;
+  for (let i = -2; i <= 2; i++)
+    if (gray[Math.floor(y) * 360 + Math.floor(x + z * i * 0.12)] < 78) dark++;
+  return edges > total * 0.065 || dark >= 4;
+}
+function compose(l, samples, frames) {
+  const keys = [],
+    ranges = [],
+    styles = [];
+  // Keep the same design within each short shot. Ignore single-frame detections.
+  let chunks = [];
+  for (const f of frames) {
+    const chunk = chunks.at(-1),
+      last = chunk?.at(-1),
+      v = samples.get(f);
+    if (
+      !chunk ||
+      f - last > 6 ||
+      different(v, samples.get(last)) ||
+      Math.abs(Math.log(v.span / samples.get(last).span)) > 0.45
+    )
+      chunks.push([f]);
+    else chunk.push(f);
+  }
+  for (const chunk of chunks) {
+    if (chunk.length < 3 && l.b - l.a > 8) continue;
+    // Isolated short detections on clothing and transitions are often false positives.
+    if (
+      l.b - l.a > 90 &&
+      chunk.length < 5 &&
+      chunk.some((k) => samples.get(k).span < 90)
+    )
+      continue;
+    let side = samples.get(chunk[0]).head[0] > 180 ? -1 : 1;
+    let stars = false,
+      clear = 0;
+    for (let i = 0; i < chunk.length; i++) {
+      const f = chunk[i],
+        v = samples.get(f);
+      const nearby = chunk
+        .slice(Math.max(0, i - 1), i + 2)
+        .map((k) => samples.get(k));
+      const mean = (fn) =>
+        nearby.reduce((s, m) => s + fn(m) * (m === v ? 3 : 1), 0) /
+        (nearby.length + 2);
+      const x = mean((m) => m.head[0]),
+        y = mean((m) => m.head[1]),
+        span = mean((m) => m.span);
+      const [cx, cy, z] = smartPose({ head: [x, y], span });
+      if (
+        chunk.slice(i, i + 3).some((k) => samples.get(k).busy) ||
+        cy < z * 0.5 + 10
+      ) {
+        stars = true;
+        clear = 0;
+      } else if (++clear >= 5) stars = false;
+      const angle = clamp(((x - mean((m) => m.chest[0])) / span) * 60, -13, 13);
+      const mode = stars ? 2 : 0;
+      if (y < 19 || y > 589) continue;
+      const size = clamp(span * 0.29, 23, 48);
+      if (stars && (side === 1 ? 360 - x : x) < span * 0.55 + size * 0.72 + 10)
+        side = -side;
+      let sx = x + side * clamp(span * 0.8, 60, 168);
+      sx = clamp(sx, size * 0.65 + 6, 354 - size * 0.65);
+      const sy = clamp(y - span * 0.03, size * 0.98 + 18, 565);
+      if (stars && Math.abs(x - sx) < span * 0.42) continue;
+      const prev = styles.at(-1);
+      if (
+        !i ||
+        !prev ||
+        prev[2] !== mode ||
+        prev[3] !== side ||
+        f - prev[1] > 6
+      ) {
+        if (prev && f - prev[1] <= 3) prev[1] = f - 1;
+        styles.push([f, f, mode, side]);
+      } else prev[1] = f;
+      keys.push(stars ? [f, sx, sy, size, -10 * side] : [f, cx, cy, z, angle]);
+    }
+  }
+  if (!keys.length)
+    throw Error("没有找到清晰的人物，请换一个人物镜头或用高级调整指定目标。");
+  for (const [a, b] of styles)
+    if (b - a >= 5 || l.b - l.a < 30) ranges.push([a, b]);
+  if (!ranges.length) throw Error("人物出现时间太短，请用高级调整指定目标。");
+  return { keys, ranges, styles, pending: false };
+}
+function smartDraw(l, f) {
+  const range = l.styles.find(([a, b]) => a <= f && f <= b);
+  if (!range) return;
+  const [a, b, kind, side] = range;
+  // Hold the last design through a hard switch, never tween through the face.
+  const index = l.keys.findIndex((k) => k[0] >= f);
+  const key =
+    index >= 0 && l.keys[index][0] > b ? l.keys[index - 1] : pose(l.keys, f);
+  const [, x, y, z, r] = key;
+  const drawAt = (kind, a, b, s, angle, color) =>
+    sticker(
+      { ...l, smart: false, kind, color, keys: [[f, a, b, s, angle]] },
+      f,
+    );
+  drawAt(kind, x, y, z, r, l.color);
+  if (kind === 2) {
+    drawAt(
+      2,
+      x - side * z * 0.42,
+      y + z * 0.86,
+      z * (0.37 + 0.09 * Math.sin(f * 0.38)),
+      12,
+      "#fff9e2",
+    );
+    drawAt(2, x + side * z * 0.22, y - z * 0.8, z * 0.23, -8, "#ff80a5");
+  }
+}
 let detector,
   detections = new Map();
-async function people(f) {
-  await seekVideo(f);
-  const gray = pixels(f);
+async function people(f, stream) {
+  const frame = await stream?.next();
+  if (!frame) await seekVideo(f);
+  const gray = pixels(f, frame);
   if (detections.has(f)) return { list: detections.get(f), gray };
   if (!detector) {
     const [url, wasmLoaderPath, wasmBinaryPath, modelAssetBuffer] =
@@ -1229,6 +1500,7 @@ function different(a, b) {
 function automaticLayer(l) {
   l.auto = true;
   l.pending = true;
+  delete l.styles;
   delete l.customSize;
   delete l.placed;
   delete l.anchor;
@@ -1252,83 +1524,115 @@ async function solve(l) {
       previousFrame = start,
       prior,
       patch;
-    for (let f = start; ; ) {
-      if (abort) return;
-      const { list, gray } = await people(f);
-      // A new person at a distance is only eligible after a cut.
-      let delta = 0;
-      if (prior)
-        for (let i = 0; i < gray.length; i += 137)
-          delta += Math.abs(gray[i] - prior[i]);
-      if ((delta * 137) / gray.length > 36) {
-        last = null;
-        patch = null;
-      }
-      prior = gray;
-      const v = primary(
-        list,
-        l.kind,
-        f === start && seed ? seed.slice(1, 3) : null,
-        last,
-      );
-      if (v && (!last || !different(last, v))) {
-        samples.set(f, v);
-        last = v;
-        previousFrame = f;
-        const w = clamp(v.span * 0.58, 20, 104);
-        try {
-          patch = matcher(
-            { x: v.head[0] - w / 2, y: v.head[1] - w / 2, w, h: w },
-            gray,
-          );
-        } catch {
+    const stride = l.smart ? 3 : 2,
+      edge = direction > 0 ? l.b : l.a;
+    const indices = [];
+    for (let i = start; i !== edge; i = clamp(i + direction * stride, l.a, l.b))
+      indices.push(i);
+    indices.push(edge);
+    const stream = direction > 0 ? await streamFrames(indices, 360, 640) : null;
+    try {
+      for (let f = start; ; ) {
+        if (abort) return;
+        const { list, gray } = await people(f, stream);
+        // A new person at a distance is only eligible after a cut.
+        let delta = 0;
+        if (prior)
+          for (let i = 0; i < gray.length; i += 137)
+            delta += Math.abs(gray[i] - prior[i]);
+        if ((delta * 137) / gray.length > 36) {
+          last = null;
           patch = null;
         }
-      } else if (
-        last &&
-        patch &&
-        l.kind !== 6 &&
-        Math.abs(f - previousFrame) <= 12
-      ) {
-        const m = patch(gray);
-        if (m && distance([m.x, m.y], last.head) < last.span) {
-          samples.set(f, {
-            ...last,
-            head: [m.x, m.y],
-            chest: [
-              last.chest[0] + m.x - last.head[0],
-              last.chest[1] + m.y - last.head[1],
-            ],
-            span: last.span * clamp(m.z, 0.85, 1.15),
-          });
-        } else patch = null;
+        prior = gray;
+        const v = primary(
+          list,
+          l.kind,
+          f === start && seed ? seed.slice(1, 3) : null,
+          last,
+        );
+        if (v && (!last || !different(last, v))) {
+          samples.set(f, v);
+          last = v;
+          previousFrame = f;
+          const w = clamp(v.span * 0.58, 20, 104);
+          try {
+            patch = matcher(
+              { x: v.head[0] - w / 2, y: v.head[1] - w / 2, w, h: w },
+              gray,
+            );
+          } catch {
+            patch = null;
+          }
+        } else if (
+          last &&
+          patch &&
+          l.kind !== 6 &&
+          Math.abs(f - previousFrame) <= 12
+        ) {
+          const m = patch(gray);
+          if (m && distance([m.x, m.y], last.head) < last.span) {
+            samples.set(f, {
+              ...last,
+              head: [m.x, m.y],
+              chest: [
+                last.chest[0] + m.x - last.head[0],
+                last.chest[1] + m.y - last.head[1],
+              ],
+              span: last.span * clamp(m.z, 0.85, 1.15),
+            });
+          } else patch = null;
+        }
+        if (l.smart && samples.has(f)) {
+          const v = samples.get(f);
+          v.busy = crowded(v, gray);
+          const [x, y, z] = smartPose(v);
+          const kind = v.busy ? 2 : 0;
+          const key = kind
+            ? [
+                f,
+                clamp(x + (x > 180 ? -1 : 1) * v.span * 0.62, 40, 320),
+                Math.max(60, v.head[1]),
+                34,
+                0,
+              ]
+            : [f, x, y, z, 0];
+          sticker({ ...l, smart: false, keys: [key], kind, ranges: null }, f);
+        } else if (samples.has(f)) {
+          const person = samples.get(f),
+            [x, y] = bodyPoint(person, l.kind);
+          c.save();
+          c.setTransform(2, 0, 0, 2, 0, 0);
+          c.strokeStyle = "#87ff55";
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.arc(x, y, 6, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        }
+
+        if (f === edge) break;
+        f = clamp(f + direction * stride, l.a, l.b);
+        if (samples.size % 4 === 0 || f % 6 === 0) {
+          $("msg").textContent =
+            "正在识别人物 " + seconds(f) + " / " + seconds(l.b);
+          statusText(
+            "正在添加涂鸦 · " +
+              Math.round((100 * Math.abs(f - start)) / Math.max(1, l.b - l.a)) +
+              "%",
+          );
+          await new Promise((resolve) => setTimeout(resolve, 1));
+        }
       }
-      if (samples.has(f)) {
-        const person = samples.get(f),
-          [x, y] = bodyPoint(person, l.kind);
-        c.save();
-        c.setTransform(2, 0, 0, 2, 0, 0);
-        c.strokeStyle = "#87ff55";
-        c.lineWidth = 1.5;
-        c.beginPath();
-        c.arc(x, y, 6, 0, Math.PI * 2);
-        c.stroke();
-        c.restore();
-      }
-      const edge = direction > 0 ? l.b : l.a;
-      if (f === edge) break;
-      f = clamp(f + direction * 2, l.a, l.b);
-      if (samples.size % 4 === 0 || f % 6 === 0) {
-        $("msg").textContent =
-          "正在识别人物 " + seconds(f) + " / " + seconds(l.b);
-        await new Promise((resolve) => setTimeout(resolve, 1));
-      }
+    } finally {
+      stream?.close();
     }
     if (start === l.a) break;
   }
   const frames = [...samples.keys()].sort((a, b) => a - b);
   if (!frames.length)
     throw Error("没有识别到人物。可框选有纹理的目标跟踪，或切换到手动模式。");
+  if (l.smart) return compose(l, samples, frames);
   const base =
     samples.get(start) ||
     samples.get(
@@ -1396,6 +1700,7 @@ async function prepareMotion() {
   abort = false;
   $("cancelTrack").hidden = false;
   $("msg").textContent = "正在识别人物…";
+  statusText("正在为人物添加涂鸦…");
   let ok = false,
     report = "";
   try {
@@ -1415,9 +1720,13 @@ async function prepareMotion() {
         sum + l.b - l.a + 1 - l.ranges.reduce((s, [a, b]) => s + b - a + 1, 0),
       0,
     );
-    report = missing
-      ? "人物跟随已生成。未匹配的 " + missing + " 个图层帧已隐藏，可框选校正。"
-      : "人物跟随已生成。";
+    report = todo.every((l) => l.smart)
+      ? "涂鸦会在没有合适位置时自动退场。"
+      : missing
+        ? "人物跟随已生成。未匹配的 " +
+          missing +
+          " 个图层帧已隐藏，可框选校正。"
+        : "人物跟随已生成。";
     return true;
   } catch (e) {
     report = e.message;
@@ -1432,6 +1741,7 @@ async function prepareMotion() {
       draw(from);
       $("result").textContent = report;
       if (!ok) $("msg").textContent = report;
+      statusText(ok ? "已生成，播放查看效果" : report);
     }
   }
 }
@@ -1588,8 +1898,11 @@ async function prepareMotion() {
               ranges: l.ranges,
               auto: l.auto,
               pending: l.pending,
+              smart: l.smart,
+              styles: l.styles,
             },
           };
+          manualStyle(l);
           l.auto = false;
           l.pending = false;
           $("undoTrack").disabled = false;
@@ -1633,10 +1946,11 @@ async function prepareMotion() {
         c.drawImage(video, (360 - w * z) / 2, (640 - h * z) / 2, w * z, h * z);
       } else street(f);
     }
-    function render(f) {
+    function render(f, frame) {
       c.setTransform(2, 0, 0, 2, 0, 0);
       c.lineCap = c.lineJoin = "round";
-      background(f);
+      if (frame) c.drawImage(frame, 0, 0, 360, 640);
+      else background(f);
       p.layers.forEach((l) => sticker(l, f));
     }
     function draw(f = p.f) {
@@ -1668,10 +1982,19 @@ async function prepareMotion() {
           : l.auto && l.pending
             ? "点击播放，自动跟随人物"
             : !visibleAt(l, p.f)
-              ? "此帧未匹配，已隐藏涂鸦"
+              ? l.smart
+                ? "此处留白"
+                : "此帧未匹配，已隐藏涂鸦"
               : l.auto
-                ? "跟随人物 · " + names[l.kind]
-                : "拖动画面定位 · " + names[l.kind];
+                ? l.smart
+                  ? "自动搭配 · " +
+                    names[
+                      l.styles?.find(([a, b]) => p.f >= a && p.f <= b)?.[2] ?? 0
+                    ]
+                  : "跟随人物 · " + names[l.kind]
+                : video
+                  ? "拖动画面定位 · " + names[l.kind]
+                  : "示例预览";
     }
     function button(id, label, fn, on = false) {
       let b = document.createElement("button");
@@ -1680,7 +2003,40 @@ async function prepareMotion() {
       b.onclick = fn;
       $(id).append(b);
     }
+    function statusText(t) {
+      $("status").textContent = t;
+    }
+    function manualStyle(l) {
+      l.smart = false;
+      delete l.styles;
+    }
+    for (const [id, kind] of [
+      ["autoStyle", -1],
+      ["onlyCrown", 0],
+      ["onlyStar", 2],
+    ])
+      $(id).onclick = async () => {
+        pause();
+        const l = layer();
+        l.kind = Math.max(0, kind);
+        l.smart = kind === -1;
+        automaticLayer(l);
+        sync();
+        jump(l.a);
+        await $("play").onclick();
+      };
     function sync() {
+      $("actions").style.display = video ? "flex" : "none";
+      $("actions").hidden = !video;
+      for (const [id, k] of [
+        ["autoStyle", -1],
+        ["onlyCrown", 0],
+        ["onlyStar", 2],
+      ])
+        $(id).setAttribute(
+          "aria-pressed",
+          String((layer().smart ? -1 : layer().kind) === k),
+        );
       let l = layer();
       $("automatic").hidden = !video;
       $("automatic").style.display = video ? "flex" : "none";
@@ -1691,7 +2047,7 @@ async function prepareMotion() {
       p.layers.forEach((v, i) =>
         button(
           "layers",
-          i + 1 + " " + names[v.kind],
+          i + 1 + " " + (v.smart ? "自动搭配" : names[v.kind]),
           () => {
             $("resume").hidden = true;
             p.i = i;
@@ -1704,7 +2060,7 @@ async function prepareMotion() {
       l.keys.forEach(([f]) => button("keys", seconds(f), () => jump(f)));
       $("remove").disabled = p.layers.length === 1;
       $("span").value = seconds(l.a) + " – " + seconds(l.b);
-      $("kind").selectedIndex = l.kind;
+      $("kind").selectedIndex = l.smart ? -1 : l.kind;
       $("color").value = l.color;
       $("jitter").value = l.jitter;
       $("j").value = l.jitter;
@@ -1714,6 +2070,7 @@ async function prepareMotion() {
       raf = null;
       video?.pause();
       $("play").textContent = "▶ 播放";
+      if (video) statusText("预览已暂停");
     }
     function jump(f) {
       if (selecting) choose(false);
@@ -1738,10 +2095,15 @@ async function prepareMotion() {
           ? Math.floor(video.currentTime * 30)
           : from + Math.floor((performance.now() - start) * 0.03);
         draw(f);
-        if (f >= p.n - 1 || video?.ended) return pause();
+        if (f >= p.n - 1 || video?.ended) {
+          pause();
+          if (video) statusText("预览结束，可重播或导出");
+          return;
+        }
         raf = requestAnimationFrame(tick);
       }
       $("play").textContent = "暂停";
+      if (video) statusText("正在预览 · 满意后可直接导出");
       tick();
     };
     $("seek").oninput = (e) => jump(+e.target.value);
@@ -1759,6 +2121,7 @@ async function prepareMotion() {
     }
     $("person").onchange = () =>
       change((l) => {
+        manualStyle(l);
         if ($("person").checked) automaticLayer(l);
         else {
           l.auto = false;
@@ -1790,6 +2153,7 @@ async function prepareMotion() {
       });
     $("kind").onchange = (e) =>
       change((l) => {
+        manualStyle(l);
         l.kind = e.target.selectedIndex;
         if (l.auto) automaticLayer(l);
       });
@@ -1809,6 +2173,10 @@ async function prepareMotion() {
       });
     function pin(values = {}) {
       change((l) => {
+        if (l.smart) {
+          l.kind = l.styles?.find(([a, b]) => p.f >= a && p.f <= b)?.[2] ?? 0;
+          manualStyle(l);
+        }
         let k = Object.assign(pose(l.keys, p.f), values, { 0: p.f });
         if (l.auto) {
           if (1 in values) l.placed = true;
@@ -1828,6 +2196,7 @@ async function prepareMotion() {
     $("size").oninput = (e) => pin({ 3: +e.target.value });
     $("angle").oninput = (e) => pin({ 4: +e.target.value });
     $("pin").onclick = () => {
+      manualStyle(layer());
       layer().auto = false;
       delete layer().ranges;
       pin();
@@ -1856,6 +2225,7 @@ async function prepareMotion() {
     view.onlostpointercapture = () => (drag = false);
     $("load").onclick = () => {
       pause();
+      if (selecting) choose(false);
       $("file").click();
     };
     function read(src) {
@@ -1868,12 +2238,14 @@ async function prepareMotion() {
         v.src = src;
       });
     }
-    async function openClip(src, fresh) {
+    async function openClip(src, fresh, file) {
+      let ready = false;
       document.querySelector("main").inert = true;
       try {
         const v = await read(src);
         if (!v.videoWidth || !Number.isFinite(v.duration)) throw Error();
         video = v;
+        sourceFile = file;
         detections.clear();
         if (fresh) {
           previous = null;
@@ -1887,9 +2259,12 @@ async function prepareMotion() {
             i: 0,
             f: 0,
             layers: [
-              automaticLayer(
-                make(0, "#ffdf19", 0, n - 1, [[0, 180, 160, 105, 0]]),
-              ),
+              {
+                ...automaticLayer(
+                  make(0, "#ffdf19", 0, n - 1, [[0, 180, 160, 105, 0]]),
+                ),
+                smart: true,
+              },
             ],
           };
         }
@@ -1898,17 +2273,33 @@ async function prepareMotion() {
         });
         sync();
         jump(p.f);
+        ready = true;
+        $("load").textContent = "更换视频";
       } catch {
+        statusText("视频未载入，请换用 H.264 MP4");
         $("msg").textContent = "无法读取，请换用 H.264 MP4";
       } finally {
         document.querySelector("main").inert = false;
+      }
+      if (ready && !fresh) statusText("已恢复视频，点击播放查看");
+      if (ready && fresh) {
+        $("advanced").open = false;
+        if (matchMedia("(max-width:780px)").matches)
+          view.scrollIntoView({ block: "center" });
+        await $("play").onclick();
       }
     }
     $("file").onchange = (e) => {
       let file = e.target.files[0];
       if (!file) return;
+      statusText("正在读取视频…");
+      document.querySelector("main").inert = true;
       let reader = new FileReader();
-      reader.onload = () => openClip(reader.result, true);
+      reader.onerror = () => {
+        document.querySelector("main").inert = false;
+        statusText("读取失败，请重新选视频");
+      };
+      reader.onload = () => openClip(reader.result, true, file);
       reader.readAsDataURL(file);
       e.target.value = "";
     };
@@ -1916,6 +2307,9 @@ async function prepareMotion() {
       pause();
       if (selecting) choose(false);
       const copy = document.documentElement.cloneNode(true);
+      copy.querySelector("#load").disabled = true;
+      copy.querySelector("#load").textContent = "加载中…";
+      copy.querySelector("#advanced").removeAttribute("open");
       copy.querySelector("#project").textContent = JSON.stringify(p).replaceAll(
         "<",
         "\\u003c",
@@ -1927,7 +2321,7 @@ async function prepareMotion() {
     };
     function init() {
       $("load").disabled = false;
-      $("load").textContent = "替换视频";
+      $("load").textContent = "选择视频，自动生成";
       $("resume").hidden = true;
       $("undoTrack").disabled = true;
       $("run").disabled = true;
@@ -1981,17 +2375,32 @@ async function prepareMotion() {
           source = new CanvasSource(view, { codec: "avc", bitrate: 9000000 });
         out.addVideoTrack(source, { frameRate: 30 });
         await out.start();
-        for (let f = 0; f < count(); f++) {
-          await seekVideo(f);
-          render(f);
-          $("msg").textContent = "编码中 " + (f + 1) + " / " + count();
-          await source.add(f / 30, 1 / 30);
+        const stream = video
+          ? await streamFrames(
+              Array.from({ length: count() }, (_, i) => i),
+              720,
+              1280,
+            )
+          : null;
+        try {
+          for (let f = 0; f < count(); f++) {
+            const frame = await stream?.next();
+            if (!frame) await seekVideo(f);
+            render(f, frame);
+            statusText(
+              "正在导出 " + Math.round(((f + 1) * 100) / count()) + "%",
+            );
+            $("msg").textContent = "编码中 " + (f + 1) + " / " + count();
+            await source.add(f / 30, 1 / 30);
+          }
+        } finally {
+          stream?.close();
         }
         await out.finalize();
         download(new Blob([out.target.buffer], { type: "video/mp4" }), "mp4");
-        $("msg").textContent = "已导出无声 MP4";
+        statusText("已导出无声 MP4");
       } catch (e) {
-        $("msg").textContent = "导出失败 " + e.message;
+        statusText("导出失败 " + e.message);
       } finally {
         document.querySelector("main").inert = false;
         await seekVideo(p.f);

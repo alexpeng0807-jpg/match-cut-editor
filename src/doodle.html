@@ -150,6 +150,84 @@
         margin-bottom: 12px;
       }
     }
+    #load,
+    #out {
+      font-size: 19px;
+      padding: 14px 20px;
+      width: 100%;
+      background: var(--yellow);
+    }
+    #out {
+      background: var(--green);
+    }
+    #status {
+      display: block;
+      margin: 16px 0;
+      font-weight: 700;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 800;
+      padding: 14px 0;
+    }
+    details {
+      margin-top: 18px;
+      border-top: 2px solid var(--black);
+    }
+    #autoStyle {
+      background: var(--pink);
+    }
+    #smartNote {
+      line-height: 1.6;
+      margin: 8px 0 18px;
+    }
+    #actions {
+      margin: 18px 0 0;
+    }
+    #actions button {
+      flex: 1;
+    }
+    #actions button[aria-pressed="true"] {
+      background: var(--pink);
+    }
+    #actions button[aria-pressed="false"] {
+      background: var(--paper);
+    }
+    section .row {
+      margin-bottom: 6px;
+    }
+    #msg {
+      display: block;
+      margin-top: 10px;
+    }
+    @media (max-width: 780px) {
+      article {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      section,
+      aside {
+        width: 100%;
+        margin: 0;
+      }
+      canvas {
+        width: min(25vh, 85%);
+      }
+      header .row {
+        margin: 0;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      #load,
+      #out {
+        padding: 10px;
+      }
+      #actions {
+        margin: 10px 0;
+      }
+    }
   </style>
   <main>
     <header>
@@ -158,9 +236,6 @@
           >← 动效库</a
         >
         <h1>街头涂鸦</h1>
-      </div>
-      <div class="row">
-        <button id="save">保存网页</button><button id="out">导出 MP4</button>
       </div>
     </header>
     <article>
@@ -172,77 +247,95 @@
             id="time"
           ></output>
         </div>
-        <div class="row">
-          <button id="back">− 1 帧</button><button id="next">＋ 1 帧</button
-          ><label><input type="checkbox" id="safe" />安全参考框</label>
-        </div>
         <small id="msg" role="status">拖动画面定位当前涂鸦</small>
       </section>
       <aside>
-        <div class="row">
-          <button id="load" disabled>加载中…</button
-          ><input type="file" accept="video/*" hidden id="file" /><small
-            >居中裁切 9:16 · 前 60 秒 · 无声</small
+        <h2>让涂鸦跟着人走</h2>
+        <p id="smartNote">
+          选一段人物视频，自动添加手绘皇冠和闪星。完成后直接播放。
+        </p>
+        <button id="load" disabled>加载中…</button>
+        <input type="file" accept="video/*" hidden id="file" />
+        <small id="status" role="status">当前是示例视频</small>
+        <button id="out">导出 MP4</button>
+        <small style="display: block; margin-top: 12px"
+          >仅在本机处理 · 竖屏居中裁切 · 前 60 秒 · 无声</small
+        >
+        <div id="actions" class="row" hidden style="display: none">
+          <button id="autoStyle">自动搭配</button
+          ><button id="onlyCrown">皇冠</button
+          ><button id="onlyStar">闪星</button>
+        </div>
+        <details id="advanced">
+          <summary>高级调整</summary>
+          <div class="row">
+            <button id="back">− 1 帧</button><button id="next">＋ 1 帧</button
+            ><label><input type="checkbox" id="safe" />安全参考框</label>
+          </div>
+          <label class="row" id="automatic" hidden
+            ><input type="checkbox" id="person" />人物跟随 · 自动识别</label
           >
-        </div>
-        <label class="row" id="automatic" hidden
-          ><input type="checkbox" id="person" />人物跟随 ·
-          首次播放或导出时自动识别</label
-        >
-        <h2>涂鸦图层</h2>
-        <div class="row" id="layers"></div>
-        <div class="row">
-          <select aria-label="图案" id="kind"></select
-          ><input type="color" id="color" aria-label="颜色" /><button id="add">
-            ＋ 新层</button
-          ><button id="remove">删除层</button>
-        </div>
-        <div class="row">
-          <button id="start">设为入点</button><output id="span"></output
-          ><button id="end">设为出点</button>
-        </div>
-        <label class="row"
-          >笔触变化<input type="range" min="0" max="8" id="jitter" /><output
-            id="j"
-          ></output
-        ></label>
-        <hr />
-        <h2>指定目标跟踪</h2>
-        <p>
-          多人或物体可单独框选。先定出点，回到起始帧摆好图案。框住帽檐、脸或鞋等有纹理的区域，可与涂鸦错开。跟踪会替换当前帧到出点间成功匹配的关键帧。
-        </p>
-        <label><input type="checkbox" checked id="scaleTrack" />跟随缩放</label>
-        <label><input type="checkbox" checked id="rotTrack" />跟随旋转</label>
-        <div class="row">
-          <button id="pick">框选跟踪区域</button
-          ><button id="run" disabled style="background: var(--green)">
-            开始跟踪</button
-          ><button disabled id="undoTrack">撤销跟踪</button>
-        </div>
-        <button id="resume" hidden>跳至匹配末帧</button
-        ><small id="result" role="status"></small>
-        <h2>手动校正</h2>
-        <p>
-          停在动作转折处，把涂鸦拖到目标上。调整大小和角度也会记录这一帧，帧间自动过渡。
-        </p>
-        <label class="row"
-          >大小<input type="range" min="10" max="600" id="size" /><output
-            id="s"
-          ></output
-        ></label>
-        <label class="row"
-          >角度<input type="range" min="-180" max="180" id="angle" /><output
-            id="a"
-          ></output
-        ></label>
-        <div class="row">
-          <button id="pin">记录此帧</button><button id="erase">删除此帧</button>
-        </div>
-        <div id="keys" class="row"></div>
-        <small
-          >点击时间跳转。换片会重置图层。保存的网页含完整原视频，请妥善保管。建议使用桌面
-          Chrome。</small
-        >
+          <h2>涂鸦图层</h2>
+          <div class="row" id="layers"></div>
+          <div class="row">
+            <select aria-label="图案" id="kind"></select
+            ><input type="color" id="color" aria-label="颜色" /><button
+              id="add"
+            >
+              ＋ 新层</button
+            ><button id="remove">删除层</button>
+          </div>
+          <div class="row">
+            <button id="start">设为入点</button><output id="span"></output
+            ><button id="end">设为出点</button>
+          </div>
+          <label class="row"
+            >笔触变化<input type="range" min="0" max="8" id="jitter" /><output
+              id="j"
+            ></output
+          ></label>
+          <hr />
+          <h2>指定目标跟踪</h2>
+          <p>
+            多人或物体可单独框选。先定出点，回到起始帧摆好图案。框住帽檐、脸或鞋等有纹理的区域，可与涂鸦错开。跟踪会替换当前帧到出点间成功匹配的关键帧。
+          </p>
+          <label
+            ><input type="checkbox" checked id="scaleTrack" />跟随缩放</label
+          >
+          <label><input type="checkbox" checked id="rotTrack" />跟随旋转</label>
+          <div class="row">
+            <button id="pick">框选跟踪区域</button
+            ><button id="run" disabled style="background: var(--green)">
+              开始跟踪</button
+            ><button disabled id="undoTrack">撤销跟踪</button>
+          </div>
+          <button id="resume" hidden>跳至匹配末帧</button
+          ><small id="result" role="status"></small>
+          <h2>手动校正</h2>
+          <p>
+            停在动作转折处，把涂鸦拖到目标上。调整大小和角度也会记录这一帧，帧间自动过渡。
+          </p>
+          <label class="row"
+            >大小<input type="range" min="10" max="600" id="size" /><output
+              id="s"
+            ></output
+          ></label>
+          <label class="row"
+            >角度<input type="range" min="-180" max="180" id="angle" /><output
+              id="a"
+            ></output
+          ></label>
+          <div class="row">
+            <button id="pin">记录此帧</button
+            ><button id="erase">删除此帧</button>
+          </div>
+          <div id="keys" class="row"></div>
+          <small
+            >点击时间跳转。换片会重置图层。保存的网页含完整原视频，请妥善保管。建议使用桌面
+            Chrome。</small
+          >
+          <div class="row"><button id="save">保存可编辑网页</button></div>
+        </details>
       </aside>
     </article>
   </main>
@@ -422,6 +515,7 @@
     }
     function sticker(l, f) {
       if (!visibleAt(l, f)) return;
+      if (l.smart && l.styles && !l.pending) return smartDraw(l, f);
       const [, x, y, z, r] = pose(l.keys, f),
         k = l.color,
         h = l.jitter / 3,
@@ -771,10 +865,11 @@
     buffer.width = 360;
     buffer.height = 640;
     const ctx = buffer.getContext("2d", { willReadFrequently: true });
-    function pixels(f) {
+    function pixels(f, frame) {
       c.save();
       c.setTransform(2, 0, 0, 2, 0, 0);
-      background(f);
+      if (frame) c.drawImage(frame, 0, 0, 360, 640);
+      else background(f);
       c.restore();
       ctx.drawImage(view, 0, 0, 360, 640);
       const rgba = ctx.getImageData(0, 0, 360, 640).data,
@@ -936,8 +1031,11 @@
               ranges: l.ranges,
               auto: l.auto,
               pending: l.pending,
+              smart: l.smart,
+              styles: l.styles,
             },
           };
+          manualStyle(l);
           l.auto = false;
           l.pending = false;
           $("undoTrack").disabled = false;
@@ -981,10 +1079,11 @@
         c.drawImage(video, (360 - w * z) / 2, (640 - h * z) / 2, w * z, h * z);
       } else street(f);
     }
-    function render(f) {
+    function render(f, frame) {
       c.setTransform(2, 0, 0, 2, 0, 0);
       c.lineCap = c.lineJoin = "round";
-      background(f);
+      if (frame) c.drawImage(frame, 0, 0, 360, 640);
+      else background(f);
       p.layers.forEach((l) => sticker(l, f));
     }
     function draw(f = p.f) {
@@ -1016,10 +1115,19 @@
           : l.auto && l.pending
             ? "点击播放，自动跟随人物"
             : !visibleAt(l, p.f)
-              ? "此帧未匹配，已隐藏涂鸦"
+              ? l.smart
+                ? "此处留白"
+                : "此帧未匹配，已隐藏涂鸦"
               : l.auto
-                ? "跟随人物 · " + names[l.kind]
-                : "拖动画面定位 · " + names[l.kind];
+                ? l.smart
+                  ? "自动搭配 · " +
+                    names[
+                      l.styles?.find(([a, b]) => p.f >= a && p.f <= b)?.[2] ?? 0
+                    ]
+                  : "跟随人物 · " + names[l.kind]
+                : video
+                  ? "拖动画面定位 · " + names[l.kind]
+                  : "示例预览";
     }
     function button(id, label, fn, on = false) {
       let b = document.createElement("button");
@@ -1028,7 +1136,40 @@
       b.onclick = fn;
       $(id).append(b);
     }
+    function statusText(t) {
+      $("status").textContent = t;
+    }
+    function manualStyle(l) {
+      l.smart = false;
+      delete l.styles;
+    }
+    for (const [id, kind] of [
+      ["autoStyle", -1],
+      ["onlyCrown", 0],
+      ["onlyStar", 2],
+    ])
+      $(id).onclick = async () => {
+        pause();
+        const l = layer();
+        l.kind = Math.max(0, kind);
+        l.smart = kind === -1;
+        automaticLayer(l);
+        sync();
+        jump(l.a);
+        await $("play").onclick();
+      };
     function sync() {
+      $("actions").style.display = video ? "flex" : "none";
+      $("actions").hidden = !video;
+      for (const [id, k] of [
+        ["autoStyle", -1],
+        ["onlyCrown", 0],
+        ["onlyStar", 2],
+      ])
+        $(id).setAttribute(
+          "aria-pressed",
+          String((layer().smart ? -1 : layer().kind) === k),
+        );
       let l = layer();
       $("automatic").hidden = !video;
       $("automatic").style.display = video ? "flex" : "none";
@@ -1039,7 +1180,7 @@
       p.layers.forEach((v, i) =>
         button(
           "layers",
-          i + 1 + " " + names[v.kind],
+          i + 1 + " " + (v.smart ? "自动搭配" : names[v.kind]),
           () => {
             $("resume").hidden = true;
             p.i = i;
@@ -1052,7 +1193,7 @@
       l.keys.forEach(([f]) => button("keys", seconds(f), () => jump(f)));
       $("remove").disabled = p.layers.length === 1;
       $("span").value = seconds(l.a) + " – " + seconds(l.b);
-      $("kind").selectedIndex = l.kind;
+      $("kind").selectedIndex = l.smart ? -1 : l.kind;
       $("color").value = l.color;
       $("jitter").value = l.jitter;
       $("j").value = l.jitter;
@@ -1062,6 +1203,7 @@
       raf = null;
       video?.pause();
       $("play").textContent = "▶ 播放";
+      if (video) statusText("预览已暂停");
     }
     function jump(f) {
       if (selecting) choose(false);
@@ -1086,10 +1228,15 @@
           ? Math.floor(video.currentTime * 30)
           : from + Math.floor((performance.now() - start) * 0.03);
         draw(f);
-        if (f >= p.n - 1 || video?.ended) return pause();
+        if (f >= p.n - 1 || video?.ended) {
+          pause();
+          if (video) statusText("预览结束，可重播或导出");
+          return;
+        }
         raf = requestAnimationFrame(tick);
       }
       $("play").textContent = "暂停";
+      if (video) statusText("正在预览 · 满意后可直接导出");
       tick();
     };
     $("seek").oninput = (e) => jump(+e.target.value);
@@ -1107,6 +1254,7 @@
     }
     $("person").onchange = () =>
       change((l) => {
+        manualStyle(l);
         if ($("person").checked) automaticLayer(l);
         else {
           l.auto = false;
@@ -1138,6 +1286,7 @@
       });
     $("kind").onchange = (e) =>
       change((l) => {
+        manualStyle(l);
         l.kind = e.target.selectedIndex;
         if (l.auto) automaticLayer(l);
       });
@@ -1157,6 +1306,10 @@
       });
     function pin(values = {}) {
       change((l) => {
+        if (l.smart) {
+          l.kind = l.styles?.find(([a, b]) => p.f >= a && p.f <= b)?.[2] ?? 0;
+          manualStyle(l);
+        }
         let k = Object.assign(pose(l.keys, p.f), values, { 0: p.f });
         if (l.auto) {
           if (1 in values) l.placed = true;
@@ -1176,6 +1329,7 @@
     $("size").oninput = (e) => pin({ 3: +e.target.value });
     $("angle").oninput = (e) => pin({ 4: +e.target.value });
     $("pin").onclick = () => {
+      manualStyle(layer());
       layer().auto = false;
       delete layer().ranges;
       pin();
@@ -1204,6 +1358,7 @@
     view.onlostpointercapture = () => (drag = false);
     $("load").onclick = () => {
       pause();
+      if (selecting) choose(false);
       $("file").click();
     };
     function read(src) {
@@ -1216,12 +1371,14 @@
         v.src = src;
       });
     }
-    async function openClip(src, fresh) {
+    async function openClip(src, fresh, file) {
+      let ready = false;
       document.querySelector("main").inert = true;
       try {
         const v = await read(src);
         if (!v.videoWidth || !Number.isFinite(v.duration)) throw Error();
         video = v;
+        sourceFile = file;
         detections.clear();
         if (fresh) {
           previous = null;
@@ -1235,9 +1392,12 @@
             i: 0,
             f: 0,
             layers: [
-              automaticLayer(
-                make(0, "#ffdf19", 0, n - 1, [[0, 180, 160, 105, 0]]),
-              ),
+              {
+                ...automaticLayer(
+                  make(0, "#ffdf19", 0, n - 1, [[0, 180, 160, 105, 0]]),
+                ),
+                smart: true,
+              },
             ],
           };
         }
@@ -1246,17 +1406,33 @@
         });
         sync();
         jump(p.f);
+        ready = true;
+        $("load").textContent = "更换视频";
       } catch {
+        statusText("视频未载入，请换用 H.264 MP4");
         $("msg").textContent = "无法读取，请换用 H.264 MP4";
       } finally {
         document.querySelector("main").inert = false;
+      }
+      if (ready && !fresh) statusText("已恢复视频，点击播放查看");
+      if (ready && fresh) {
+        $("advanced").open = false;
+        if (matchMedia("(max-width:780px)").matches)
+          view.scrollIntoView({ block: "center" });
+        await $("play").onclick();
       }
     }
     $("file").onchange = (e) => {
       let file = e.target.files[0];
       if (!file) return;
+      statusText("正在读取视频…");
+      document.querySelector("main").inert = true;
       let reader = new FileReader();
-      reader.onload = () => openClip(reader.result, true);
+      reader.onerror = () => {
+        document.querySelector("main").inert = false;
+        statusText("读取失败，请重新选视频");
+      };
+      reader.onload = () => openClip(reader.result, true, file);
       reader.readAsDataURL(file);
       e.target.value = "";
     };
@@ -1264,6 +1440,9 @@
       pause();
       if (selecting) choose(false);
       const copy = document.documentElement.cloneNode(true);
+      copy.querySelector("#load").disabled = true;
+      copy.querySelector("#load").textContent = "加载中…";
+      copy.querySelector("#advanced").removeAttribute("open");
       copy.querySelector("#project").textContent = JSON.stringify(p).replaceAll(
         "<",
         "\\u003c",
@@ -1275,7 +1454,7 @@
     };
     function init() {
       $("load").disabled = false;
-      $("load").textContent = "替换视频";
+      $("load").textContent = "选择视频，自动生成";
       $("resume").hidden = true;
       $("undoTrack").disabled = true;
       $("run").disabled = true;
@@ -1329,17 +1508,32 @@
           source = new CanvasSource(view, { codec: "avc", bitrate: 9000000 });
         out.addVideoTrack(source, { frameRate: 30 });
         await out.start();
-        for (let f = 0; f < count(); f++) {
-          await seekVideo(f);
-          render(f);
-          $("msg").textContent = "编码中 " + (f + 1) + " / " + count();
-          await source.add(f / 30, 1 / 30);
+        const stream = video
+          ? await streamFrames(
+              Array.from({ length: count() }, (_, i) => i),
+              720,
+              1280,
+            )
+          : null;
+        try {
+          for (let f = 0; f < count(); f++) {
+            const frame = await stream?.next();
+            if (!frame) await seekVideo(f);
+            render(f, frame);
+            statusText(
+              "正在导出 " + Math.round(((f + 1) * 100) / count()) + "%",
+            );
+            $("msg").textContent = "编码中 " + (f + 1) + " / " + count();
+            await source.add(f / 30, 1 / 30);
+          }
+        } finally {
+          stream?.close();
         }
         await out.finalize();
         download(new Blob([out.target.buffer], { type: "video/mp4" }), "mp4");
-        $("msg").textContent = "已导出无声 MP4";
+        statusText("已导出无声 MP4");
       } catch (e) {
-        $("msg").textContent = "导出失败 " + e.message;
+        statusText("导出失败 " + e.message);
       } finally {
         document.querySelector("main").inert = false;
         await seekVideo(p.f);
