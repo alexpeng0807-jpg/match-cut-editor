@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>手机图文页切换 · 动效库</title
+  ><link rel="icon" href="data:," />
+  <style>
+    /* THEME */
+    header,
+    .row,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: clamp(24px, 3.2vw, 42px);
+      margin: 0;
+      transform: rotate(-3deg);
+      text-shadow: 3px 3px var(--yellow);
+    }
+    button,
+    a,
+    section,
+    aside,
+    input,
+    select {
+      background: var(--paper);
+      border: var(--border);
+      border-radius: 12px;
+      color: inherit;
+      font: inherit;
+      padding: 8px 12px;
+      min-width: 0;
+    }
+    button,
+    a,
+    section,
+    aside {
+      box-shadow: 4px 4px var(--black);
+    }
+    button,
+    a {
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:hover,
+    a:hover,
+    .active,
+    #save {
+      background: var(--yellow);
+    }
+    #out,
+    #play {
+      background: var(--green);
+    }
+    article {
+      display: grid;
+      grid-template-columns: 44% 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    section,
+    aside {
+      padding: 20px;
+      min-width: 0;
+      border-radius: 20px;
+    }
+    section {
+      position: sticky;
+      top: 10px;
+    }
+    canvas {
+      display: block;
+      width: auto;
+      height: min(65vh, calc(70vw - 80px));
+      margin: auto;
+      border: var(--border);
+      border-radius: 8px;
+    }
+    .stage {
+      background: #30263e;
+      padding: 12px;
+      border-radius: 12px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--black);
+      padding: 0;
+      margin: 14px 0;
+      cursor: pointer;
+    }
+    .row {
+      justify-content: space-between;
+    }
+    nav button {
+      flex: 1;
+      padding: 8px 2px;
+      font-size: 14px;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 18px 0 12px;
+    }
+    h2:first-child {
+      margin-top: 0;
+    }
+    label {
+      display: grid;
+      gap: 5px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    input,
+    select {
+      width: 100%;
+      font-size: 16px;
+      padding: 7px;
+      border-width: 2px;
+      border-radius: 8px;
+      font-weight: 400;
+    }
+    .grid,
+    .item {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .item {
+      grid-template-columns: 62px 1fr 0.75fr;
+      align-items: center;
+      margin: 12px 0;
+    }
+    .item button {
+      height: 70px;
+      padding: 3px;
+      background: #ddf6ff;
+      position: relative;
+    }
+    .item img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .item button:after {
+      content: "＋";
+      position: absolute;
+      bottom: -4px;
+      right: -5px;
+      background: var(--pink);
+      border: 2px solid;
+      border-radius: 20px;
+      width: 20px;
+    }
+    p,
+    small {
+      font-size: 13px;
+      color: #594969;
+      line-height: 1.6;
+      margin: 8px 0;
+    }
+    #time {
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 840px) {
+      article {
+        display: block;
+      }
+      section {
+        position: static;
+        margin-bottom: 20px;
+      }
+      canvas {
+        height: min(48vh, 110vw);
+      }
+      aside,
+      section {
+        padding: 12px;
+      }
+      .item {
+        grid-template-columns: 50px 1fr 0.75fr;
+        gap: 8px;
+      }
+      header {
+        justify-content: center;
+      }
+      main {
+        max-width: 600px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <a href="./">← 动效库</a>
+      <h1>手机图文页切换</h1>
+      <div class="row">
+        <button id="save">保存网页</button><button id="out">导出 MP4</button>
+      </div>
+    </header>
+    <article>
+      <section>
+        <div class="stage">
+          <canvas id="view" width="1080" height="1920"></canvas>
+        </div>
+        <input
+          type="range"
+          id="seek"
+          aria-label="时间轴"
+          min="0"
+          max="213"
+          value="0"
+        />
+        <div class="row">
+          <button id="play">▶ 播放</button><output id="time"></output
+          ><label
+            ><select id="speed" aria-label="预览速度">
+              <option value=".5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select></label
+          >
+        </div>
+        <p id="msg" role="status">竖屏 1080 × 1920 · 30 fps · 无声</p>
+        <nav>
+          <button>开场</button><button>翻页</button><button>大字</button
+          ><button>拆页</button><button>对比</button>
+        </nav>
+      </section>
+      <aside>
+        <h2>01　对比素材</h2>
+        <p>点缩略图换图，建议用透明底 PNG。名称和数值会同步到报告与对比表。</p>
+        <div id="items"></div>
+        <div class="grid">
+          <label
+            >突出显示<select id="focus">
+              <option>第 1 行</option>
+              <option selected>第 2 行</option>
+              <option>第 3 行</option>
+            </select></label
+          >
+          <label>指标名称<input id="metric" value="气泡指数" /></label>
+        </div>
+        <h2>02　图文内容</h2>
+        <div class="grid" id="copy"></div>
+        <h2>03　动效设置</h2>
+        <div class="grid">
+          <label
+            >总时长（秒）<input
+              id="duration"
+              type="number"
+              min="4"
+              max="20"
+              step="0.01"
+              value="7.13"
+          /></label>
+          <label
+            >横滑方向<select id="dir">
+              <option value="1">向左</option>
+              <option value="-1">向右</option>
+            </select></label
+          >
+          <label
+            >数值放大倍数<input
+              id="zoom"
+              type="number"
+              min="1"
+              max="1.5"
+              step=".05"
+              value="1.25"
+          /></label>
+          <label
+            >高亮底色<input type="color" id="tint" value="#92aaff"
+          /></label>
+        </div>
+        <p>保存网页会包含所选图片。导出请使用桌面 Chrome。</p>
+      </aside>
+    </article>
+  </main>
+  <script>
+    /* MUX */
+  </script>
+  <script id="project" type="application/json">
+    null
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      view = $("view"),
+      ctx = view.getContext("2d"),
+      saved = JSON.parse($("project").textContent);
+    const fields = {},
+      pics = [],
+      keys = [0, 29, 73, 110, 201];
+    let frame = 0,
+      playing = false,
+      raf;
+    function addInput(parent, id, label, value, maxLength = 14) {
+      const l = document.createElement("label"),
+        input = document.createElement("input");
+      l.textContent = label;
+      input.id = id;
+      input.value = value;
+      input.maxLength = maxLength;
+      l.append(input);
+      parent.append(l);
+    }
+    function can(i) {
+      const c = document.createElement("canvas");
+      c.width = 420;
+      c.height = 900;
+      const g = c.getContext("2d"),
+        color = ["#e44727", "#106352", "#5032ad"][i];
+      g.fillStyle = "#c5c7c6";
+      g.beginPath();
+      g.roundRect(38, 10, 344, 880, 36);
+      g.fill();
+      g.fillStyle = color;
+      g.beginPath();
+      g.roundRect(10, 38, 400, 826, 58);
+      g.fill();
+      g.fillStyle = ["#ffcc55", "#bef582", "#ff9db2"][i];
+      for (let j = 0; j < 3; j++) {
+        g.beginPath();
+        g.arc(210, 520 + j * 94, 146, 0, Math.PI);
+        g.fill();
+      }
+      g.fillStyle = "white";
+      g.textAlign = "center";
+      g.font = "italic 900 134px Arial";
+      g.fillText("POP", 205, 320);
+      g.font = "bold 30px Arial";
+      g.fillText(["BLOOD ORANGE", "LIME", "BERRY"][i], 210, 385);
+      g.fillText("330 ml", 210, 810);
+      for (let j = 0; j < 8; j++) {
+        g.beginPath();
+        g.arc(60 + j * 42, 105 + 45 * Math.sin(j * 2), 6 + j, 0, 7);
+        g.fill();
+      }
+      const grad = g.createLinearGradient(10, 0, 410, 0);
+      ["#0006", "#fff4", "#fff0", "#0001", "#0006", "#fff3"].forEach((s, j) =>
+        grad.addColorStop([0, 0.15, 0.4, 0.65, 0.93, 1][j], s),
+      );
+      g.fillStyle = grad;
+      g.fill();
+      return c.toDataURL();
+    }
+    async function replace(i, url) {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      pics[i] = img;
+      $("thumb" + i).replaceChildren(img);
+    }
+    async function init() {
+      for (let i = 0; i < 3; i++) {
+        const row = document.createElement("div");
+        row.className = "item";
+        $("items").append(row);
+        const btn = document.createElement("button"),
+          file = document.createElement("input");
+        btn.id = "thumb" + i;
+        btn.title = "替换图片 " + (i + 1);
+        file.type = "file";
+        file.accept = "image/png,image/jpeg,image/webp";
+        file.hidden = true;
+        row.append(btn, file);
+        btn.onclick = () => file.click();
+        file.onchange = async () => {
+          const f = file.files[0];
+          if (!f) return;
+          pause();
+          const url = URL.createObjectURL(f);
+          try {
+            const img = new Image();
+            img.src = url;
+            await img.decode();
+            const c = document.createElement("canvas"),
+              s = Math.min(1, 2000 / Math.max(img.width, img.height));
+            c.width = img.width * s;
+            c.height = img.height * s;
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            await replace(i, c.toDataURL("image/webp", 0.95));
+            draw(0);
+          } catch {
+            $("msg").textContent = "换图失败，请选择 PNG、JPEG 或 WebP";
+          } finally {
+            URL.revokeObjectURL(url);
+            file.value = "";
+          }
+        };
+        addInput(
+          row,
+          "name" + i,
+          "样品 0" + (i + 1),
+          ["血橙", "青柠", "莓果"][i],
+          10,
+        );
+        addInput(row, "val" + i, "数值", ["4.50", "4.20", "4.50"][i], 8);
+        await replace(i, saved?.pics[i] || can(i));
+      }
+      [
+        ["intro", "开场大字", "气泡实验室"],
+        ["report", "报告标题", "气泡饮品对比实验"],
+        ["line1", "大字上行", "三款汽水"],
+        ["line2", "大字下行", "气泡实测"],
+        ["sub0", "开场字幕", "三种口味，哪款气泡更足？"],
+        ["sub1", "翻页字幕", "把它们逐一测一遍"],
+        ["sub2", "大字字幕", "看看气泡指数"],
+        ["sub3", "对比字幕", "青柠的气泡稍弱一点"],
+      ].forEach((a) => addInput($("copy"), ...a, 24));
+      for (const el of document.querySelectorAll(
+        "aside input[id],aside select",
+      )) {
+        fields[el.id] = el;
+        if (saved) el.value = saved.values[el.id];
+        el.oninput = () => {
+          pause();
+          const id = el.id;
+          const target = {
+            intro: 0,
+            report: 46,
+            line1: 74,
+            line2: 74,
+            sub0: 0,
+            sub1: 44,
+            sub2: 85,
+            sub3: 201,
+            dir: 25,
+            duration: null,
+          }[id];
+          draw(
+            target === null
+              ? Math.min(frame, count() - 1)
+              : Math.round(((target ?? 201) * count()) / 214),
+          );
+        };
+      }
+      draw(saved?.frame ?? 0);
+    }
+    const val = (id) => fields[id].value,
+      clamp = (t) => Math.max(0, Math.min(1, t)),
+      ease = (t) => {
+        t = clamp(t);
+        return t * t * (3 - 2 * t);
+      };
+    const num = (id) =>
+      Math.min(+fields[id].max, Math.max(+fields[id].min, +val(id)));
+    const count = () => Math.round(num("duration") * 30);
+    function rect(x, y, w, h, color, r = 0) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.fill();
+    }
+    function text(str, x, y, size, width, color = "#25252e", weight = 600) {
+      ctx.font =
+        weight + " " + size + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = color;
+      ctx.fillText(str, x, y, width);
+    }
+    function photo(i, x, y, w, h) {
+      const im = pics[i],
+        s = Math.min(w / im.naturalWidth, h / im.naturalHeight);
+      ctx.drawImage(
+        im,
+        x - (im.naturalWidth * s) / 2,
+        y - (im.naturalHeight * s) / 2,
+        im.naturalWidth * s,
+        im.naturalHeight * s,
+      );
+    }
+    function shadow(k) {
+      ctx.shadowColor = "rgba(12,15,32," + k + ")";
+      ctx.shadowBlur = k ? 30 : 0;
+      ctx.shadowOffsetY = k ? 9 : 0;
+    }
+    function table(i, y) {
+      rect(0, y, 1080, 202, "white");
+      const cells = [0, 100, 390, 580, 743, 915, 1080];
+      for (const x of cells) rect(x, y, 2, 202, "#90969d");
+      for (const dy of [0, 98, 200]) rect(0, y + dy, 1080, 2, "#90969d");
+      [
+        ["编号", "样品名称", val("metric"), "单位", "方法", "批次"],
+        [i + 1, val("name" + i), val("val" + i), "倍", "实测", "A0" + (i + 1)],
+      ].forEach((row, j) =>
+        row.forEach((s, n) =>
+          text(
+            s,
+            (cells[n] + cells[n + 1]) / 2,
+            y + 50 + j * 100,
+            32,
+            cells[n + 1] - cells[n] - 12,
+          ),
+        ),
+      );
+    }
+    function page(i, x, y, split) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (split) {
+        ctx.beginPath();
+        ctx.rect(0, 469, 1080, 1451);
+        ctx.clip();
+      }
+      shadow(0.26);
+      rect(0, 0, 1080, 1920, "#fff");
+      shadow(0);
+      text(val("report"), 540, 135, 49, 930);
+      text("检 验 结 果　/　0" + (i + 1), 540, 205, 36, 800);
+      table(i, 267);
+      rect(70, 510, 940, 1170, "#64c0df");
+      rect(170, 510, 61, 1085, "#a6a7a3");
+      rect(170, 1595, 840, 60, "#a6a7a3");
+      for (let j = 0; j < 107; j++) {
+        rect(170, 520 + j * 10, j % 5 ? 12 : 28, 2, "#333");
+        if (j < 81) rect(180 + j * 10, 1595, 2, j % 5 ? 12 : 28, "#333");
+      }
+      shadow(0.45);
+      photo(i, 600, 1090, 670, 940);
+      shadow(0);
+      text("第 " + (i + 1) + " 页  /  共 3 页", 540, 1800, 24, 800);
+      ctx.restore();
+    }
+    function render(t) {
+      const bg = ctx.createLinearGradient(0, 0, 0, 1830);
+      bg.addColorStop(0, "#bababa");
+      bg.addColorStop(1, "#fafafa");
+      rect(0, 0, 1080, 1920, bg);
+      if (t < 47) {
+        text(val("intro"), 540, 220, 244, 1020, "white", 1000);
+        for (let i = 0; i < 3; i++)
+          photo(
+            i,
+            175 + i * 365,
+            1310 - [550, 392, 435][i],
+            350,
+            [1100, 784, 870][i],
+          );
+      }
+      // Stack three sheets, then pull their result rows into a common grid.
+      const split = ease((t - 94) / 28);
+      if (t < 122) {
+        for (let i = 2; i >= 0; i--) {
+          const pos = ease((t - 5 - (2 - i) * 9) / 23);
+          if (!pos) continue;
+          const down = ease((t - 94 - i * 3) / 22);
+          page(
+            i,
+            +val("dir") * (1 - pos) * 1150,
+            down * (1950 + i * 160),
+            split,
+          );
+        }
+      }
+      const title = ease((t - 49) / 10) * (1 - ease((t - 93) / 9));
+      if (title) {
+        ctx.save();
+        ctx.globalAlpha = title;
+        rect(0, 0, 1080, 1920, "#0005");
+        ctx.translate(540, 765);
+        ctx.scale(1.2 - 0.2 * title, 1.2 - 0.2 * title);
+        ctx.transform(1, 0, -0.18, 1, 0, 0);
+        shadow(0.42);
+        for (let i = 0; i < 2; i++) {
+          const s = val("line" + (i + 1));
+          text(s, 0, i * 221 - 110, 226, 936, "white", 1000);
+          shadow(0);
+          ctx.strokeStyle = "white";
+          ctx.lineWidth = 7;
+          ctx.strokeText(s, 0, i * 221 - 110, 936);
+        }
+        ctx.restore();
+      }
+      if (t > 94)
+        for (let i = 0; i < 3; i++) {
+          const y = 270 + split * (i * 395 + 45),
+            pop = ease((t - 123 - i * 4) / 12),
+            z = 1 + (num("zoom") - 1) * pop;
+          ctx.save();
+          ctx.globalAlpha = 1;
+          ctx.translate(151 * split, y);
+          ctx.scale(1 - 0.16 * split, 1);
+          shadow(0.25);
+          table(i, 0);
+          shadow(0);
+          if (pop) {
+            ctx.translate(485, 101);
+            ctx.scale(z, z);
+            shadow(0.32);
+            rect(-98, -104, 196, 208, "#ffd240", 13);
+            shadow(0);
+            rect(-94, -100, 188, 200, "white", 10);
+            if (i === $("focus").selectedIndex) {
+              ctx.globalAlpha = ease((t - 149) / 28);
+              rect(-94, 1, 188, 99, val("tint"), 8);
+              ctx.globalAlpha = 1;
+            }
+            rect(-94, 0, 188, 2, "#999");
+            text(val("metric"), 0, -50, 32, 175);
+            text(val("val" + i), 0, 50, 37, 175);
+          }
+          ctx.restore();
+          photo(i, -90 + split * 167, y + 101, 135, 290);
+        }
+      const sub = val("sub" + (t < 37 ? 0 : t < 77 ? 1 : t < 102 ? 2 : 3));
+      shadow(0.85);
+      ctx.font = '600 62px "PingFang SC",sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.strokeStyle = "#25252e88";
+      ctx.lineWidth = 5;
+      ctx.strokeText(sub, 540, 1430, 1000);
+      text(sub, 540, 1430, 62, 1000, "white");
+      shadow(0);
+    }
+    function draw(f) {
+      frame = f;
+      const t = (f * 214) / count();
+      render(t);
+      $("seek").max = count() - 1;
+      $("seek").value = f;
+      $("time").textContent =
+        (f / 30).toFixed(2) + " / " + (count() / 30).toFixed(2) + " s";
+      document
+        .querySelectorAll("nav button")
+        .forEach((b, i) =>
+          b.classList.toggle(
+            "active",
+            i === [6, 49, 95, 123, 215].findIndex((n) => t < n),
+          ),
+        );
+    }
+    function pause() {
+      cancelAnimationFrame(raf);
+      playing = false;
+      $("play").textContent = "▶ 播放";
+    }
+    $("play").onclick = () => {
+      if (playing) return pause();
+      playing = true;
+      $("play").textContent = "Ⅱ 暂停";
+      const start = performance.now(),
+        first = frame === count() - 1 ? 0 : frame,
+        rate = +$("speed").value;
+      function tick() {
+        const f = first + Math.floor((performance.now() - start) * 0.03 * rate);
+        if (f >= count()) {
+          draw(count() - 1);
+          return pause();
+        }
+        if (frame !== f) draw(f);
+        raf = requestAnimationFrame(tick);
+      }
+      tick();
+    };
+    $("speed").onchange = pause;
+    $("seek").oninput = (e) => {
+      pause();
+      draw(+e.target.value);
+    };
+    document.querySelectorAll("nav button").forEach(
+      (btn, i) =>
+        (btn.onclick = () => {
+          pause();
+          draw(Math.round((keys[i] * count()) / 214));
+        }),
+    );
+    function download(blob, ext) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "手机图文页切换." + ext;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }
+    $("save").onclick = () => {
+      pause();
+      const copy = document.documentElement.cloneNode(true);
+      copy.querySelector("#items").replaceChildren();
+      copy.querySelector("#copy").replaceChildren();
+      copy.querySelector("#project").textContent = JSON.stringify({
+        frame,
+        pics: pics.map((p) => p.src),
+        values: Object.fromEntries(
+          Object.entries(fields).map(([k, v]) => [k, v.value]),
+        ),
+      }).replaceAll("<", "\\u003c");
+      download(
+        new Blob(["<!doctype html>", copy.outerHTML], { type: "text/html" }),
+        "html",
+      );
+    };
+    $("out").onclick = async () => {
+      pause();
+      const { Output, Mp4OutputFormat, BufferTarget, CanvasSource } =
+        Mediabunny;
+      if (!window.VideoEncoder) {
+        $("msg").textContent = "请用桌面 Chrome 打开网页导出";
+        return;
+      }
+      document.querySelector("main").inert = true;
+      try {
+        const out = new Output({
+            format: new Mp4OutputFormat(),
+            target: new BufferTarget(),
+          }),
+          source = new CanvasSource(view, { codec: "avc", bitrate: 9000000 });
+        out.addVideoTrack(source, { frameRate: 30 });
+        await out.start();
+        for (let f = 0; f < count(); f++) {
+          render((f * 214) / count());
+          $("msg").textContent = "编码中 " + (f + 1) + " / " + count();
+          await source.add(f / 30, 1 / 30);
+        }
+        await out.finalize();
+        download(new Blob([out.target.buffer], { type: "video/mp4" }), "mp4");
+        $("msg").textContent = "已导出无声 MP4";
+      } catch (e) {
+        $("msg").textContent = "导出失败 " + e.message;
+      } finally {
+        document.querySelector("main").inert = false;
+        draw(frame);
+      }
+    };
+    init();
+  </script>
+</html>

@@ -80,7 +80,9 @@
     canvas {
       display: block;
       width: auto;
-      height: min(65vh, calc(70vw - 80px));
+      height: min(62vh, calc(70vw - 150px));
+      max-width: 100%;
+      object-fit: contain;
       margin: auto;
       border: var(--border);
       border-radius: 8px;
@@ -127,38 +129,6 @@
       border-radius: 8px;
       font-weight: 400;
     }
-    .grid,
-    .item {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .item {
-      grid-template-columns: 62px 1fr 0.75fr;
-      align-items: center;
-      margin: 12px 0;
-    }
-    .item button {
-      height: 70px;
-      padding: 3px;
-      background: #ddf6ff;
-      position: relative;
-    }
-    .item img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    .item button:after {
-      content: "＋";
-      position: absolute;
-      bottom: -4px;
-      right: -5px;
-      background: var(--pink);
-      border: 2px solid;
-      border-radius: 20px;
-      width: 20px;
-    }
     p,
     small {
       font-size: 13px;
@@ -184,15 +154,144 @@
       section {
         padding: 12px;
       }
-      .item {
-        grid-template-columns: 50px 1fr 0.75fr;
-        gap: 8px;
-      }
       header {
         justify-content: center;
       }
       main {
         max-width: 600px;
+      }
+    }
+
+    #batch {
+      background: var(--yellow);
+      font-size: 20px;
+      width: 100%;
+      padding: 16px;
+    }
+    #items {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .tile {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .tile button {
+      padding: 3px;
+      box-shadow: 2px 2px var(--black);
+    }
+    .thumb {
+      grid-column: 1/-1;
+      position: relative;
+      overflow: hidden;
+    }
+    .thumb img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 7px;
+    }
+    .thumb span {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: var(--paper);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 14px;
+    }
+    button:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: bold;
+      padding: 10px 0;
+    }
+    details .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-bottom: 12px;
+    }
+    .legacy {
+      display: inline-block;
+      margin: 14px 0 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      border: none;
+      text-decoration: underline;
+      font-size: 13px;
+    }
+    .legacy:hover {
+      background: none;
+    }
+    #view.adjust {
+      touch-action: none;
+      cursor: grab;
+    }
+    aside.hover {
+      outline: 5px dashed var(--green);
+    }
+    @media (max-width: 840px) {
+      article {
+        gap: 14px;
+      }
+      aside,
+      section {
+        width: 100%;
+      }
+      section {
+        margin: 0;
+      }
+      #batch {
+        padding: 10px;
+      }
+      canvas {
+        height: min(42vh, 105vw);
+      }
+      header {
+        margin-bottom: 12px;
+      }
+
+      nav {
+        gap: 5px;
+      }
+    }
+    @media (max-width: 840px) {
+      article {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      aside {
+        display: contents;
+      }
+      section {
+        grid-row: 2;
+      }
+      #batch {
+        grid-row: 1;
+      }
+      #items,
+      details,
+      #info,
+      aside p,
+      .legacy {
+        background: var(--paper);
+        padding: 10px;
+        border-radius: 10px;
+        margin: 0;
+      }
+      #info {
+        grid-row: 3;
+      }
+      #items {
+        grid-row: 4;
       }
     }
   </style>
@@ -229,57 +328,48 @@
         </div>
         <p id="msg" role="status">竖屏 1080 × 1920 · 30 fps · 无声</p>
         <nav>
-          <button>开场</button><button>翻页</button><button>大字</button
-          ><button>拆页</button><button>对比</button>
+          <button>并排</button><button>横滑</button><button>拆页</button
+          ><button>重排</button>
         </nav>
       </section>
       <aside>
-        <h2>01　对比素材</h2>
-        <p>点缩略图换图，建议用透明底 PNG。名称和数值会同步到报告与对比表。</p>
+        <button id="batch">选择图片，自动播放</button>
+        <input type="file" hidden multiple id="files" accept="image/*" />
+        <p id="info" role="status">
+          一次选 2–6 张，按顺序从上到下排列。也可拖入图片。
+        </p>
         <div id="items"></div>
-        <div class="grid">
-          <label
-            >突出显示<select id="focus">
-              <option>第 1 行</option>
-              <option selected>第 2 行</option>
-              <option>第 3 行</option>
-            </select></label
-          >
-          <label>指标名称<input id="metric" value="气泡指数" /></label>
-        </div>
-        <h2>02　图文内容</h2>
-        <div class="grid" id="copy"></div>
-        <h2>03　动效设置</h2>
-        <div class="grid">
-          <label
-            >总时长（秒）<input
-              id="duration"
-              type="number"
-              min="4"
-              max="20"
-              step="0.01"
-              value="7.13"
-          /></label>
-          <label
-            >横滑方向<select id="dir">
-              <option value="1">向左</option>
-              <option value="-1">向右</option>
-            </select></label
-          >
-          <label
-            >数值放大倍数<input
-              id="zoom"
-              type="number"
-              min="1"
-              max="1.5"
-              step=".05"
-              value="1.25"
-          /></label>
-          <label
-            >高亮底色<input type="color" id="tint" value="#92aaff"
-          /></label>
-        </div>
-        <p>保存网页会包含所选图片。导出请使用桌面 Chrome。</p>
+        <p>
+          点缩略图换图，箭头调整顺序。点「重排」后，可在画面中拖动每一行调整取景。
+        </p>
+        <details>
+          <summary>调整速度和方向</summary>
+          <div class="row">
+            <label
+              >总时长（秒）<input
+                id="duration"
+                type="number"
+                min="2"
+                max="20"
+                step=".1"
+                value="4.5"
+            /></label>
+            <label
+              >横滑方向<select id="dir">
+                <option value="1">向左</option>
+                <option value="-1">向右</option>
+              </select></label
+            >
+          </div>
+        </details>
+        <p>
+          图片在本机处理，保存网页会包含图片。导出无声 MP4 建议使用桌面 Chrome。
+        </p>
+        <a
+          class="legacy"
+          href="https://alexpeng0807-jpg.github.io/match-cut-editor/report-data.html"
+          >旧版数据对比模板 ↗</a
+        >
       </aside>
     </article>
   </main>
@@ -294,349 +384,368 @@
       view = $("view"),
       ctx = view.getContext("2d"),
       saved = JSON.parse($("project").textContent);
-    const fields = {},
-      pics = [],
-      keys = [0, 29, 73, 110, 201];
-    let frame = 0,
+    /* CROP */
+    /* SAMPLES */
+    const W = 1080,
+      H = 1920,
+      gap = 10,
+      main = document.querySelector("main");
+    let pics = [],
+      frame = 0,
       playing = false,
-      raf;
-    function addInput(parent, id, label, value, maxLength = 14) {
-      const l = document.createElement("label"),
-        input = document.createElement("input");
-      l.textContent = label;
-      input.id = id;
-      input.value = value;
-      input.maxLength = maxLength;
-      l.append(input);
-      parent.append(l);
+      raf,
+      replaceIndex = -1,
+      drag;
+    const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
+    const ease = (x) => {
+      const t = clamp(x);
+      return t * t * (3 - 2 * t);
+    };
+    const count = () =>
+      Math.round(30 * clamp(Number($("duration").value) || 4.5, 2, 20));
+    const rowH = () => (H + gap) / pics.length - gap;
+    // Use the original stagger and split intervals. Remove the two text holds.
+    function timeline() {
+      const extra = pics.length - 3;
+      const stack = 46 + 9 * extra,
+        split = stack + 21,
+        end = split + 28 + extra * 3;
+      return { stack, split, end, total: end + 40 };
     }
-    function can(i) {
-      const c = document.createElement("canvas");
-      c.width = 420;
-      c.height = 900;
-      const g = c.getContext("2d"),
-        color = ["#e44727", "#106352", "#5032ad"][i];
-      g.fillStyle = "#c5c7c6";
-      g.beginPath();
-      g.roundRect(38, 10, 344, 880, 36);
-      g.fill();
-      g.fillStyle = color;
-      g.beginPath();
-      g.roundRect(10, 38, 400, 826, 58);
-      g.fill();
-      g.fillStyle = ["#ffcc55", "#bef582", "#ff9db2"][i];
-      for (let j = 0; j < 3; j++) {
-        g.beginPath();
-        g.arc(210, 520 + j * 94, 146, 0, Math.PI);
-        g.fill();
-      }
-      g.fillStyle = "white";
-      g.textAlign = "center";
-      g.font = "italic 900 134px Arial";
-      g.fillText("POP", 205, 320);
-      g.font = "bold 30px Arial";
-      g.fillText(["BLOOD ORANGE", "LIME", "BERRY"][i], 210, 385);
-      g.fillText("330 ml", 210, 810);
-      for (let j = 0; j < 8; j++) {
-        g.beginPath();
-        g.arc(60 + j * 42, 105 + 45 * Math.sin(j * 2), 6 + j, 0, 7);
-        g.fill();
-      }
-      const grad = g.createLinearGradient(10, 0, 410, 0);
-      ["#0006", "#fff4", "#fff0", "#0001", "#0006", "#fff3"].forEach((s, j) =>
-        grad.addColorStop([0, 0.15, 0.4, 0.65, 0.93, 1][j], s),
-      );
-      g.fillStyle = grad;
-      g.fill();
-      return c.toDataURL();
+    function timeOf(f) {
+      return (f * timeline().total) / (count() - 1);
     }
-    async function replace(i, url) {
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      pics[i] = img;
-      $("thumb" + i).replaceChildren(img);
-    }
-    async function init() {
-      for (let i = 0; i < 3; i++) {
-        const row = document.createElement("div");
-        row.className = "item";
-        $("items").append(row);
-        const btn = document.createElement("button"),
-          file = document.createElement("input");
-        btn.id = "thumb" + i;
-        btn.title = "替换图片 " + (i + 1);
-        file.type = "file";
-        file.accept = "image/png,image/jpeg,image/webp";
-        file.hidden = true;
-        row.append(btn, file);
-        btn.onclick = () => file.click();
-        file.onchange = async () => {
-          const f = file.files[0];
-          if (!f) return;
-          pause();
-          const url = URL.createObjectURL(f);
-          try {
-            const img = new Image();
-            img.src = url;
-            await img.decode();
-            const c = document.createElement("canvas"),
-              s = Math.min(1, 2000 / Math.max(img.width, img.height));
-            c.width = img.width * s;
-            c.height = img.height * s;
-            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-            await replace(i, c.toDataURL("image/webp", 0.95));
-            draw(0);
-          } catch {
-            $("msg").textContent = "换图失败，请选择 PNG、JPEG 或 WebP";
-          } finally {
-            URL.revokeObjectURL(url);
-            file.value = "";
-          }
-        };
-        addInput(
-          row,
-          "name" + i,
-          "样品 0" + (i + 1),
-          ["血橙", "青柠", "莓果"][i],
-          10,
-        );
-        addInput(row, "val" + i, "数值", ["4.50", "4.20", "4.50"][i], 8);
-        await replace(i, saved?.pics[i] || can(i));
-      }
-      [
-        ["intro", "开场大字", "气泡实验室"],
-        ["report", "报告标题", "气泡饮品对比实验"],
-        ["line1", "大字上行", "三款汽水"],
-        ["line2", "大字下行", "气泡实测"],
-        ["sub0", "开场字幕", "三种口味，哪款气泡更足？"],
-        ["sub1", "翻页字幕", "把它们逐一测一遍"],
-        ["sub2", "大字字幕", "看看气泡指数"],
-        ["sub3", "对比字幕", "青柠的气泡稍弱一点"],
-      ].forEach((a) => addInput($("copy"), ...a, 24));
-      for (const el of document.querySelectorAll(
-        "aside input[id],aside select",
-      )) {
-        fields[el.id] = el;
-        if (saved) el.value = saved.values[el.id];
-        el.oninput = () => {
-          pause();
-          const id = el.id;
-          const target = {
-            intro: 0,
-            report: 46,
-            line1: 74,
-            line2: 74,
-            sub0: 0,
-            sub1: 44,
-            sub2: 85,
-            sub3: 201,
-            dir: 25,
-            duration: null,
-          }[id];
-          draw(
-            target === null
-              ? Math.min(frame, count() - 1)
-              : Math.round(((target ?? 201) * count()) / 214),
-          );
-        };
-      }
-      draw(saved?.frame ?? 0);
-    }
-    const val = (id) => fields[id].value,
-      clamp = (t) => Math.max(0, Math.min(1, t)),
-      ease = (t) => {
-        t = clamp(t);
-        return t * t * (3 - 2 * t);
-      };
-    const num = (id) =>
-      Math.min(+fields[id].max, Math.max(+fields[id].min, +val(id)));
-    const count = () => Math.round(num("duration") * 30);
-    function rect(x, y, w, h, color, r = 0) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, r);
-      ctx.fill();
-    }
-    function text(str, x, y, size, width, color = "#25252e", weight = 600) {
-      ctx.font =
-        weight + " " + size + 'px "PingFang SC","Microsoft YaHei",sans-serif';
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = color;
-      ctx.fillText(str, x, y, width);
-    }
-    function photo(i, x, y, w, h) {
-      const im = pics[i],
-        s = Math.min(w / im.naturalWidth, h / im.naturalHeight);
+    function paint(p, x, y, w, h, focusX = p.x, focusY = p.y) {
+      const im = p.im,
+        scale = Math.max(w / im.naturalWidth, h / im.naturalHeight);
+      const sw = w / scale,
+        sh = h / scale;
       ctx.drawImage(
         im,
-        x - (im.naturalWidth * s) / 2,
-        y - (im.naturalHeight * s) / 2,
-        im.naturalWidth * s,
-        im.naturalHeight * s,
+        (im.naturalWidth - sw) * focusX,
+        (im.naturalHeight - sh) * focusY,
+        sw,
+        sh,
+        x,
+        y,
+        w,
+        h,
       );
     }
-    function shadow(k) {
-      ctx.shadowColor = "rgba(12,15,32," + k + ")";
-      ctx.shadowBlur = k ? 30 : 0;
-      ctx.shadowOffsetY = k ? 9 : 0;
-    }
-    function table(i, y) {
-      rect(0, y, 1080, 202, "white");
-      const cells = [0, 100, 390, 580, 743, 915, 1080];
-      for (const x of cells) rect(x, y, 2, 202, "#90969d");
-      for (const dy of [0, 98, 200]) rect(0, y + dy, 1080, 2, "#90969d");
-      [
-        ["编号", "样品名称", val("metric"), "单位", "方法", "批次"],
-        [i + 1, val("name" + i), val("val" + i), "倍", "实测", "A0" + (i + 1)],
-      ].forEach((row, j) =>
-        row.forEach((s, n) =>
-          text(
-            s,
-            (cells[n] + cells[n + 1]) / 2,
-            y + 50 + j * 100,
-            32,
-            cells[n + 1] - cells[n] - 12,
-          ),
-        ),
-      );
-    }
-    function page(i, x, y, split) {
+    function clip(x, y, w, h, drawPart) {
       ctx.save();
-      ctx.translate(x, y);
-      if (split) {
-        ctx.beginPath();
-        ctx.rect(0, 469, 1080, 1451);
-        ctx.clip();
-      }
-      shadow(0.26);
-      rect(0, 0, 1080, 1920, "#fff");
-      shadow(0);
-      text(val("report"), 540, 135, 49, 930);
-      text("检 验 结 果　/　0" + (i + 1), 540, 205, 36, 800);
-      table(i, 267);
-      rect(70, 510, 940, 1170, "#64c0df");
-      rect(170, 510, 61, 1085, "#a6a7a3");
-      rect(170, 1595, 840, 60, "#a6a7a3");
-      for (let j = 0; j < 107; j++) {
-        rect(170, 520 + j * 10, j % 5 ? 12 : 28, 2, "#333");
-        if (j < 81) rect(180 + j * 10, 1595, 2, j % 5 ? 12 : 28, "#333");
-      }
-      shadow(0.45);
-      photo(i, 600, 1090, 670, 940);
-      shadow(0);
-      text("第 " + (i + 1) + " 页  /  共 3 页", 540, 1800, 24, 800);
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      drawPart();
+      ctx.restore();
+    }
+    function edge(x, y, w, h) {
+      ctx.save();
+      ctx.shadowColor = "#0008";
+      ctx.shadowBlur = 30;
+      ctx.shadowOffsetY = 9;
+      ctx.fillStyle = "#f7f6f2";
+      ctx.fillRect(x, y, w, h);
       ctx.restore();
     }
     function render(t) {
-      const bg = ctx.createLinearGradient(0, 0, 0, 1830);
-      bg.addColorStop(0, "#bababa");
-      bg.addColorStop(1, "#fafafa");
-      rect(0, 0, 1080, 1920, bg);
-      if (t < 47) {
-        text(val("intro"), 540, 220, 244, 1020, "white", 1000);
-        for (let i = 0; i < 3; i++)
-          photo(
-            i,
-            175 + i * 365,
-            1310 - [550, 392, 435][i],
-            350,
-            [1100, 784, 870][i],
+      const { stack, split, end } = timeline(),
+        n = pics.length,
+        r = rowH();
+      ctx.fillStyle = "#f7f6f2";
+      ctx.fillRect(0, 0, W, H);
+      if (t < split) {
+        if (t < stack) {
+          const col = (W + gap) / n;
+          pics.forEach((p, i) => paint(p, i * col, 0, col - gap, H));
+        }
+        for (let i = n - 1; i >= 0; i--) {
+          const slide = ease((t - 5 - (n - 1 - i) * 9) / 23);
+          if (slide === 0) continue;
+          const x = Math.round(Number($("dir").value) * (1 - slide) * (W + 35));
+          edge(x, 0, W, H);
+          paint(pics[i], x, 0, W, H);
+        }
+        return;
+      }
+      // Pull the lower portion of each sheet down to expose the next.
+      // Its upper strip stays on screen, reframing the same source in place.
+      // Each cut opens a window onto the sheet immediately below it.
+      // Keep adjoining rows on the same pixel boundaries throughout.
+      for (let i = n - 1; i >= 0; i--) {
+        const p = pics[i],
+          y = Math.round(i * (r + gap)),
+          seam = Math.round((i + 1) * (r + gap)) - gap;
+        const bottom = H - y,
+          strip = seam - y;
+        const progress = ease(
+          (t - split - i * 6) / (end - split - (n - 2) * 6),
+        );
+        if (i < n - 1 && progress < 1) {
+          const drop = Math.round(progress * (H - seam + 45));
+          edge(0, seam + drop, W, H - seam);
+          clip(0, seam + drop, W, H - seam, () =>
+            paint(p, 0, y + drop, W, bottom),
           );
-      }
-      // Stack three sheets, then pull their result rows into a common grid.
-      const split = ease((t - 94) / 28);
-      if (t < 122) {
-        for (let i = 2; i >= 0; i--) {
-          const pos = ease((t - 5 - (2 - i) * 9) / 23);
-          if (!pos) continue;
-          const down = ease((t - 94 - i * 3) / 22);
-          page(
-            i,
-            +val("dir") * (1 - pos) * 1150,
-            down * (1950 + i * 160),
-            split,
-          );
         }
+        const height = bottom + (strip - bottom) * progress;
+        clip(0, y, W, strip, () => paint(p, 0, y, W, height));
       }
-      const title = ease((t - 49) / 10) * (1 - ease((t - 93) / 9));
-      if (title) {
-        ctx.save();
-        ctx.globalAlpha = title;
-        rect(0, 0, 1080, 1920, "#0005");
-        ctx.translate(540, 765);
-        ctx.scale(1.2 - 0.2 * title, 1.2 - 0.2 * title);
-        ctx.transform(1, 0, -0.18, 1, 0, 0);
-        shadow(0.42);
-        for (let i = 0; i < 2; i++) {
-          const s = val("line" + (i + 1));
-          text(s, 0, i * 221 - 110, 226, 936, "white", 1000);
-          shadow(0);
-          ctx.strokeStyle = "white";
-          ctx.lineWidth = 7;
-          ctx.strokeText(s, 0, i * 221 - 110, 936);
-        }
-        ctx.restore();
-      }
-      if (t > 94)
-        for (let i = 0; i < 3; i++) {
-          const y = 270 + split * (i * 395 + 45),
-            pop = ease((t - 123 - i * 4) / 12),
-            z = 1 + (num("zoom") - 1) * pop;
-          ctx.save();
-          ctx.globalAlpha = 1;
-          ctx.translate(151 * split, y);
-          ctx.scale(1 - 0.16 * split, 1);
-          shadow(0.25);
-          table(i, 0);
-          shadow(0);
-          if (pop) {
-            ctx.translate(485, 101);
-            ctx.scale(z, z);
-            shadow(0.32);
-            rect(-98, -104, 196, 208, "#ffd240", 13);
-            shadow(0);
-            rect(-94, -100, 188, 200, "white", 10);
-            if (i === $("focus").selectedIndex) {
-              ctx.globalAlpha = ease((t - 149) / 28);
-              rect(-94, 1, 188, 99, val("tint"), 8);
-              ctx.globalAlpha = 1;
-            }
-            rect(-94, 0, 188, 2, "#999");
-            text(val("metric"), 0, -50, 32, 175);
-            text(val("val" + i), 0, 50, 37, 175);
-          }
-          ctx.restore();
-          photo(i, -90 + split * 167, y + 101, 135, 290);
-        }
-      const sub = val("sub" + (t < 37 ? 0 : t < 77 ? 1 : t < 102 ? 2 : 3));
-      shadow(0.85);
-      ctx.font = '600 62px "PingFang SC",sans-serif';
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.strokeStyle = "#25252e88";
-      ctx.lineWidth = 5;
-      ctx.strokeText(sub, 540, 1430, 1000);
-      text(sub, 540, 1430, 62, 1000, "white");
-      shadow(0);
     }
     function draw(f) {
-      frame = f;
-      const t = (f * 214) / count();
+      frame = clamp(f, 0, count() - 1);
+      const t = timeOf(frame),
+        { split, end } = timeline();
       render(t);
       $("seek").max = count() - 1;
-      $("seek").value = f;
+      $("seek").value = frame;
       $("time").textContent =
-        (f / 30).toFixed(2) + " / " + (count() / 30).toFixed(2) + " s";
+        (frame / 30).toFixed(2) + " / " + (count() / 30).toFixed(2) + " s";
+      view.classList.toggle("adjust", t >= end);
       document
         .querySelectorAll("nav button")
         .forEach((b, i) =>
           b.classList.toggle(
             "active",
-            i === [6, 49, 95, 123, 215].findIndex((n) => t < n),
+            i === [6, split, end, Infinity].findIndex((x) => t < x),
           ),
         );
+    }
+    async function decode(src, x = 0.5, y = 0.5) {
+      const im = new Image();
+      im.src = src;
+      await im.decode();
+      return { im, x, y };
+    }
+    async function read(file) {
+      const url = URL.createObjectURL(file);
+      try {
+        const { im } = await decode(url),
+          c = document.createElement("canvas");
+        const ratio = Math.min(
+          1,
+          2400 / Math.max(im.naturalWidth, im.naturalHeight),
+        );
+        c.width = Math.max(1, Math.round(im.naturalWidth * ratio));
+        c.height = Math.max(1, Math.round(im.naturalHeight * ratio));
+        const g = c.getContext("2d");
+        g.fillStyle = "#f7f6f2";
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(im, 0, 0, c.width, c.height);
+        return await decode(c.toDataURL("image/webp", 0.96));
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    let pose;
+    async function frameFaces(list, n) {
+      // Local pose landmarks let a moving crop keep several heads in frame.
+      try {
+        if (!pose) {
+          const [url, wasmLoaderPath, wasmBinaryPath, modelAssetBuffer] =
+            await runtime();
+          const { PoseLandmarker } = await import(url);
+          pose = await PoseLandmarker.createFromOptions(
+            { wasmLoaderPath, wasmBinaryPath },
+            {
+              baseOptions: { modelAssetBuffer, delegate: "CPU" },
+              runningMode: "IMAGE",
+              numPoses: 5,
+              minPoseDetectionConfidence: 0.38,
+              minPosePresenceConfidence: 0.38,
+            },
+          );
+        }
+      } catch {
+        return;
+      }
+      for (const p of list) {
+        const im = p.im,
+          w = im.naturalWidth,
+          h = im.naturalHeight;
+        let result;
+        try {
+          result = pose.detect(im);
+        } catch {
+          continue;
+        }
+        const heads = result.landmarks
+          .filter((l) => l[0].visibility > 0.55)
+          .map((l) => ({
+            x: ((l[7].x + l[8].x) * w) / 2,
+            y: ((l[7].y + l[8].y) * h) / 2,
+            size: Math.hypot((l[7].x - l[8].x) * w, (l[7].y - l[8].y) * h),
+          }))
+          .sort((a, b) => b.size - a.size);
+        result.close();
+        if (!heads.length) continue;
+        function focus(axis, size, visible) {
+          if (size - visible < 1) return 0.5;
+          const coords = heads.map((head) => head[axis]);
+          const lo = Math.min(...coords),
+            hi = Math.max(...coords);
+          const center = hi - lo > visible * 0.8 ? coords[0] : (lo + hi) / 2;
+          return clamp((center - visible * 0.5) / (size - visible));
+        }
+        const rh = (H + gap) / n - gap;
+        p.x = focus("x", w, Math.min(w, (W * h) / H));
+        p.y = focus("y", h, Math.min(h, (rh * w) / W));
+      }
+    }
+    function pick(i = -1) {
+      replaceIndex = i;
+      $("files").multiple = i < 0;
+      $("files").click();
+    }
+    function restart() {
+      pause();
+      draw(0);
+      if (matchMedia("(max-width:840px)").matches)
+        view.scrollIntoView({ block: "center", behavior: "instant" });
+      $("play").click();
+    }
+    function thumbs() {
+      $("items").replaceChildren();
+      pics.forEach((p, i) => {
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        const thumb = document.createElement("button");
+        thumb.className = "thumb";
+        thumb.setAttribute("aria-label", "替换第" + (i + 1) + "张");
+        const n = document.createElement("span");
+        n.textContent = i + 1;
+        thumb.append(p.im, n);
+        thumb.onclick = () => pick(i);
+        tile.append(thumb);
+        for (const delta of [-1, 1]) {
+          const b = document.createElement("button"),
+            j = i + delta;
+          b.textContent = delta < 0 ? "←" : "→";
+          b.disabled = j < 0 || j >= pics.length;
+          b.setAttribute(
+            "aria-label",
+            "第" + (i + 1) + "张" + (delta < 0 ? "前移" : "后移"),
+          );
+          b.onclick = () => {
+            [pics[j], pics[i]] = [pics[i], pics[j]];
+            thumbs();
+            restart();
+          };
+          tile.append(b);
+        }
+        $("items").append(tile);
+      });
+    }
+    async function importPics(files, index) {
+      if (!files.length || main.inert) return;
+      if (index < 0 && (files.length < 2 || files.length > 6)) {
+        $("info").textContent = "请一次选 2–6 张图片。仅换一张可点缩略图。";
+        return;
+      }
+      pause();
+      main.inert = true;
+      $("info").textContent = "正在读取图片…";
+      try {
+        const list = [];
+        for (const f of files) list.push(await read(f));
+        $("info").textContent = "正在本机调整取景…";
+        await frameFaces(list, index < 0 ? list.length : pics.length);
+        if (index < 0) pics = list;
+        else pics[index] = list[0];
+        thumbs();
+        $("msg").textContent = "竖屏 1080 × 1920 · 30 fps · 无声";
+        $("info").textContent =
+          "已载入 " + pics.length + " 张图片 · 可重新选择 2–6 张";
+      } catch (e) {
+        $("info").textContent =
+          "读取失败，原图已保留。请试试 JPG、PNG 或 WebP。";
+        return;
+      } finally {
+        main.inert = false;
+      }
+      restart();
+    }
+    $("batch").onclick = () => pick();
+    $("files").onchange = (e) => {
+      const list = [...e.target.files];
+      e.target.value = "";
+      importPics(list, replaceIndex);
+    };
+    const panel = document.querySelector("aside");
+    window.ondragover = (e) => {
+      e.preventDefault();
+      panel.classList.add("hover");
+    };
+    window.ondragleave = (e) => {
+      if (!e.relatedTarget) panel.classList.remove("hover");
+    };
+    window.ondrop = (e) => {
+      e.preventDefault();
+      panel.classList.remove("hover");
+      importPics([...e.dataTransfer.files], -1);
+    };
+    $("dir").onchange = restart;
+    $("duration").onchange = () => {
+      $("duration").value = +(count() / 30).toFixed(1);
+      restart();
+    };
+    view.onpointerdown = (e) => {
+      if (!e.isPrimary || !view.classList.contains("adjust")) return;
+      pause();
+      const b = view.getBoundingClientRect(),
+        p =
+          pics[
+            Math.floor(((e.clientY - b.top) * H) / b.height / (rowH() + gap))
+          ];
+      if (!p) return;
+      const scale = Math.max(
+        W / p.im.naturalWidth,
+        rowH() / p.im.naturalHeight,
+      );
+      drag = {
+        p,
+        x: e.clientX,
+        y: e.clientY,
+        u: p.x,
+        v: p.y,
+        w: ((p.im.naturalWidth * scale - W) * b.width) / W,
+        h: ((p.im.naturalHeight * scale - rowH()) * b.height) / H,
+      };
+      view.setPointerCapture(e.pointerId);
+    };
+    view.onpointermove = (e) => {
+      if (!drag || !e.isPrimary) return;
+      const { p, x, y, u, v, w, h } = drag;
+      if (w > 1) p.x = clamp(u - (e.clientX - x) / w);
+      if (h > 1) p.y = clamp(v - (e.clientY - y) / h);
+      draw(frame);
+    };
+    view.onlostpointercapture = () => (drag = null);
+    async function init() {
+      main.inert = true;
+      try {
+        if (saved) {
+          $("dir").value = saved.dir;
+          $("duration").value = saved.duration;
+          pics = await Promise.all(
+            saved.pics.map((p) => decode(p.src, p.x, p.y)),
+          );
+        } else
+          pics = await Promise.all(
+            [0, 1, 2].map((i) => decode(sample(i), 0.5, [0.21, 0.5, 0.55][i])),
+          );
+        thumbs();
+        draw(saved?.frame ?? 0);
+        $("msg").textContent = "竖屏 1080 × 1920 · 30 fps · 无声";
+      } finally {
+        main.inert = false;
+      }
+      if (saved)
+        $("info").textContent =
+          "已恢复 " + pics.length + " 张图片 · 可重新选择 2–6 张";
+      if (!saved && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+        $("play").click();
     }
     function pause() {
       cancelAnimationFrame(raf);
@@ -648,7 +757,7 @@
       playing = true;
       $("play").textContent = "Ⅱ 暂停";
       const start = performance.now(),
-        first = frame === count() - 1 ? 0 : frame,
+        first = timeOf(frame) >= timeline().end ? 0 : frame,
         rate = +$("speed").value;
       function tick() {
         const f = first + Math.floor((performance.now() - start) * 0.03 * rate);
@@ -670,7 +779,12 @@
       (btn, i) =>
         (btn.onclick = () => {
           pause();
-          draw(Math.round((keys[i] * count()) / 214));
+          const { split, end, total } = timeline();
+          draw(
+            Math.round(
+              ([0, 24, split + 12, end + 2][i] * (count() - 1)) / total,
+            ),
+          );
         }),
     );
     function download(blob, ext) {
@@ -684,13 +798,11 @@
       pause();
       const copy = document.documentElement.cloneNode(true);
       copy.querySelector("#items").replaceChildren();
-      copy.querySelector("#copy").replaceChildren();
       copy.querySelector("#project").textContent = JSON.stringify({
         frame,
-        pics: pics.map((p) => p.src),
-        values: Object.fromEntries(
-          Object.entries(fields).map(([k, v]) => [k, v.value]),
-        ),
+        dir: $("dir").value,
+        duration: $("duration").value,
+        pics: pics.map(({ im, x, y }) => ({ src: im.src, x, y })),
       }).replaceAll("<", "\\u003c");
       download(
         new Blob(["<!doctype html>", copy.outerHTML], { type: "text/html" }),
@@ -715,7 +827,7 @@
         out.addVideoTrack(source, { frameRate: 30 });
         await out.start();
         for (let f = 0; f < count(); f++) {
-          render((f * 214) / count());
+          render(timeOf(f));
           $("msg").textContent = "编码中 " + (f + 1) + " / " + count();
           await source.add(f / 30, 1 / 30);
         }

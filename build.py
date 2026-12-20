@@ -36,10 +36,17 @@ face_js = (src / "face.js").read_text().replace("__FACE_ASSETS__", json.dumps(fa
 eyes = eyes.replace("/* FACE */", face_js)
 eyes = eyes.replace("<html", "<!-- MediaPipe Tasks Vision and Face Landmarker, Google.\n" + license_text + "\n-->\n<html", 1)
 (root / "eyes.html").write_text(eyes)
-for name in ("report.html", "mix.html", "focus.html", "doodle.html"):
+for name in ("report.html", "report-data.html", "mix.html", "focus.html", "doodle.html"):
     editor = (src / name).read_text()
     editor = editor.replace("/* THEME */", (src / "library.css").read_text().split("header,")[0])
     editor = editor.replace("/* MUX */", (root / "vendor/mediabunny.min.cjs").read_text())
+    if name == "report.html":
+        runtime = (src / "tracker.js").read_text().split("async function loadSegmenter")[0]
+        editor = editor.replace("/* CROP */", runtime.replace("__VISION_ASSETS__", json.dumps(packed[:3]+[packed[4]])))
+        editor = editor.replace("<html", "<!-- MediaPipe Tasks Vision and Pose Landmarker, Google.\n" + license_text + "\n-->\n<html", 1)
+        # Use the library's existing original illustrations in the public demo.
+        samples = (src / "mix.html").read_text().split("    function sample(i) {")[1].split("    async function decode(src)")[0]
+        editor = editor.replace("/* SAMPLES */", "function sample(i) {" + samples)
     if name == "doodle.html":
         editor = editor.replace("/* OBJECT */", (src / "doodle-object.js").read_text())
         editor = editor.replace("/* INK */", (src / "doodle-ink.js").read_text())

@@ -11,14 +11,14 @@
 | [街头涂鸦](https://alexpeng0807-jpg.github.io/match-cut-editor/doodle.html) | 手画爱心、文字或线条，让笔触持续重绘，分别跟随多个物体。支持自动搭配。可分层设区间、调整笔触和校正关键帧。 |
 | [重点提取](https://alexpeng0807-jpg.github.io/match-cut-editor/focus.html) | 在原图上选取多处重点，按讲解顺序放大。 |
 | [自由图文动效](https://alexpeng0807-jpg.github.io/match-cut-editor/mix.html) | 选入场和退场，中间自由添加、复制和重排展示动作。 |
-| [手机图文页切换](https://alexpeng0807-jpg.github.io/match-cut-editor/report.html) | 三张图依次滑入，拆成三行数据，突出一项结果。 |
+| [手机图文页切换](https://alexpeng0807-jpg.github.io/match-cut-editor/report.html) | 选 2–6 张图片，自动横滑、拆页、上下重排。 |
 | [人脸快剪](https://alexpeng0807-jpg.github.io/match-cut-editor/eyes.html) | 批量导入照片，自动对齐双眼，从特写拉到半身。 |
 | [人体轮廓跟踪](https://alexpeng0807-jpg.github.io/match-cut-editor/follow.html) | 替换单个视频，让文字贴着人物移动。滚动速度可调为正、负或零。导入时默认取视频前 60 秒以内的内容。 |
 | [同构闪切](https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut.html) | 替换三组同构图素材，让两侧大字与镜头同步切换。支持原片闪切、三段等长和双镜交替。 |
 
 ## 分类维护
 
-在 `src/catalog.json` 为一个工具维护一条记录。`group` 表示主分类，`alsoIn` 可选，用于其他适用板块，`tags` 存放可筛选的用途与技法，`keywords` 补充搜索词。例如「手机图文页切换」以数据对比为主，也能从视觉动效的转场标签找到。两个入口共享同一个编辑器与预览。
+在 `src/catalog.json` 为一个工具维护一条记录。`group` 表示主分类，`alsoIn` 可选，用于其他适用板块，`tags` 存放可筛选的用途与技法，`keywords` 补充搜索词。例如「手机图文页切换」以视觉转场为主，旧版数据对比入口保留在编辑器内，仍可从信息可视化区找到。两个入口共享同一个编辑器与预览。
 
 ## 模板操作
 
@@ -60,9 +60,11 @@
 
 ### 手机图文页切换
 
-点缩略图替换三张产品图，透明底效果最佳。填写名称、数值、指标和字幕，选择高亮行。报告由模板生成，示例数值为虚构演示，文案需按实际结果修改。点预览下方的阶段按钮定位，再拖动时间轴检查。预览倍速不影响导出，总时长会按 30 fps 取整到帧。
+点「选择图片，自动播放」或直接拖入 2–6 张图片。原图先并排展示，再从右向左错时叠入。每页留下一条，其余部分向下移出，最后按导入顺序从上到下排列。默认 4.5 秒，省去原片标题和数值高亮的停留。无需填写文案。
 
-默认 214 帧。保存网页会嵌入图片和设置，可离线重开。使用桌面 Chrome 导出无声 1080×1920 H.264 MP4。源码在 `src/report.html`，复用下文的 Mediabunny 打包依赖。
+默认居中裁切，能识别人物时优先保留头部。多人、小脸和侧脸可能选错或漏检。点「重排」可拖动每行调整取景。点缩略图换单张，箭头换序。图片在本机处理，长边最多 2400 像素。保存网页包含图片及取景设置。桌面 Chrome 导出 1080×1920、30 fps 无声 MP4。源码在 `src/report.html`，示例插画复用 `src/mix.html`。
+
+[旧版数据对比模板](https://alexpeng0807-jpg.github.io/match-cut-editor/report-data.html) 保留三项商品对比和数值高亮，表内的单位、方法和批次沿用固定示例，使用前请核对。
 
 ### 人脸快剪
 
