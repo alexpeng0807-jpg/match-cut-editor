@@ -1,0 +1,30 @@
+.burst {
+  font-size: 16px;
+  width: 184px;
+}
+#tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 5px 4px;
+}
+#tabs button {
+  min-width: 28%;
+  max-width: 50%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#tabs button.warn {
+  border-color: #eb9300;
+}
+#typeHelp {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 8px 0;
+}
+#plain {
+  font-size: 13px;
+  color: inherit;
+}
+#upload {
+  width: 100%;
+}

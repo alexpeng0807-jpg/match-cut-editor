@@ -67,8 +67,10 @@ for entry in catalog:
     page = html.replace("__ID__",entry["id"]).replace("__NAME__",entry["name"])
     page = page.replace("<!-- APP -->", f"<script>\n{code}</script>")
     if entry["id"] == "match-cut":
-        (root / "match-cut-classic.html").write_text(page, encoding="utf-8")
-        page = (src / "match-cut.html").read_text()
+        # Keep the archived editor byte-for-byte unchanged.
+        original = page
+
+        page = (src / "match-cut.html").read_text().replace("同构闪切", "纯照片对齐").replace("match-cut-classic.html", "match-cut.html").replace("使用旧版视频、轮廓和两侧大字","使用人像大字与轮廓字幕")
         page = page.replace("/* THEME */", (src / "library.css").read_text().split("header,")[0])
         page = page.replace("/* MUX */", (root / "vendor/mediabunny.min.cjs").read_text())
         page = page.replace("/* FACE */", face_js)
@@ -80,6 +82,29 @@ for entry in catalog:
         motion = (src / "match-motion.js").read_text().replace("__SCENES__", "data:image/png;base64," + sheet)
         page = page.replace("/* TIMING */", motion)
         page = page.replace("<html", "<!-- MediaPipe Tasks Vision and Face Landmarker, Google.\n" + license_text + "\n-->\n<html", 1)
+        (root / "aligned-photos.html").write_text(page, encoding="utf-8")
+
+        # Extend the original typography editor, sharing the tracker runtime.
+        face = (src / "face.js").read_text()
+        face = "let faceModel;\n" + face[face.index("function locateEyes"):face.index("async function analyze")]
+        face += motion[motion.index("function calibrate"):motion.index("function extend")]
+        subject = (src / "match-subject.js").read_text().split("async function identify")[0]
+        subject = subject.replace("__SUBJECT_ASSETS__", json.dumps(packed_objects))
+        extra = (src / "portrait-type.js").read_text().replace("/* EYES */", face).replace("/* SUBJECT */", subject)
+        extra = extra.replace("__FACE_MODEL__", json.dumps(face_assets[3]))
+        mux = (root / "vendor/mediabunny.min.cjs").read_text()
+        page = original.replace("<html", "<!-- ONNX Runtime Web, Microsoft. U²-Net, Qin et al.\n" + notices + "\n-->\n<html", 1)
+        page = page.replace("</style>", (src / "portrait-type.css").read_text() + "</style>", 1)
+        page = page.replace("photo(g, i);\n      if (lock)", "if (lock || !video || !s.placement) photo(g, i);\n      if (lock)")
+        page = page.replace("const r = api.segment(a);", "const r = s.placement && video ? alignedFrameMask(g,a,i,s) : api.segment(a);")
+        page = page.replace("if (solo && style.outlined !== false)", "if ((solo || s.placement) && style.outlined !== false)")
+        page = page.replace("String.fromCharCode(65 + i)", "(i < 26 ? String.fromCharCode(65+i) : i+1)").replace("String.fromCharCode(65 + k)", "(k < 26 ? String.fromCharCode(65+k) : k+1)")
+        page = page.replace("三段等长","各段等长").replace("轮廓文字","轮廓字幕")
+        page = page.replace("替换图片或视频","选择图片或视频").replace('hidden id="file05"', 'multiple hidden id="file05"')
+        page = page.replace("替换时自动识别人体并跟踪","自动对齐主体，视频跟踪人物")
+        head, end = page.rsplit("</script>", 1)
+        page = head + "\n;const alignedFrameMask = (() => {\n" + extra + "\n})();\n</script>" + end
+        page = page.replace("<script>\n// Inference", "<script>" + mux + "</script>\n<script>\n// Inference", 1)
     (root / (entry["id"] + ".html")).write_text(page, encoding="utf-8")
 
 library = (src / "library.html").read_text(encoding="utf-8")

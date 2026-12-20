@@ -14,7 +14,7 @@
 | [手机图文页切换](https://alexpeng0807-jpg.github.io/match-cut-editor/report.html) | 选 2–6 张图片，自动横滑、拆页、上下重排。 |
 | [人脸快剪](https://alexpeng0807-jpg.github.io/match-cut-editor/eyes.html) | 批量导入照片，自动对齐双眼，从特写拉到半身。 |
 | [人体轮廓跟踪](https://alexpeng0807-jpg.github.io/match-cut-editor/follow.html) | 替换单个视频，让文字贴着人物移动。滚动速度可调为正、负或零。导入时默认取视频前 60 秒以内的内容。 |
-| [同构闪切](https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut.html) | 人物和物品照片可混选，自动对齐主体后直接闪切。 |
+| [人像大字与轮廓字幕](https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut.html) | 保留两侧贴纸大字与轮廓字幕，自动对齐人物和物品照片，支持视频人体跟踪。 |
 
 ## 分类维护
 
@@ -79,11 +79,11 @@
 源码在 `src/eyes.html` 和 `src/face.js`。使用本地 MediaPipe Tasks Vision 与 [Face Landmarker float16 v1](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task)，运行时和模型随页面打包。构建时嵌入 [Mediabunny 1.66.0](https://www.npmjs.com/package/mediabunny/v/1.66.0) 原版浏览器包，见 [MPL 2.0](vendor/mediabunny-LICENSE) 和[对应源码](https://github.com/Vanilagy/mediabunny/tree/v1.66.0/src)。
 
 
-### 同构闪切
+### 人像大字与轮廓字幕
 
-选择或拖入 2–40 张照片，支持人物和物品混选。逐张优先定位双眼，用脸部高度和宽度校正缩放，旋转整张照片使眼线水平。未检测到人脸时，选择最大连通前景，按外框中心和长边统一位置、大小，保留物品角度。浅色底单品自动隔离到白底，复杂背景保留原场景。手持物品可能包含手，多个物品、包装人脸或遮挡可能误判。默认按多数照片方向选画幅，可指定横竖屏。照片缺边时用边缘模糊延展，不改变人物姿势。用「原图」「对齐后」比较同一帧。示例沿用预先标定的原有插画。
+选择一张照片或一段视频替换当前镜头，选择 2–40 张照片整组替换。保留原版两侧大字、贴纸描边、轮廓字幕和三镜头节奏。每个镜头可改大字和字幕，字幕留空时沿用大字。多选按镜头顺序沿用文案，新增位置循环使用示例文案。主编辑器按原版 16:9 横屏合成，在桌面 Chrome 导出 1920×1080、30 fps 无声 MP4。
 
-默认保留参考里 5、4、6 帧的短促交替，缩短开头停留。三图选「原片节奏」可还原原来的八段时长。点缩略图调整顺序。多人、眼镜、侧脸或遮挡可能误判，黄色编号建议检查，未定位时保留整张原图。需要时展开微调，人物依次点左、右瞳孔，物品点外框左上和右下。保存工程内含照片。桌面 Chrome 导出对齐后的 1080p、30 fps 无声 MP4。源码在 `src/match-cut.html`、`src/match-motion.js` 与 `src/face.js`。
+人像按眼睛或肩膀定位，物品按最大前景的外框定位，浅色底商品会提取到白底。视频逐镜头替换，按开头样本对齐一次，字幕随人物跟踪。多人、遮挡、切镜或手持商品可能误判。黄色镜头需检查。对齐扩展在 `src/portrait-type.js`。需要竖屏或无文字批量版可打开[纯照片对齐](https://alexpeng0807-jpg.github.io/match-cut-editor/aligned-photos.html)。
 
 物品识别实现在 `src/match-subject.js`，使用 [U²-Net 小模型](https://github.com/xuebinqin/U-2-Net)（[rembg 的 ONNX 版本](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx)，Apache-2.0）和 ONNX Runtime Web 1.17.3（MIT），许可见 vendor。模型和运行时嵌入页面，本地推理。
 
@@ -109,7 +109,7 @@
 
 短暂漏检会插值，长时间未匹配会隐藏对应文字。跟踪覆盖率只表示存在路径，不保证每一帧准确。遮挡、同色服装、镜头突变或人物太小时需要回放检查。模型在本机运行，处理多人视频比默认的单人分析耗时更长。
 
-## 在旧版同构闪切中让文字跟着人动
+## 让轮廓字幕跟着人动
 
 1. 先选节奏、设置各段时长，再替换镜头素材。默认在导入图片时识别人体，导入视频时自动跟踪。浏览器本地运行模型，分析时可以取消。
 2. 在「轮廓文字」里填写内容，调节边距、字号和间距。播放或拖动时间轴检查效果。同一镜头多次出现时，视频从上次的位置接着播放。
@@ -122,7 +122,7 @@
 
 下载仓库后，用桌面 Chrome 打开 `index.html` 即可离线使用。离线浏览动效库需要保留同目录下的模板、assets 和 previews。也可仅复制 eyes.html、follow.html 或 match-cut.html，三个编辑器均可独立使用。
 
-1. 使用旧版同构闪切（match-cut-classic.html）时先选 A、B 或 C，再替换图片或视频，填写两侧大字。
+1. 使用归档的三镜头版本（match-cut-classic.html）时先选 A、B 或 C，再替换图片或视频，填写两侧大字。
 2. 需要手动排字时，点击「编辑轮廓」并拖动白点。手动路径固定在画面上。
 3. 选节奏或拖动时间轴修改分段时长。空格播放，左右方向键逐帧查看。
 4. 「保存网页」会把所选素材和参数嵌入新 HTML。分享前请检查其中的素材。

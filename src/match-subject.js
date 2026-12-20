@@ -42,15 +42,15 @@ async function loadSubjectModel() {
 }
 // Discard detached labels and background fragments. Use the largest connected foreground.
 function mainRegion(prob, n) {
-  const labels = new Int32Array(n * n),
-    queue = new Int32Array(n * n);
+  const labels = new Int32Array(prob.length),
+    queue = new Int32Array(prob.length);
   let best,
     second = 0,
     id = 0;
   for (let k = 0; k < prob.length; k++) {
     if (labels[k] || prob[k] < 0.45) continue;
     let l = n,
-      t = n,
+      t = prob.length / n,
       r = 0,
       b = 0,
       count = 1;
@@ -82,7 +82,11 @@ function mainRegion(prob, n) {
       best = { l, t, r, b, count, id };
     } else second = Math.max(count, second);
   }
-  if (!best || best.count < n * n * 0.006 || best.count > n * n * 0.96)
+  if (
+    !best ||
+    best.count < prob.length * 0.006 ||
+    best.count > prob.length * 0.96
+  )
     return null;
   return { ...best, labels, multiple: second > best.count * 0.32 };
 }
@@ -149,6 +153,7 @@ async function locateObject(img) {
     mask = c.toDataURL();
   }
   return {
+    region: best,
     box,
     mask,
     reason: multiple
