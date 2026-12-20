@@ -69,6 +69,11 @@ for entry in catalog:
         page = page.replace("/* THEME */", (src / "library.css").read_text().split("header,")[0])
         page = page.replace("/* MUX */", (root / "vendor/mediabunny.min.cjs").read_text())
         page = page.replace("/* FACE */", face_js)
+        objects = ["ort.wasm.min.js", "ort-wasm-simd.wasm", "u2netp.onnx"]
+        packed_objects = [b64encode(gzip.compress((root / "vendor" / f).read_bytes(), mtime=0)).decode() for f in objects]
+        page = page.replace("/* SUBJECT */", (src / "match-subject.js").read_text().replace("__SUBJECT_ASSETS__", json.dumps(packed_objects)))
+        notices = "\n".join((root / "vendor" / f).read_text() for f in ["ort-LICENSE", "u2net-LICENSE"])
+        page = page.replace("<html", "<!-- ONNX Runtime Web, Microsoft. U²-Net, Qin et al.\n" + notices + "\n-->\n<html", 1)
         motion = (src / "match-motion.js").read_text().replace("__SCENES__", "data:image/png;base64," + sheet)
         page = page.replace("/* TIMING */", motion)
         page = page.replace("<html", "<!-- MediaPipe Tasks Vision and Face Landmarker, Google.\n" + license_text + "\n-->\n<html", 1)

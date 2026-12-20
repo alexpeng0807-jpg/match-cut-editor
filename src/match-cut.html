@@ -294,7 +294,7 @@
       </header>
       <article>
         <section>
-          <button id="load">选择人物照片，自动闪切</button>
+          <button id="load">选择照片，自动闪切</button>
           <input type="file" accept="image/*" multiple id="files" />
           <div class="stage">
             <canvas id="view" width="1920" height="1080"></canvas>
@@ -321,7 +321,7 @@
             ><button id="aligned" aria-pressed="true">对齐后</button>
           </div>
           <div id="status" role="status" aria-live="polite">
-            一次选多张照片，自动对齐人物位置和大小。
+            一次选多张照片，自动对齐人物或物品的位置和大小。
           </div>
         </section>
         <aside>
@@ -330,7 +330,7 @@
           </div>
           <div id="strip"></div>
           <small
-            >默认快慢交替，点缩略图查看。黄色编号建议检查，未识别时保留原图。照片只在本机处理。</small
+            >人物和物品可混选，照片只在本机处理。黄色编号建议检查，未识别时保留原图。</small
           >
           <div class="row">
             <button id="prev">← 前移</button><button id="del">移除</button
@@ -353,7 +353,7 @@
               </select>
             </div>
             <div class="row">
-              人物大小<input
+              主体大小<input
                 type="range"
                 id="size"
                 min="65"
@@ -365,13 +365,13 @@
             <label><input type="checkbox" id="show" /> 对齐辅助线</label>
           </details>
           <details id="fine">
-            <summary>微调人物位置</summary>
+            <summary>微调主体位置</summary>
             <div class="row">
-              <b id="num"></b><button id="reset">重置双眼</button>
+              <b id="num"></b><button id="reset">重置位置</button>
             </div>
             <div class="row">
               <span id="result"></span
-              ><button hidden id="accept">确认眼位</button
+              ><button hidden id="accept">确认位置</button
               ><button id="retry">重新识别此张</button>
             </div>
             <canvas id="align" width="640" height="350"></canvas>
@@ -421,6 +421,7 @@
         return { ...p, img };
       }
 
+      /* SUBJECT */
       /* TIMING */
       function stop() {
         cancelAnimationFrame(raf);
@@ -474,22 +475,38 @@
       $("retry").onclick = () =>
         busy(async () => {
           const p = photos[selected];
-          await analyze([p]);
-          calibrate(p);
+          await identify([p]);
           choose(selected);
           msg(p.reason || "已重新对齐");
         });
       function markers() {
-        let { img, eyes } = photos[selected],
+        let { img, eyes, box, auto, example } = photos[selected],
           s = Math.min(640 / img.width, 350 / img.height),
           x = (640 - img.width * s) / 2,
           y = (350 - img.height * s) / 2;
         fit = { x, y, s };
         ac.clearRect(0, 0, 640, 350);
         ac.drawImage(img, x, y, img.width * s, img.height * s);
+        const object = box || (!auto && !example);
+        $("hint").textContent = object
+          ? "需要微调时，依次点物品左上角和右下角。"
+          : "需要微调时，依次点画面左、右瞳孔。";
+        if (box) {
+          ac.strokeStyle = "#ffed27";
+          ac.lineWidth = 2;
+          ac.strokeRect(
+            x + s * box[0],
+            y + s * box[1],
+            s * (box[2] - box[0]),
+            s * (box[3] - box[1]),
+          );
+          eyes = box;
+        }
         for (let [a, b] of pending
           ? [pending]
-          : [eyes.slice(0, 2), eyes.slice(2)]) {
+          : object && !box
+            ? []
+            : [eyes.slice(0, 2), eyes.slice(2)]) {
           ac.beginPath();
           ac.arc(x + a * s, y + b * s, 9, 0, 7);
           ac.strokeStyle = "black";
@@ -500,8 +517,10 @@
           ac.stroke();
         }
         $("num").textContent = pending
-          ? "再点右瞳孔"
-          : "双眼校准 · " + (selected + 1);
+          ? object
+            ? "再点右下角"
+            : "再点右瞳孔"
+          : (object ? "主体范围 · " : "双眼校准 · ") + (selected + 1);
       }
       function choose(i) {
         stop();
@@ -553,7 +572,10 @@
         if (a < 0 || b < 0 || a > p.img.width || b > p.img.height) return;
         if (!pending) pending = [a, b];
         else if (a > pending[0] + 2) {
-          p.eyes = [...pending, a, b];
+          if (p.box || (!p.auto && !p.example)) {
+            if (b <= pending[1] + 2) return msg("请点右下角");
+            p.box = [...pending, a, b];
+          } else p.eyes = [...pending, a, b];
           p.confirmed = false;
           p.manual = true;
           original = false;
@@ -567,6 +589,7 @@
         p.confirmed = false;
         p.manual = false;
         p.eyes = p.base;
+        p.box = p.baseBox;
         choose(selected);
       };
       for (const [id, d] of [
@@ -619,7 +642,10 @@
               c = document.createElement("canvas");
             c.width = img.width * s;
             c.height = img.height * s;
-            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            const g = c.getContext("2d");
+            g.fillStyle = "white";
+            g.fillRect(0, 0, c.width, c.height);
+            g.drawImage(img, 0, 0, c.width, c.height);
             img.close();
             let eyes = [
               0.5 * c.width - 0.05 * c.height,
@@ -635,8 +661,7 @@
               }),
             );
           }
-          await analyze(group);
-          for (const p of group) calibrate(p);
+          await identify(group);
           photos = group;
           original = false;
           $("fine").open = false;
@@ -644,19 +669,23 @@
           choose(0);
           const warnings = photos.filter(needsReview).length,
             found = photos.filter((p) => p.auto).length;
+          const objects = photos.filter((p) => p.box).length;
           msg(
-            "已定位 " +
-              found +
-              " / " +
-              photos.length +
-              " 张" +
+            (found
+              ? [
+                  found - objects ? "人物 " + (found - objects) + " 张" : "",
+                  objects ? "物品 " + objects + " 张" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : "未定位主体") +
               (warnings
                 ? " · " + warnings + " 张建议检查，点黄色编号可微调"
                 : " · 已统一位置和大小"),
           );
           if (matchMedia("(max-width:850px)").matches)
             view.scrollIntoView({ block: "center" });
-          if (found) $("play").click();
+          $("play").click();
         });
       }
       function download(blob, name) {
@@ -674,7 +703,7 @@
           .querySelectorAll('script[src^="blob:"]')
           .forEach((el) => el.remove());
         copy.querySelector("#project").textContent = JSON.stringify({
-          photos: photos.map(({ img, ...p }) => p),
+          photos: photos.map(({ img, matte, ...p }) => p),
           settings: controls.map((id) => $(id).value),
           frame,
           selected,
@@ -726,6 +755,7 @@
           (data?.photos || (await examples())).map(decode),
         );
         photos.forEach((p) => (p.base ??= p.eyes));
+        if (data) await prepareMasks(photos);
         if (data) controls.forEach((id, i) => ($(id).value = data.settings[i]));
         timing();
         choose(data?.selected ?? 0);
@@ -733,7 +763,7 @@
         msg(
           data
             ? "已载入本地工程"
-            : "示例照片 · 一次选择 2–40 张人物照，自动对齐并播放。",
+            : "示例照片 · 一次选择 2–40 张人物或物品照片，自动对齐并播放。",
         );
         if (!data && !matchMedia("(prefers-reduced-motion: reduce)").matches)
           $("play").click();

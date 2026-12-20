@@ -80,8 +80,8 @@
   {
     "id": "match-cut",
     "name": "同构闪切",
-    "description": "人物位置保持一致，让镜头和两侧大字同步闪切。",
-    "keywords": "同构切换 人物对齐 自动对齐 照片 人脸识别 批量 看书 游戏 闪回 节奏 贴纸 大字 match cut",
+    "description": "选入人物或物品照片，自动对齐主体后闪切。",
+    "keywords": "同构切换 人物对齐 物品对齐 主体识别 商品 产品 自动对齐 照片 人脸识别 批量 看书 游戏 闪回 节奏 贴纸 大字 match cut",
     "sheet": "scenes.png",
     "group": "视觉动效",
     "tags": [

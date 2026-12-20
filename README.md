@@ -14,7 +14,7 @@
 | [手机图文页切换](https://alexpeng0807-jpg.github.io/match-cut-editor/report.html) | 选 2–6 张图片，自动横滑、拆页、上下重排。 |
 | [人脸快剪](https://alexpeng0807-jpg.github.io/match-cut-editor/eyes.html) | 批量导入照片，自动对齐双眼，从特写拉到半身。 |
 | [人体轮廓跟踪](https://alexpeng0807-jpg.github.io/match-cut-editor/follow.html) | 替换单个视频，让文字贴着人物移动。滚动速度可调为正、负或零。导入时默认取视频前 60 秒以内的内容。 |
-| [同构闪切](https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut.html) | 选择多张人物照，自动校正位置、大小与倾角，直接闪切。 |
+| [同构闪切](https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut.html) | 人物和物品照片可混选，自动对齐主体后直接闪切。 |
 
 ## 分类维护
 
@@ -79,9 +79,11 @@
 
 ### 同构闪切
 
-选择或拖入 2–40 张照片，页面按双眼中心定位，用脸部高度和宽度校正缩放，旋转整张照片使眼线水平。默认按多数照片方向选画幅，可指定横竖屏。照片缺边时用边缘模糊延展，不改变人物姿势。用「原图」「对齐后」比较同一帧。示例沿用预先标定的原有插画。
+选择或拖入 2–40 张照片，支持人物和物品混选。逐张优先定位双眼，用脸部高度和宽度校正缩放，旋转整张照片使眼线水平。未检测到人脸时，选择最大连通前景，按外框中心和长边统一位置、大小，保留物品角度。浅色底单品自动隔离到白底，复杂背景保留原场景。手持物品可能包含手，多个物品、包装人脸或遮挡可能误判。默认按多数照片方向选画幅，可指定横竖屏。照片缺边时用边缘模糊延展，不改变人物姿势。用「原图」「对齐后」比较同一帧。示例沿用预先标定的原有插画。
 
-默认保留参考里 5、4、6 帧的短促交替，缩短开头停留。三图选「原片节奏」可还原原来的八段时长。点缩略图调整顺序。多人、眼镜、侧脸或遮挡可能误判，黄色编号建议检查，未定位时保留整张原图。需要时展开微调，依次点左、右瞳孔。保存工程内含照片。桌面 Chrome 导出对齐后的 1080p、30 fps 无声 MP4。源码在 `src/match-cut.html`、`src/match-motion.js` 与 `src/face.js`。
+默认保留参考里 5、4、6 帧的短促交替，缩短开头停留。三图选「原片节奏」可还原原来的八段时长。点缩略图调整顺序。多人、眼镜、侧脸或遮挡可能误判，黄色编号建议检查，未定位时保留整张原图。需要时展开微调，人物依次点左、右瞳孔，物品点外框左上和右下。保存工程内含照片。桌面 Chrome 导出对齐后的 1080p、30 fps 无声 MP4。源码在 `src/match-cut.html`、`src/match-motion.js` 与 `src/face.js`。
+
+物品识别实现在 `src/match-subject.js`，使用 [U²-Net 小模型](https://github.com/xuebinqin/U-2-Net)（[rembg 的 ONNX 版本](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx)，Apache-2.0）和 ONNX Runtime Web 1.17.3（MIT），许可见 vendor。模型和运行时嵌入页面，本地推理。
 
 [旧版视频与大字编辑器](https://alexpeng0807-jpg.github.io/match-cut-editor/match-cut-classic.html) 保留三镜头换片、文字描边和跟踪功能。
 

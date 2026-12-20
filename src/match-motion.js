@@ -143,7 +143,7 @@ function extend(img, x, y, ax, ay, scale, angle) {
   ctx.drawImage(blur, 0, 0, w, h);
 }
 const layer = document.createElement("canvas");
-function feather(img, x, y, ax, ay, scale, angle) {
+function feather(img, x, y, ax, ay, scale, angle, fadePixels) {
   layer.width = view.width;
   layer.height = view.height;
   const g = layer.getContext("2d");
@@ -157,7 +157,7 @@ function feather(img, x, y, ax, ay, scale, angle) {
     [img.width, 0],
     [0, img.height],
   ]) {
-    const fade = Math.min(0.2, 150 / scale / (w + h));
+    const fade = Math.min(0.2, fadePixels / scale / (w + h));
     const grad = g.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, "transparent");
     grad.addColorStop(fade, "black");
@@ -170,10 +170,23 @@ function feather(img, x, y, ax, ay, scale, angle) {
 }
 
 function placement(p) {
+  if (p.box) {
+    const [l, t, r, b] = p.box,
+      gap =
+        (Math.min(view.width, view.height) * 0.76 * Number($("size").value)) /
+        100;
+    return {
+      x: (l + r) / 2,
+      y: (t + b) / 2,
+      angle: 0,
+      scale: gap / Math.max(r - l, b - t),
+      gap,
+    };
+  }
   const [x, y, u, v] = p.eyes;
   const gap =
     (view.height *
-      (p.manual ? 1 : (p.example ? 1.24 : (p.factor ?? 1))) *
+      (p.manual ? 1 : p.example ? 1.24 : (p.factor ?? 1)) *
       0.111 *
       Number($("size").value)) /
     100;
@@ -190,7 +203,7 @@ function paint(p) {
     h = view.height,
     { img } = p;
   const ax = w / 2,
-    ay = h * (h > w ? 0.385 : 0.46);
+    ay = p.box ? h / 2 : h * (h > w ? 0.385 : 0.46);
   const { x, y, angle, scale, gap } = placement(p);
   // Only fill behind the picture when an inverse-mapped corner is outside it.
   const cos = Math.cos(angle),
@@ -218,9 +231,21 @@ function paint(p) {
       img.width * z,
       img.height * z,
     );
+  } else if (p.matte && !p.manual) {
+    layer.width = w;
+    layer.height = h;
+    const g = layer.getContext("2d");
+    g.translate(ax, ay);
+    g.scale(scale, scale);
+    g.drawImage(img, -x, -y);
+    g.globalCompositeOperation = "destination-in";
+    g.drawImage(p.matte, -x, -y, img.width, img.height);
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(layer, 0, 0);
   } else if (uncovered) {
     extend(img, x, y, ax, ay, scale, angle);
-    feather(img, x, y, ax, ay, scale, angle);
+    feather(img, x, y, ax, ay, scale, angle, p.box ? 28 : 150);
   } else {
     ctx.translate(ax, ay);
     ctx.rotate(angle);
